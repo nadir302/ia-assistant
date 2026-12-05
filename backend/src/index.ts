@@ -3,9 +3,14 @@ import cors from 'cors'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 
+// Patch Express to catch async errors in route handlers
+import 'express-async-errors'
+
 import { errorHandler } from './middleware/errorHandler'
 import { notFound } from './middleware/notFound'
 import { healthRouter } from './routes/health'
+import { authRouter } from './routes/auth'
+import { authRateLimiter } from './middleware/rateLimiter'
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -30,6 +35,9 @@ app.use(cookieParser())
 
 // Routes
 app.use('/health', healthRouter)
+app.use('/api/auth/register', authRateLimiter)
+app.use('/api/auth/login', authRateLimiter)
+app.use('/api/auth', authRouter)
 
 // Placeholder root
 app.get('/', (_req, res) => {
