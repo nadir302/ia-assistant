@@ -323,3 +323,39 @@ Real E2E (not mocked, real Flask + real backend + real DB): started Flask (`/hea
 - `GET /api/applications/:id/analysis` (curl.exe) returned same stored analysis.
 
 Docs updated: README.md, docs/ARCHITECTURE.md, PROGRESS.md. No frontend/screenshots (backend-only phase).
+
+### AI accuracy / real-CV follow-up (COMPLETE)
+- Gutter/column detection hardened: vertical whitespace profile across the page (not a single y-row gap) + x-center column assignment; prevents merged gutter tokens from left-side two-column CVs.
+- Strict <=80-char evidence cap enforced after evidence selection.
+- Context-aware evidence validation (ind_skill_evidence returns evidence+confidence): rejects ambiguous lone keyword mentions, prefers skills/experience/project/summary context; calibrates confidence.
+- Experience/education/scoring verified (relevant-only years, overlap merge, in-progress education partial, null breakdowns stay null).
+- Unrelated experience entries deduped into one merged entry listing ranges/titles (no duplicate lines).
+- Tests: cd ai-service; .\venv\Scripts\python.exe -m pytest -q => **PASS - 35 passed** (includes gutter-reconstruction, tight-sidebar regression, dedupe, evidence-validation, matrix gaps). Commit: 0138ff.
+
+### Phase 10 - Recruiter review (applications, CV viewer, AI panel, status updates) (COMPLETE)
+- Backend (Express, Prisma/Postgres):
+  - GET /api/applications (RECRUITER, own company only): pagination, filter by status, search by candidate name, default order submission date newest first. Returns safe fields only (candidate name, job title, reference, date, status, hasAnalysis boolean only) â€” no match score, no sort/filter by score.
+  - GET /api/jobs/:id/applications (RECRUITER, own company only, else 404): same pagination/filter/search and newest-first ordering; no score sort/filter.
+  - GET /api/applications/:id works for owner CANDIDATE and RECRUITER of the job's company (else 404). Recruiter sees candidate profile (name, headline, location, skills, education/experience summaries, certifications, languages, links, education/experience entries), motivation message, status history, hasAnalysis; no password hashes/unrelated data. Candidate sees only own application/timeline (no AI data).
+  - PATCH /api/applications/:id/status (RECRUITER of company): allowed transitions only APPLIED->UNDER_REVIEW|REJECTED; UNDER_REVIEW->SHORTLISTED|REJECTED; SHORTLISTED->INTERVIEW|REJECTED; INTERVIEW->HIRED|REJECTED; HIRED/REJECTED terminal. Invalid -> 400 INVALID_STATUS_TRANSITION. Each change writes ApplicationStatusHistory row (previous,new,changedBy,timestamp,optional note max 500 chars). Human recruiter action only â€” no code path changes status because of AI result (tested).
+  - Schema: added ApplicationStatusHistory.note; migration 20261205201027_add_status_history_note.
+- Frontend (Next.js, role-aware dashboard pages):
+  - Recruiter Applications page: table (candidate, job, reference, date, StatusBadge, "AI analysis available" badge, NO score column), status filter, candidate-name search, pagination; mobile stacked cards. "Applications" action on each job in jobs list links to job-filtered applications.
+  - Recruiter application detail (2 cols desktop, stacked mobile): LEFT candidate profile + motivation message + status history timeline + CV snapshot viewer (inline PDF via authenticated blob fetch, download). RIGHT AI analysis panel + status controls.
+  - AI panel: violet accent/sparkle, "AI-assisted analysis" + permanent decision-support notice; before analysis explanatory empty state + "Analyze CV" (disabled/loading); "Re-analyze" after. Match indicator (0-100) with neutral violet gauge; no green/red judgement, no "excellent/weak candidate", no hire-probability claim. "How is this calculated?" popover (60/25/15 weights; unverified add no points, not penalties). Breakdown bars; null component shown as "Not verified" (neutral gray, no bar, no 0). Sections: summary, matching skills (green chips for verified evidence; evidence snippet expand with skill highlight), partial matches (amber), unverified requirements (gray, "not confirmed in the CV"), education/experience analysis (incl. not-related items), strengths, limitations, analysis timestamp/version.
+  - Error handling mapped (neutral messages + retry): NO_TEXT_EXTRACTED/UNREADABLE_PDF (scanned-image/manual review message), AI_TIMEOUT, AI_UNAVAILABLE/AI_SERVICE_ERROR, ANALYSIS_IN_PROGRESS, AI_INVALID_RESPONSE; red only for technical error styling.
+  - Status controls show only valid next statuses; ConfirmDialog for Rejected/Hired (final); optional note; success toast; timeline updates immediately.
+  - Candidate side: application detail/history shows updated status and full timeline (no AI data).
+  - Recruiter dashboard: real counts (total applications, awaiting review=APPLIED, under review, shortlisted, interviews) and recent applications list.
+
+Tests executed (real test DB hireflow_test, Prisma migrate deploy): cd backend; npx vitest run => **PASS - 7 files, 63 tests passed**. New Phase 10 coverage: recruiter of another company gets 404 on list/detail/status/analysis; candidate gets 403 on recruiter endpoints; valid/invalid status transitions; history rows written with changedBy + note; analysis never changes status; list default order newest first; no endpoint accepts sort by score (ignored); candidate cannot see other candidates' applications.
+
+Frontend build: cd frontend; npm run build => **PASS** (static/dynamic routes compiled).
+
+Playwright screenshots (real services, real data; real Flask analyze call for "after analysis"; Flask stopped for 503 error state) saved to docs/screenshots/phase10/ (375x812 + 1440x900): recruiter-applications-list-*, recruiter-job-applications-tab-*, recruiter-application-before-analysis-*, recruiter-application-after-analysis-* (REAL analyze), recruiter-application-null-component-* (unverified experience component), recruiter-application-ai-error-* (Flask stopped -> unavailable/503 message), recruiter-status-confirm-dialog-*, candidate-application-timeline-*. Overflow check (Puppeteer, desktop+mobile, apps list/detail/dashboard): **OVERFLOW OK** (0px overflow).
+
+Known issues / notes:
+- "Interviews" count on recruiter dashboard is computed from the loaded recent applications page (page 1) not a dedicated aggregate endpoint.
+- Dashboard recent list uses the applications endpoint (newest-first) and shows up to 5 items.
+- No automated frontend e2e suite; verification via Playwright screenshots + overflow script.
+- Leftover Flask/backend/frontend processes on ports 3000/4000/5000 were checked and cleaned (no listeners) after screenshots.

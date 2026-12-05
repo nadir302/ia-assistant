@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Search, Pencil, Eye, Trash2, Megaphone, Lock } from 'lucide-react'
+import { Plus, Search, Pencil, Eye, Trash2, Megaphone, Lock, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiFetch } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -126,6 +126,7 @@ export default function JobsPage() {
                       <td className="py-4 pr-4 text-slate-500">{new Date(job.createdAt).toLocaleDateString()}</td>
                       <td className="py-4">
                         <div className="flex justify-end gap-2">
+                          <Link href={`/dashboard/applications?jobId=${job.id}`}><Button variant="ghost" size="sm" title="Applications"><Users className="h-4 w-4 text-slate-600" /></Button></Link>
                           <Link href={`/dashboard/jobs/${job.id}/edit`}><Button variant="ghost" size="sm"><Pencil className="h-4 w-4" /></Button></Link>
                           {job.status === 'DRAFT' && <Button variant="ghost" size="sm" onClick={() => setConfirm({ action: 'publish', job })} title="Publish"><Megaphone className="h-4 w-4 text-emerald-600" /></Button>}
                           {job.status === 'PUBLISHED' && <Button variant="ghost" size="sm" onClick={() => setConfirm({ action: 'close', job })} title="Close"><Lock className="h-4 w-4 text-amber-600" /></Button>}

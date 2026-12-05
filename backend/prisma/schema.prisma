@@ -258,13 +258,14 @@ model AIAnalysis {
 }
 
 model ApplicationStatusHistory {
-  id          String   @id @default(uuid())
+  id            String   @id @default(uuid())
   applicationId String
-  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  previous    ApplicationStatus?
-  new         ApplicationStatus
-  changedBy   String   // user id of the recruiter who changed it
-  changedAt   DateTime @default(now())
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  previous      ApplicationStatus?
+  new           ApplicationStatus
+  changedBy     String   // user id of the recruiter who changed it
+  note          String?
+  changedAt     DateTime @default(now())
 
   @@index([applicationId])
   @@index([changedAt])

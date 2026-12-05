@@ -319,4 +319,45 @@ router.post('/:id/close', authenticate, requireRole('RECRUITER'), async (req: Au
   res.json({ job: shapeJob(updated) })
 })
 
+// Recruiter: list applications for a job (own company only)
+router.get('/:id/applications', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const profile = await getRecruiterProfile(req.user!.userId)
+  if (!profile) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recruiter profile not found.' } })
+  const job = await prisma.job.findUnique({ where: { id: req.params.id }, select: { id: true, companyId: true, title: true } })
+  if (!job || job.companyId !== profile.companyId) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Job not found.' } })
+
+  const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1)
+  const pageSize = Math.min(50, Math.max(1, parseInt(String(req.query.pageSize || '10'), 10) || 10))
+  const status = String(req.query.status || '').trim()
+  const q = String(req.query.q || '').trim()
+  const where: any = {
+    jobId: job.id,
+    ...(status && ['APPLIED','UNDER_REVIEW','SHORTLISTED','INTERVIEW','HIRED','REJECTED'].includes(status) ? { status } : {}),
+    ...(q ? { candidate: { name: { contains: q, mode: 'insensitive' } } } : {}),
+  }
+  const [total, apps] = await Promise.all([
+    prisma.application.count({ where }),
+    prisma.application.findMany({
+      where,
+      include: { candidate: { select: { name: true } }, aiAnalysis: { select: { id: true } } },
+      orderBy: { appliedAt: 'desc' }, // submission date newest first; NO score sort
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+  ])
+
+  res.json({
+    job: { id: job.id, title: job.title },
+    applications: apps.map((a: any) => ({
+      id: a.id,
+      reference: a.reference,
+      status: a.status,
+      appliedAt: a.appliedAt,
+      candidate: { name: a.candidate.name },
+      hasAnalysis: !!a.aiAnalysis,
+    })),
+    pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
+  })
+})
+
 export { router as jobsRouter }

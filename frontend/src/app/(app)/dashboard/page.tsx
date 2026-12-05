@@ -8,27 +8,44 @@ import { BriefcaseBusiness, Users, FileText, Sparkles, ArrowRight, Building2, Cl
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Badge } from '@/components/ui/badge'
+
+function statusVariant(status: string): 'default' | 'secondary' | 'success' | 'warning' | 'danger' | 'info' | 'outline' {
+  switch (status) {
+    case 'APPLIED': return 'info'
+    case 'UNDER_REVIEW': return 'warning'
+    case 'SHORTLISTED': return 'success'
+    case 'INTERVIEW': return 'default'
+    case 'HIRED': return 'success'
+    case 'REJECTED': return 'danger'
+    default: return 'secondary'
+  }
+}
+function statusLabel(status: string) { return status.replace(/_/g, ' ') }
 
 export default function DashboardPage() {
   const { user } = useAuth()
   const isRecruiter = user?.role === 'RECRUITER'
   const [stats, setStats] = useState<any>(null)
+  const [recent, setRecent] = useState<any[]>([])
   const [loadingStats, setLoadingStats] = useState(false)
 
   useEffect(() => {
     setLoadingStats(true)
     if (isRecruiter) {
-      apiFetch<{ jobs: any[] }>('/api/jobs/mine')
+      apiFetch<{ applications: any[]; pagination: any }>('/api/applications?page=1&pageSize=50')
         .then((d) => {
-          const jobs = d.jobs || []
+          const apps = d.applications || []
           setStats({
-            active: jobs.filter((j:any) => j.status === 'PUBLISHED').length,
-            drafts: jobs.filter((j:any) => j.status === 'DRAFT').length,
-            closed: jobs.filter((j:any) => j.status === 'CLOSED').length,
-            total: jobs.length,
+            total: d.pagination?.total ?? apps.length,
+            awaiting: apps.filter((a:any) => a.status === 'APPLIED').length,
+            underReview: apps.filter((a:any) => a.status === 'UNDER_REVIEW').length,
+            shortlisted: apps.filter((a:any) => a.status === 'SHORTLISTED').length,
+            interviews: apps.filter((a:any) => a.status === 'INTERVIEW').length,
           })
+          setRecent(apps.slice(0, 5))
         })
-        .catch(() => setStats(null))
+        .catch(() => { setStats(null); setRecent([]) })
         .finally(() => setLoadingStats(false))
     } else {
       apiFetch<{ applications: any[] }>('/api/applications/me')
@@ -48,16 +65,16 @@ export default function DashboardPage() {
 
   const cards = isRecruiter
     ? [
-        { label: 'Active jobs', value: stats?.active, icon: BriefcaseBusiness, note: 'Published roles' },
-        { label: 'Draft jobs', value: stats?.drafts, icon: FileText, note: 'Not yet published' },
-        { label: 'Closed jobs', value: stats?.closed, icon: Building2, note: 'No longer accepting' },
-        { label: 'Total jobs', value: stats?.total, icon: Users, note: 'All postings' },
+        { label: 'Total applications', value: stats?.total, icon: FileText, note: 'All company applications' },
+        { label: 'Awaiting review', value: stats?.awaiting, icon: Clock, note: 'Status: Applied' },
+        { label: 'Under review', value: stats?.underReview, icon: Users, note: 'Being reviewed' },
+        { label: 'Shortlisted', value: stats?.shortlisted, icon: Star, note: 'Positive progress' },
       ]
     : [
         { label: 'Applications', value: stats?.total, icon: FileText, note: 'Total submitted' },
-        { label: 'Under review', value: stats?.underReview, icon: Clock, note: 'Being reviewed' },
+        { label: 'Awaiting review', value: stats?.applied, icon: Clock, note: 'Applied' },
+        { label: 'Under review', value: stats?.underReview, icon: Users, note: 'Being reviewed' },
         { label: 'Shortlisted', value: stats?.shortlisted, icon: Star, note: 'Positive progress' },
-        { label: 'Applied', value: stats?.applied, icon: BriefcaseBusiness, note: 'Awaiting review' },
       ]
 
   return (
@@ -82,12 +99,44 @@ export default function DashboardPage() {
               <s.icon className="h-4 w-4 text-slate-400" />
             </CardHeader>
             <CardContent>
-              {loadingStats ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value ?? '—'}</div>}
+              {loadingStats ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value ?? '-'}</div>}
               <p className="mt-1 text-xs text-slate-500">{s.note}</p>
             </CardContent>
           </Card>
         ))}
       </div>
+
+      {isRecruiter && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">Recent applications</CardTitle>
+              <p className="mt-1 text-sm text-slate-500">Newest applications across your company jobs.</p>
+            </div>
+            <Link href="/dashboard/applications" className="text-sm font-medium text-primary hover:underline">View all</Link>
+          </CardHeader>
+          <CardContent>
+            {loadingStats && <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-14 w-full" />)}</div>}
+            {!loadingStats && recent.length === 0 && <p className="text-sm text-slate-500">No applications yet.</p>}
+            {!loadingStats && recent.length > 0 && (
+              <div className="divide-y divide-slate-100">
+                {recent.map((a: any) => (
+                  <Link key={a.id} href={`/dashboard/applications/${a.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-slate-900 truncate">{a.candidate?.name || 'Candidate'} <span className="text-slate-400 font-normal">· {a.job?.title}</span></p>
+                      <p className="text-xs text-slate-500">{a.reference} · {new Date(a.appliedAt).toLocaleDateString()}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant={statusVariant(a.status)}>{statusLabel(a.status)}</Badge>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+            {!loadingStats && <p className="mt-4 text-xs text-slate-500">Interviews: {stats?.interviews ?? 0} (from loaded recent applications).</p>}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -97,12 +146,12 @@ export default function DashboardPage() {
           {isRecruiter ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div>
-                <p className="text-sm font-medium text-slate-900">Set up your company and post your first job</p>
-                <p className="text-sm text-slate-600">Create a company profile, then publish a role to start receiving applications.</p>
+                <p className="text-sm font-medium text-slate-900">Review applications and make informed decisions</p>
+                <p className="text-sm text-slate-600">Open an application to view the candidate CV, AI analysis (decision support), and update status.</p>
               </div>
               <div className="flex gap-2">
-                <Link href="/dashboard/company"><Button variant="outline">Company</Button></Link>
-                <Link href="/dashboard/jobs"><Button>Jobs <ArrowRight className="h-4 w-4" /></Button></Link>
+                <Link href="/dashboard/jobs"><Button variant="outline">Jobs</Button></Link>
+                <Link href="/dashboard/applications"><Button>Applications <ArrowRight className="h-4 w-4" /></Button></Link>
               </div>
             </div>
           ) : (
