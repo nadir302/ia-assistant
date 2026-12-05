@@ -36,12 +36,11 @@ Weights sum to **1.0**.
 - If the job specifies no required skills, the component is treated as neutral (`100`).
 
 ### Experience (0-100)
-- The engine detects years from explicit statements (e.g. "5 years of experience") or date ranges (e.g. `2019 - Present`).
-- The job `experience_level` is mapped to an expected threshold (e.g. Junior ~1, Mid ~3, Senior ~5, Lead ~7).
-- If detected years meet the threshold: `100` (matched).
-- If within 2 years: proportional partial score.
-- If below: proportional score (partial/limited evidence).
-- If years cannot be detected: **unverified** (`0` for the component) with neutral wording. Unverified affects the number because there is no evidence to confirm alignment; it is **not** interpreted as "no experience".
+- Years are computed ONLY from date ranges inside work/professional experience sections (Experience / Expérience professionnelle / Stages / Projects). Date ranges in Education/Formation/Diplôme sections NEVER count as work experience.
+- Non-overlapping ranges are summed (overlaps merged; e.g. 2020-2023 + 2022-2024 = 4 years, not 5). `present/current/now/en cours/aujourd'hui` are supported.
+- Experience must be **relevant to the job**: only roles whose text mentions job-related skills/keywords/titles count. Unrelated roles (e.g. mechanical maintenance for a backend role) are reported in `experience_analysis` as "not related to this role" and do NOT give credit.
+- If no relevant experience is evidenced, the component is **unverified** with a neutral explanation (never 100).
+- Career changers/trainees: a current training/bootcamp (formation en cours) is treated as education/training evidence, not as years of experience.
 - If no experience level is specified: neutral (`100`).
 
 ### Education (0-100)

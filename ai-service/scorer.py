@@ -101,9 +101,20 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
     preferred_bonus = min(PREFERRED_BONUS_MAX, pref_matched * PREFERRED_BONUS_PER_MATCH)
 
     # --- Experience ---
-    years, years_ev = detect_years_of_experience(text)
+    years, years_ev, role_notes = detect_years_of_experience(text, job)
     required_years = infer_required_years(job.experience_level)
     experience_analysis: List[ExperienceAnalysis] = []
+
+    # Report unrelated roles explicitly
+    unrelated_notes = [n for n in role_notes if n.get("status") == "not_related"]
+    relevant_notes = [n for n in role_notes if n.get("status") == "relevant"]
+
+    if unrelated_notes:
+        # include as evidence/notes (not counted)
+        for n in unrelated_notes[:2]:
+            if n.get("evidence"):
+                evidence_items.append(EvidenceItem(text=n["evidence"], section="experience"))
+
     if required_years is None and not job.experience_level:
         experience_score = 100
         experience_analysis.append(ExperienceAnalysis(
@@ -114,53 +125,74 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
             note="No experience level was specified in the job; experience component treated as neutral.",
         ))
     elif years is None:
+        # No relevant experience evidenced
         experience_score = 0
+        if unrelated_notes:
+            note = "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (not assumed absent)."
+        else:
+            note = "Could not reliably detect relevant years of experience from the CV text. Marked as unverified (not assumed absent)."
         experience_analysis.append(ExperienceAnalysis(
             required_level=job.experience_level or "not specified",
             detected_years=None,
             status="unverified",
-            evidence="",
-            note="Could not reliably detect years of experience from the CV text. Marked as unverified (not assumed absent).",
+            evidence=years_ev or "",
+            note=note,
         ))
         unverified_requirements.append(UnverifiedRequirement(
             requirement=f"Experience level: {job.experience_level or 'unspecified'}",
-            reason="Years of experience could not be verified from the CV text.",
+            reason="Relevant experience could not be verified from the CV text.",
         ))
+        # Add explicit note for unrelated roles
+        for n in unrelated_notes[:2]:
+            experience_analysis.append(ExperienceAnalysis(
+                required_level=job.experience_level or "not specified",
+                detected_years=None,
+                status="unverified",
+                evidence=n.get("evidence", ""),
+                note="Not related to this role: " + n.get("reason", "Role not counted as relevant experience."),
+            ))
     else:
         if years_ev:
             evidence_items.append(EvidenceItem(text=years_ev, section="experience"))
         if required_years is None:
-            # level given but not mappable; give partial credit if any experience detected
             experience_score = 70 if years > 0 else 30
             experience_analysis.append(ExperienceAnalysis(
                 required_level=job.experience_level,
                 detected_years=years,
                 status="partial",
                 evidence=years_ev or "",
-                note=f"Detected approximately {years:g} years of experience; the required level '{job.experience_level}' could not be mapped to a numeric threshold, so comparison is partial.",
+                note=f"Detected approximately {years:g} years of relevant experience; the required level '{job.experience_level}' could not be mapped to a numeric threshold, so comparison is partial.",
             ))
         else:
             if years >= required_years:
                 experience_score = 100
                 status = "matched"
-                note = f"Detected approximately {years:g} years, which meets the '{job.experience_level}' expectation (~{required_years:g}+ years)."
+                note = f"Detected approximately {years:g} years of relevant experience, which meets the '{job.experience_level}' expectation (~{required_years:g}+ years)."
             elif years >= max(0, required_years - 2):
-                # partial: within 2 years
                 ratio = years / required_years if required_years > 0 else 1
                 experience_score = _clamp(round(ratio * 100))
                 status = "partial"
-                note = f"Detected approximately {years:g} years; the '{job.experience_level}' expectation is ~{required_years:g}+ years. Evidence is partially aligned."
+                note = f"Detected approximately {years:g} years of relevant experience; the '{job.experience_level}' expectation is ~{required_years:g}+ years. Evidence is partially aligned."
             else:
                 ratio = years / required_years if required_years > 0 else 0
                 experience_score = _clamp(round(ratio * 100))
                 status = "partial" if years > 0 else "unverified"
-                note = f"Detected approximately {years:g} years; the '{job.experience_level}' expectation is ~{required_years:g}+ years. Evidence is limited relative to the stated level."
+                note = f"Detected approximately {years:g} years of relevant experience; the '{job.experience_level}' expectation is ~{required_years:g}+ years. Evidence is limited relative to the stated level."
             experience_analysis.append(ExperienceAnalysis(
                 required_level=job.experience_level,
                 detected_years=years,
                 status=status,
                 evidence=years_ev or "",
                 note=note,
+            ))
+        # also report unrelated roles (transparency) without changing score
+        for n in unrelated_notes[:2]:
+            experience_analysis.append(ExperienceAnalysis(
+                required_level=job.experience_level or "not specified",
+                detected_years=None,
+                status="unverified",
+                evidence=n.get("evidence", ""),
+                note="Not related to this role: " + n.get("reason", "Role not counted as relevant experience."),
             ))
 
     # --- Education ---

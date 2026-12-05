@@ -287,3 +287,12 @@ Test cases covered (pytest): health no-auth; missing API key -> 401; wrong API k
 - Taxonomy is a starter set; extend ai-service/data/skills.json as needed.
 - No Express integration yet (Phase 9). No frontend work/screenshots in this phase.
 - spaCy model installed via direct wheel URL (compatible with spacy 3.7.2 / Python 3.12).
+
+
+### Phase 8 bugfix (post-review) (COMPLETE)
+- Bug 1 (experience): years computed only from work/experience sections (not Education/Formation). Overlapping ranges merged correctly. Relevance filter: only roles matching job keywords/titles count; unrelated roles reported as "not related to this role" and do not give credit. No relevant experience => component unverified (never 100). Career-changer training/bootcamp in progress treated as education/training, not experience.
+- Bug 2 (evidence): pdfplumber word-based column-aware extraction (prevents merged columns). Evidence snippets shortened to a window around the match (max ~160 chars), same line, real substring of extracted text.
+- Bug 3 (French): added French headings/keywords (experience/formation/diplome/competences/langues/stage/ans/en cours/aujourd'hui etc.), French education mapping (Licence/Bac+3=Bachelor, Master/Bac+5/Ingenieur=Master, Bac+2/DUT/BTS), and taxonomy aliases (bases de donnees, apprentissage automatique, traitement du langage naturel).
+- Hygiene: removed _meta from public /analyze response; load .env from ai-service dir (python-dotenv); refuse to start in production if INTERNAL_API_KEY missing or equals dev-internal-key; .env not committed (.env.example only).
+
+Tests executed: .\venv\Scripts\python.exe -m pytest -q (ai-service) => **PASS - 20 passed** (15 previous + 5 bugfix). Bugfix tests: French 2-column CV; career-changer (mechanical diploma+job + web bootcamp in progress) applying to Backend -> experience NOT matched, experience score 0, match score < 70; English 4-year backend role -> matched ~4 years; overlapping date ranges not double-counted (merged to 4y); evidence snippets short (<=160), contain skill token, and are real substrings.

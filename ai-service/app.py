@@ -3,12 +3,14 @@
 import hmac
 import json
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from pydantic import ValidationError
 
-load_dotenv()
+# Load .env from ai-service directory (not just cwd)
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from config import INTERNAL_API_KEY as CONFIG_KEY, MAX_PDF_BYTES, PORT  # noqa: E402
 from analyzer.extractor import extract_text_from_pdf_bytes, ExtractionError  # noqa: E402
@@ -92,10 +94,16 @@ def analyze():
 
     result = analyze_cv_text(extraction.text, job)
     payload = result.model_dump()
-    # Internal metadata for debugging (not sensitive) - optional; keep small
-    payload["_meta"] = {"pages": extraction.pages, "text_length": len(extraction.text)}
     return jsonify(payload), 200
 
 
+def _validate_startup_config():
+    env = (os.getenv("FLASK_ENV") or os.getenv("APP_ENV") or os.getenv("ENV") or "").lower()
+    key = _get_api_key()
+    if env == "production" and (not key or key == "dev-internal-key"):
+        raise RuntimeError("INTERNAL_API_KEY must be set to a strong secret in production (not missing, not dev-internal-key).")
+
+
 if __name__ == "__main__":
+    _validate_startup_config()
     app.run(host="0.0.0.0", port=PORT)

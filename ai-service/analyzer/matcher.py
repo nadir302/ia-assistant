@@ -71,15 +71,55 @@ def _compile_skill_pattern(skill: str) -> re.Pattern:
     return re.compile(rf"(?<![A-Za-z0-9_]){inner}(?![A-Za-z0-9_])", re.IGNORECASE)
 
 
+def _short_evidence_window(text: str, start: int, end: int, max_len: int = 160) -> str:
+    """Return a short, real-substring window around a match, within the same line."""
+    line_start = text.rfind("\n", 0, start)
+    line_start = 0 if line_start == -1 else line_start + 1
+    line_end = text.find("\n", end)
+    line_end = len(text) if line_end == -1 else line_end
+    line = text[line_start:line_end]
+    stripped = line.strip()
+    if len(stripped) <= max_len:
+        return stripped if stripped in text else text[start:end]
+
+    local_start = start - line_start
+    local_end = end - line_start
+    context_before = 50
+    context_after = max_len - (local_end - local_start) - context_before
+    if context_after < 30:
+        context_after = 30
+        context_before = max_len - (local_end - local_start) - context_after
+    win_start = max(0, local_start - max(20, context_before))
+    win_end = min(len(line), local_end + max(20, context_after))
+
+    snippet = line[win_start:win_end]
+    if win_start > 0:
+        sp = snippet.find(" ")
+        if 0 < sp < 20:
+            snippet = snippet[sp + 1:]
+            win_start = win_start + sp + 1
+    if win_end < len(line):
+        sp = snippet.rfind(" ")
+        if sp > len(snippet) - 20 and sp != -1:
+            snippet = snippet[:sp]
+            win_end = win_start + sp
+
+    snippet = snippet.strip(" -:;,.")
+    if snippet and snippet in text:
+        return snippet
+    exact = text[start:end]
+    if exact in text:
+        return exact
+    return stripped if stripped in text else exact
+
+
 def find_skill_evidence(text: str, skill: str) -> Optional[str]:
     """Return a real substring from text that evidences the skill, or None."""
     pat = _compile_skill_pattern(skill)
     m = pat.search(text)
     if not m:
-        # also try aliases from taxonomy
         tax = load_taxonomy()
         canonical = normalize_skill_name(skill)
-        # find aliases mapping to this canonical
         aliases = [a for a, c in tax.alias_to_canonical.items() if c == canonical]
         for alias in sorted(aliases, key=len, reverse=True):
             if alias == canonical:
@@ -90,82 +130,276 @@ def find_skill_evidence(text: str, skill: str) -> Optional[str]:
                 break
     if not m:
         return None
-    # return a small context window (a line/snippet) that is a real substring
-    start = m.start()
-    end = m.end()
-    # expand to line boundaries
-    line_start = text.rfind("\n", 0, start)
-    line_start = 0 if line_start == -1 else line_start + 1
-    line_end = text.find("\n", end)
-    line_end = len(text) if line_end == -1 else line_end
-    snippet = text[line_start:line_end].strip()
-    # keep snippet reasonable but must remain a real substring
-    if len(snippet) > 240:
-        # shrink around the match while keeping real substring
-        left = max(line_start, start - 80)
-        right = min(line_end, end + 120)
-        # adjust to not cut mid-word too badly
-        snippet = text[left:right].strip()
-    if snippet and snippet in text:
-        return snippet
-    # fallback to the exact match (always a substring)
-    exact = text[m.start():m.end()]
-    return exact if exact in text else None
+    return _short_evidence_window(text, m.start(), m.end(), max_len=160)
 
 
-def detect_years_of_experience(text: str) -> Tuple[Optional[float], Optional[str]]:
-    """
-    Detect years of experience from explicit statements or date ranges.
-    Returns (years, evidence_snippet).
-    """
-    # explicit "X years of experience"
-    patterns = [
-        r"(\d{1,2})\+?\s*(?:\+\s*)?(?:years?|yrs?)(?:\s+of)?\s+(?:experience|exp)\b",
-        r"(?:experience|exp)(?:\s+of)?\s*[:\-]?\s*(\d{1,2})\+?\s*(?:years?|yrs?)\b",
-        r"(\d{1,2})\+?\s*(?:years?|yrs?)\b",
-    ]
-    for pat in patterns:
-        m = re.search(pat, text, re.IGNORECASE)
-        if m:
-            years = float(m.group(1))
-            if 0 <= years <= 50:
-                # evidence is the containing line
-                ls = text.rfind("\n", 0, m.start()); ls = 0 if ls == -1 else ls + 1
-                le = text.find("\n", m.end()); le = len(text) if le == -1 else le
-                snippet = text[ls:le].strip()
-                return years, snippet if snippet in text else m.group(0)
+EXPERIENCE_HEADINGS = [
+    "experience", "experiences", "professional experience", "work experience", "employment",
+    "expérience", "expériences", "expérience professionnelle", "experience professionnelle",
+    "experiences professionnelles", "parcours professionnel", "emploi",
+    "stages", "stage", "internship", "internships",
+    "projects", "projets", "projets professionnels",
+]
+EDUCATION_HEADINGS = [
+    "education", "formation", "formations", "diplôme", "diplomes", "diplômes",
+    "études", "etudes", "scolarité", "scolarite", "academic", "academics",
+    "certifications", "certificats",
+]
+# Headings that should NOT be counted as work experience
+NON_WORK_HEADINGS = set(EDUCATION_HEADINGS + [
+    "skills", "compétences", "competences", "languages", "langues",
+    "summary", "profil", "profile", "about", "contact", "interests", "loisirs",
+    "certifications", "certificats", "references",
+])
 
-    # date ranges like 2019 - 2023, 2020-present
-    range_pat = re.compile(r"(20\d{2}|19\d{2})\s*(?:-|–|to)\s*(20\d{2}|19\d{2}|present|current|now)", re.IGNORECASE)
+# date range pattern supports EN/FR monthless year ranges and "present/en cours/aujourd'hui"
+_DATE_RANGE_RE = re.compile(
+    r"(20\d{2}|19\d{2})\s*(?:-|–|to|à|a|au)\s*(20\d{2}|19\d{2}|present|current|now|aujourd'hui|aujourdhui|en cours|a ce jour|à ce jour)",
+    re.IGNORECASE,
+)
+_EXPLICIT_YEARS_RE = [
+    re.compile(r"(\d{1,2})\+?\s*(?:\+?\s*)?(?:years?|yrs?|ans?|années?|annees?)(?:\s+of|\s+d['’])?\s*(?:experience|expérience|exp)?\b", re.IGNORECASE),
+    re.compile(r"(?:experience|expérience|exp)(?:\s+of|\s+d['’])?\s*[:\-]?\s*(\d{1,2})\+?\s*(?:years?|yrs?|ans?|années?|annees?)\b", re.IGNORECASE),
+]
+
+
+def _normalize_heading(line: str) -> str:
+    return re.sub(r"[^a-zA-ZÀ-ÿ\s']", " ", line).strip().lower()
+
+
+def _is_heading(line: str, headings: List[str]) -> bool:
+    norm = _normalize_heading(line)
+    if not norm or len(norm) > 60:
+        return False
+    for h in headings:
+        if norm == h or norm.startswith(h + " ") or norm.startswith(h + ":"):
+            return True
+    # also allow exact contained short heading
+    return norm in set(headings)
+
+
+def _split_sections(text: str) -> List[Dict[str, str]]:
+    """Split text into sections by detected headings. Returns list of {heading, body}."""
+    lines = text.splitlines()
+    sections: List[Dict[str, str]] = []
+    current_heading = "header"
+    current_lines: List[str] = []
+
+    all_headings = list(dict.fromkeys(EXPERIENCE_HEADINGS + EDUCATION_HEADINGS + ["skills", "compétences", "competences", "languages", "langues", "summary", "profil", "profile", "projects", "projets", "certifications", "certificats"]))
+    for line in lines:
+        norm = _normalize_heading(line)
+        matched = None
+        for h in all_headings:
+            if norm == h or norm == h + ":":
+                matched = h
+                break
+        if matched:
+            if current_lines or current_heading != "header":
+                sections.append({"heading": current_heading, "body": "\n".join(current_lines).strip()})
+            current_heading = matched
+            current_lines = []
+        else:
+            current_lines.append(line)
+    sections.append({"heading": current_heading, "body": "\n".join(current_lines).strip()})
+    return sections
+
+
+def _section_is_experience(heading: str) -> bool:
+    norm = _normalize_heading(heading)
+    return any(norm == h or norm.startswith(h) for h in [ _normalize_heading(x) for x in EXPERIENCE_HEADINGS])
+
+
+def _section_is_education(heading: str) -> bool:
+    norm = _normalize_heading(heading)
+    return any(norm == h or norm.startswith(h) for h in [_normalize_heading(x) for x in EDUCATION_HEADINGS])
+
+
+def _extract_date_ranges(text: str) -> List[Tuple[int, int, str]]:
     ranges = []
-    for m in range_pat.finditer(text):
+    for m in _DATE_RANGE_RE.finditer(text):
         start = int(m.group(1))
         end_raw = m.group(2).lower()
-        end = 2026 if end_raw in ("present", "current", "now") else int(end_raw)
+        end = 2026 if end_raw in ("present", "current", "now", "aujourd'hui", "aujourdhui", "en cours", "a ce jour", "à ce jour") else int(m.group(2))
         if 1980 <= start <= end <= 2035:
-            ranges.append((start, end))
-    if ranges:
-        # merge overlapping ranges roughly
-        ranges.sort()
-        merged = []
-        for s, e in ranges:
-            if not merged or s > merged[-1][1]:
-                merged.append([s, e])
-            else:
-                merged[-1][1] = max(merged[-1][1], e)
-        total = sum(e - s for s, e in merged)
-        # also consider if same year ranges count as <1 year; give at least 0
-        total = max(float(total), 0.0)
-        # evidence: first matched range line
-        m = range_pat.search(text)
-        if m:
             ls = text.rfind("\n", 0, m.start()); ls = 0 if ls == -1 else ls + 1
             le = text.find("\n", m.end()); le = len(text) if le == -1 else le
-            snippet = text[ls:le].strip()
-            return total, snippet if snippet in text else m.group(0)
-        return total, None
+            snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
+            ranges.append((start, end, snippet))
+    return ranges
 
-    return None, None
+
+def _merge_year_ranges(ranges: List[Tuple[int, int]]) -> float:
+    if not ranges:
+        return 0.0
+    ranges = sorted(ranges)
+    merged = []
+    for s, e in ranges:
+        if not merged or s > merged[-1][1]:
+            merged.append([s, e])
+        else:
+            merged[-1][1] = max(merged[-1][1], e)
+    total = 0.0
+    for s, e in merged:
+        # same-year range counts as 0.5 year minimum if present; else difference
+        if e == s:
+            total += 0.5
+        else:
+            total += float(e - s)
+    return total
+
+
+def _tokenize_keywords(text: str) -> List[str]:
+    return [t.lower() for t in re.findall(r"[A-Za-zÀ-ÿ0-9+#.]{2,}", text)]
+
+
+def _job_relevance_keywords(job: "object") -> List[str]:
+    # local import avoidance; accept duck-typed job
+    kws: List[str] = []
+    for attr in ("title", "description", "experience_level", "education_requirement"):
+        val = getattr(job, attr, "") or ""
+        kws.extend(_tokenize_keywords(str(val)))
+    for attr in ("required_skills", "preferred_skills"):
+        for s in (getattr(job, attr, None) or []):
+            kws.extend(_tokenize_keywords(str(s)))
+            kws.append(str(s).lower().strip())
+    # also normalize skill names
+    try:
+        from analyzer.normalizer import normalize_skill_name
+        for attr in ("required_skills", "preferred_skills"):
+            for s in (getattr(job, attr, None) or []):
+                kws.append(normalize_skill_name(str(s)))
+    except Exception:
+        pass
+    # remove generic stop-ish tokens
+    stop = {"and","or","the","a","an","to","for","with","in","of","on","de","et","du","des","le","la","les","en","pour","avec","ans","year","years","experience","diploma","degree"}
+    out = []
+    seen = set()
+    for k in kws:
+        k = k.strip().lower()
+        if len(k) < 2 or k in stop or k in seen:
+            continue
+        seen.add(k); out.append(k)
+    return out
+
+
+def _role_block_is_relevant(block_text: str, job_keywords: List[str]) -> Tuple[bool, List[str]]:
+    low = block_text.lower()
+    found = []
+    for kw in job_keywords:
+        if len(kw) < 2:
+            continue
+        if re.search(rf"(?<![a-z0-9]){re.escape(kw.lower())}(?![a-z0-9])", low):
+            found.append(kw)
+    # Need at least one meaningful overlap (skill/title keyword)
+    return (len(found) > 0), found[:6]
+
+
+def detect_years_of_experience(text: str, job=None) -> Tuple[Optional[float], Optional[str], List[Dict[str, str]]]:
+    """
+    Detect relevant years of experience from date ranges inside work/experience sections.
+    Returns (years, evidence_snippet, role_notes).
+    role_notes: list of {text, status, reason} for reporting.
+    """
+    sections = _split_sections(text)
+    exp_sections = [s for s in sections if _section_is_experience(s["heading"])]
+    role_notes: List[Dict[str, str]] = []
+
+    job_keywords = _job_relevance_keywords(job) if job is not None else []
+
+    # collect ranges from experience sections only
+    relevant_ranges: List[Tuple[int, int]] = []
+    all_exp_ranges: List[Tuple[int, int, str, str]] = []  # start,end,snippet,block
+
+    for sec in exp_sections:
+        body = sec["body"]
+        # split section into role-ish blocks by blank lines or date-range lines
+        blocks = re.split(r"\n\s*\n", body)
+        if len(blocks) == 1:
+            blocks = body.splitlines()
+        # Try to associate each date range with surrounding block text
+        for block in blocks:
+            block = block.strip()
+            if not block:
+                continue
+            ranges = _extract_date_ranges(block)
+            if not ranges:
+                continue
+            # determine relevance
+            relevant = True
+            matched_kws: List[str] = []
+            if job_keywords:
+                relevant, matched_kws = _role_block_is_relevant(block, job_keywords)
+            for (s, e, snip) in ranges:
+                all_exp_ranges.append((s, e, snip, block))
+                if relevant:
+                    relevant_ranges.append((s, e))
+                    role_notes.append({
+                        "status": "relevant",
+                        "evidence": snip,
+                        "reason": f"Role/date range ({s}-{e}) counted as relevant experience." + (f" Matched keywords: {', '.join(matched_kws[:4])}." if matched_kws else ""),
+                    })
+                else:
+                    role_notes.append({
+                        "status": "not_related",
+                        "evidence": snip,
+                        "reason": f"Role/date range ({s}-{e}) was found in an experience section but appears not related to this role; not counted as relevant experience.",
+                    })
+
+    # fallback: if no explicit exp sections, but there are ranges outside education sections, be conservative
+    if not exp_sections:
+        # scan whole text but exclude education sections
+        for sec in sections:
+            if _section_is_education(sec["heading"]):
+                continue
+            # skip header/skills-only sections from contributing work years
+            heading_norm = _normalize_heading(sec["heading"])
+            if heading_norm in {"skills", "compétences", "competences", "languages", "langues", "summary", "profil", "profile", "contact"}:
+                continue
+            # if heading is unknown and body contains date ranges, treat cautiously as possible experience
+            ranges = _extract_date_ranges(sec["body"])
+            for (s, e, snip) in ranges:
+                # only count if this section is not education-like
+                relevant = True
+                matched_kws = []
+                if job_keywords:
+                    relevant, matched_kws = _role_block_is_relevant(sec["body"], job_keywords)
+                all_exp_ranges.append((s, e, snip, sec["body"][:120]))
+                if relevant:
+                    relevant_ranges.append((s, e))
+                    role_notes.append({"status": "relevant", "evidence": snip, "reason": f"Date range ({s}-{e}) counted as relevant experience (section: {sec['heading']})."})
+                else:
+                    role_notes.append({"status": "not_related", "evidence": snip, "reason": f"Date range ({s}-{e}) found but not related to this role; not counted."})
+
+    if relevant_ranges:
+        total = _merge_year_ranges([(s, e) for s, e in relevant_ranges])
+        # pick first relevant evidence
+        ev = next((n["evidence"] for n in role_notes if n.get("status") == "relevant" and n.get("evidence")), None)
+        return total, ev, role_notes
+
+    # No relevant ranges. Maybe there is explicit "X years of experience" in experience sections only.
+    for sec in exp_sections:
+        for pat in _EXPLICIT_YEARS_RE:
+            m = pat.search(sec["body"])
+            if m:
+                years = float(m.group(1))
+                if 0 <= years <= 50:
+                    snippet = _short_evidence_window(sec["body"], m.start(), m.end(), max_len=160)
+                    # if job keywords exist, require relevance in same section
+                    if job_keywords:
+                        relevant, matched_kws = _role_block_is_relevant(sec["body"], job_keywords)
+                        if not relevant:
+                            role_notes.append({"status": "not_related", "evidence": snippet, "reason": "Explicit experience statement found but section appears not related to this role."})
+                            return None, snippet, role_notes
+                    role_notes.append({"status": "relevant", "evidence": snippet, "reason": "Explicit years-of-experience statement found in experience section."})
+                    return years, snippet, role_notes
+
+    # If there were experience ranges but none relevant, return None but with notes
+    if all_exp_ranges:
+        ev = all_exp_ranges[0][2]
+        return None, ev, role_notes
+
+    # education-only ranges should NOT be counted - return None
+    return None, None, role_notes
 
 
 def infer_required_years(experience_level: str) -> Optional[float]:
@@ -193,35 +427,38 @@ def extract_education_evidence(text: str, requirement: str) -> Tuple[str, Option
     if not req:
         return "unverified", None
 
-    # map common degree keywords
+    # map common degree keywords (EN + FR)
     keywords = []
-    if any(k in req for k in ["phd", "doctor"]):
-        keywords = ["phd", "doctorate", "doctoral"]
-    elif any(k in req for k in ["master", "msc", "m.sc", "mba", "m.s"]):
-        keywords = ["master", "msc", "m.sc", "mba", "m.s", "master's"]
-    elif any(k in req for k in ["bachelor", "bsc", "b.sc", "b.s", "licence", "undergraduate", "degree"]):
-        keywords = ["bachelor", "bsc", "b.sc", "b.s", "licence", "license", "undergraduate", "degree", "university", "engineer"]
+    if any(k in req for k in ["phd", "doctor", "doctorat"]):
+        keywords = ["phd", "doctorate", "doctoral", "doctorat"]
+    elif any(k in req for k in ["master", "msc", "m.sc", "mba", "m.s", "bac+5", "bac +5", "ingénieur", "ingenieur"]):
+        keywords = ["master", "msc", "m.sc", "mba", "m.s", "master's", "mastère", "mastere", "ingenieur", "ingénieur", "bac+5", "bac +5"]
+    elif any(k in req for k in ["bachelor", "bsc", "b.sc", "b.s", "licence", "undergraduate", "degree", "bac+3", "bac +3"]):
+        keywords = [
+            "bachelor", "bsc", "b.sc", "b.s", "licence", "license", "undergraduate", "degree",
+            "university", "université", "universite", "engineer", "ingenieur", "ingénieur",
+            "bac+3", "bac +3", "licence professionnelle",
+            # higher also satisfies bachelor
+            "master", "mba", "msc", "doctorat", "phd",
+        ]
+    elif any(k in req for k in ["bac+2", "bac +2", "dut", "bts", "associate"]):
+        keywords = ["bac+2", "bac +2", "dut", "bts", "associate", "deug", "licence", "bachelor", "master"]
     else:
         # generic: look for words from requirement
-        keywords = [w for w in re.split(r"[^a-zA-Z]+", req) if len(w) > 3]
+        keywords = [w for w in re.split(r"[^a-zA-ZÀ-ÿ0-9+]+", req) if len(w) > 2]
 
     for kw in keywords:
-        pat = re.compile(rf"(?<![A-Za-z]){re.escape(kw)}(?![A-Za-z])", re.IGNORECASE)
+        pat = re.compile(rf"(?<![A-Za-zÀ-ÿ0-9]){re.escape(kw)}(?![A-Za-zÀ-ÿ0-9])", re.IGNORECASE)
         m = pat.search(text)
         if m:
-            ls = text.rfind("\n", 0, m.start()); ls = 0 if ls == -1 else ls + 1
-            le = text.find("\n", m.end()); le = len(text) if le == -1 else le
-            snippet = text[ls:le].strip()
-            # if bachelor required and master/phd found => matched too
+            snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
             return "matched", (snippet if snippet in text else m.group(0))
 
     # partial: mentions education but not the specific level
-    edu_pat = re.compile(r"(?<![A-Za-z])(university|college|institute|degree|diploma|bachelor|master|phd)(?![A-Za-z])", re.IGNORECASE)
+    edu_pat = re.compile(r"(?<![A-Za-zÀ-ÿ])(university|université|universite|college|institute|institut|école|ecole|degree|diploma|diplôme|diplome|bachelor|licence|master|phd|doctorat|formation|dut|bts|bac)(?![A-Za-zÀ-ÿ])", re.IGNORECASE)
     m = edu_pat.search(text)
     if m:
-        ls = text.rfind("\n", 0, m.start()); ls = 0 if ls == -1 else ls + 1
-        le = text.find("\n", m.end()); le = len(text) if le == -1 else le
-        snippet = text[ls:le].strip()
+        snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
         return "partial", (snippet if snippet in text else m.group(0))
 
     return "unverified", None
