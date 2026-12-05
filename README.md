@@ -92,13 +92,24 @@ cp .env.example .env
 python app.py   # http://localhost:5000
 ```
 
-## AI service (Phase 8)
+## AI service (Phase 8/9)
 
 - `GET /health` (no auth) -> service status.
 - `POST /analyze` (multipart, requires `X-Internal-Api-Key`): field `cv` = PDF file, field `job` = JSON string.
-- Returns explainable JSON: `match_score`, `score_breakdown`, `matching_skills`, `partial_matches`, `unverified_requirements`, `education_analysis`, `experience_analysis`, `strengths`, `limitations`, `evidence`, `analysis_version`.
+- Returns explainable JSON: `match_score`, `score_breakdown` (unverified components = null, no points), `matching_skills`, `partial_matches`, `unverified_requirements`, `education_analysis`, `experience_analysis`, `strengths`, `limitations`, `evidence`, `analysis_version`.
 - PDF only, 5MB limit, safe temp handling. Scanned/empty PDFs return 422 (`NO_TEXT_EXTRACTED` / `UNREADABLE_PDF`).
 - Scoring details: `docs/AI_SCORING.md`.
+
+## Backend AI integration (Phase 9)
+
+- `POST /api/applications/:id/analyze` (RECRUITER only, same company) — reads CV snapshot, sends PDF+job fields to Flask with `X-Internal-Api-Key`, validates response with Zod, persists `AIAnalysis`. Re-analysis replaces previous result.
+- `GET /api/applications/:id/analysis` (RECRUITER only, same company) — returns stored analysis or 404.
+- Data minimization: only CV PDF + job fields sent to AI; no candidate name/email/profile.
+- Error mapping: Flask 422 -> 422 (code preserved), timeout -> 504 `AI_TIMEOUT`, AI down/connect error -> 503 `AI_UNAVAILABLE` (one retry on connection errors only), Flask 401 -> 500 generic, malformed AI response -> 502 `AI_INVALID_RESPONSE`.
+- Concurrent duplicate analyze on same application -> 409 `ANALYSIS_IN_PROGRESS`.
+- Candidate application endpoints never expose AI analysis.
+
+Required backend env: `AI_SERVICE_URL`, `INTERNAL_API_KEY` (same value as ai-service), `AI_SERVICE_TIMEOUT_MS` (default 30000). In production backend/AI refuse startup if key missing or dev default.
 
 Manual check (curl.exe):
 ```bash

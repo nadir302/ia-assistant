@@ -296,3 +296,30 @@ Test cases covered (pytest): health no-auth; missing API key -> 401; wrong API k
 - Hygiene: removed _meta from public /analyze response; load .env from ai-service dir (python-dotenv); refuse to start in production if INTERNAL_API_KEY missing or equals dev-internal-key; .env not committed (.env.example only).
 
 Tests executed: .\venv\Scripts\python.exe -m pytest -q (ai-service) => **PASS - 20 passed** (15 previous + 5 bugfix). Bugfix tests: French 2-column CV; career-changer (mechanical diploma+job + web bootcamp in progress) applying to Backend -> experience NOT matched, experience score 0, match score < 70; English 4-year backend role -> matched ~4 years; overlapping date ranges not double-counted (merged to 4y); evidence snippets short (<=160), contain skill token, and are real substrings.
+
+
+### Small AI fix before Phase 9 (COMPLETE)
+- Evidence snippets: isolated to the skill's own segment (split on large gaps / separators like pipes/bullets/commas/:), max ~80 chars; fallback to exact skill token (real substring). Prevents cross-column/neighbor-line mixing.
+- Column detection hardened (gap/cluster-based, guards against right-aligned false splits).
+- score_breakdown: unverified components are `null` (not 0) and contribute no points; documented in docs/AI_SCORING.md.
+- Education in progress ("en cours"/"in progress") vs Bachelor/Master counts as partial (25).
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` (ai-service) => **PASS — 23 passed** (includes sidebar-mix regression + null-breakdown + in-progress cases). Commit: `c77c1ec`.
+
+### Phase 9 - Express <-> Flask integration (COMPLETE)
+- Backend config: `AI_SERVICE_URL`, `INTERNAL_API_KEY` (shared with ai-service), `AI_SERVICE_TIMEOUT_MS` (default 30000). Production startup fails fast if key missing or dev default. Key never logged.
+- Endpoints (RECRUITER only, same company; ownership miss -> 404):
+  - `POST /api/applications/:id/analyze` reads immutable CV snapshot via storage interface, sends multipart `cv` + `job` JSON (title/description/required_skills/preferred_skills/experience_level/education_requirement) + `X-Internal-Api-Key` to Flask `/analyze`. Data minimization: no candidate name/email/profile sent.
+  - Zod schema mirrors Pydantic (accepts null/unverified breakdown components); malformed AI response -> 502 `AI_INVALID_RESPONSE`.
+  - Persists `AIAnalysis` (full analysis JSON, match_score, analysis_version, timestamps). Re-analysis replaces previous result and records new timestamp. Duplicate concurrent analyze -> 409 `ANALYSIS_IN_PROGRESS`.
+  - Error mapping (no application mutation): Flask 422 -> 422 with Flask code/message; timeout -> 504 `AI_TIMEOUT`; connection/down -> 503 `AI_UNAVAILABLE` (one retry only on connection errors, never on 4xx); Flask 401 -> 500 generic; other/invalid -> 502.
+  - `GET /api/applications/:id/analysis` returns stored analysis or 404 `NOT_ANALYZED`.
+- Candidate protection: AI analysis never exposed in candidate `/api/applications/me` or `/api/applications/:id` responses (tested).
+- Schema: added `AIAnalysis.analysis` JSON + `updatedAt`; migration `20261205165026_add_ai_analysis_payload`.
+
+Tests executed (real test DB `hireflow_test` via `prisma migrate deploy`): `cd backend; npx vitest run` => **PASS — 6 files, 57 tests passed** (includes 16 Phase 9 tests). Phase 9 cases covered: success persists (real Flask), re-analysis replaces, other-company recruiter 404, candidate 403, unauthenticated 401, concurrent -> 200+409 single row, Zod malformed 502, 422 passthrough, 500->502, 401->generic 500, timeout 504, connection refused 503, invalid JSON 502, snapshot used after default-CV change, candidate payloads contain no AI data, request to Flask contains no personal data (stub assertions).
+
+Real E2E (not mocked, real Flask + real backend + real DB): started Flask (`/health` ok) and backend (`/health` ok), registered recruiter+candidate, created/published job, uploaded real text PDF CV, applied, then:
+- `POST /api/applications/:id/analyze` (curl.exe) returned/stored full JSON (match_score 100, matching skills python/flask/postgresql/docker/git, experience matched ~4 years, education matched, evidence substrings present).
+- `GET /api/applications/:id/analysis` (curl.exe) returned same stored analysis.
+
+Docs updated: README.md, docs/ARCHITECTURE.md, PROGRESS.md. No frontend/screenshots (backend-only phase).

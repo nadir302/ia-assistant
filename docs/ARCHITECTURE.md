@@ -130,4 +130,12 @@ AI: POST /api/applications/:id/analyze; GET /api/applications/:id/analysis
 - Endpoints: GET /health, POST /analyze (multipart cv + job JSON). Auth: X-Internal-Api-Key constant-time check (except /health).
 - Pipeline: pdfplumber extract -> quality gate (422 NO_TEXT_EXTRACTED/UNREADABLE_PDF) -> rule-based+spaCy extraction -> skill normalization (taxonomy JSON) -> weighted scoring (60/25/15) + preferred bonus -> Pydantic-validated explainable JSON.
 - Safety: evidence must be real CV substrings; instruction-like content ignored+flagged; no protected-attribute use; no auto-decisions. Scoring details in docs/AI_SCORING.md.
-- Express integration deferred to Phase 9.
+
+## Phase 9 update (Express <-> AI integration)
+- Backend owns AI orchestration: `POST /api/applications/:id/analyze` (RECRUITER, company-owned job only) reads immutable CV snapshot via storage interface and sends multipart (PDF + job fields only) to Flask `/analyze` with `X-Internal-Api-Key`.
+- Data minimization: no candidate name/email/profile sent to Flask.
+- Flask response validated with Zod (mirrors Pydantic); malformed -> 502 `AI_INVALID_RESPONSE`. Nullable/unverified score components accepted.
+- Persistence: `AIAnalysis` stores full analysis JSON + matchScore + analysisVersion + timestamps; re-analysis replaces previous result. Concurrent analyze guarded (409 `ANALYSIS_IN_PROGRESS`).
+- Error mapping: 422 passthrough (`NO_TEXT_EXTRACTED`/`UNREADABLE_PDF`), timeout 504, unavailable/connection 503 (one retry on connection errors only), Flask 401 -> generic 500, 5xx/invalid -> 502.
+- `GET /api/applications/:id/analysis` (RECRUITER same company) returns stored analysis / 404 `NOT_ANALYZED`. Candidate application endpoints never expose AI data.
+- Config: `AI_SERVICE_URL`, `INTERNAL_API_KEY` (shared), `AI_SERVICE_TIMEOUT_MS`; prod startup fails fast on missing/dev-default key.

@@ -1,3 +1,29 @@
+import fs from 'fs'
+import path from 'path'
+
+// Load .env if present (no-op when vars already set). Keeps local dev simple without adding deps.
+try {
+  const envPath = path.resolve(process.cwd(), '.env')
+  if (fs.existsSync(envPath)) {
+    // @ts-ignore Node 20+ API
+    if (typeof (process as any).loadEnvFile === 'function') {
+      // @ts-ignore
+      process.loadEnvFile(envPath)
+    } else {
+      const raw = fs.readFileSync(envPath, 'utf8')
+      for (const line of raw.split(/\r?\n/)) {
+        const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/)
+        if (!m || process.env[m[1]] !== undefined) continue
+        let v = m[2]
+        if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1)
+        process.env[m[1]] = v
+      }
+    }
+  }
+} catch {
+  // ignore; env may be provided by the runtime
+}
+
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -15,6 +41,9 @@ import { jobsRouter } from './routes/jobs'
 import { candidatesRouter } from './routes/candidates'
 import { applicationsRouter } from './routes/applications'
 import { authRateLimiter } from './middleware/rateLimiter'
+import { validateAiConfigForStartup } from './lib/aiConfig'
+
+validateAiConfigForStartup()
 
 const app = express()
 const PORT = process.env.PORT || 4000

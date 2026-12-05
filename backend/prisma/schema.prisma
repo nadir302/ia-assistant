@@ -243,14 +243,16 @@ model Application {
 }
 
 model AIAnalysis {
-  id               String   @id @default(uuid())
-  applicationId    String   @unique
-  application      Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  matchScore       Int      // 0-100, informational only
+  id                   String   @id @default(uuid())
+  applicationId        String   @unique
+  application          Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  matchScore           Int      // 0-100, informational only
   qualificationSummary String
-  scoreBreakdown   Json     // { required_skills, experience, education }
-  analysisVersion  String
-  createdAt        DateTime @default(now())
+  scoreBreakdown       Json     // { required_skills, experience, education } (nullable component values allowed)
+  analysis             Json     // full validated AI response
+  analysisVersion      String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   @@index([applicationId])
 }

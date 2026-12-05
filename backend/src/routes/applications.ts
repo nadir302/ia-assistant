@@ -8,6 +8,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
 import { storage, sha256, cvSnapshotDir, cvUploadDir } from '../lib/storage'
+import { getAiServiceUrl, getInternalApiKey, getAiTimeoutMs } from '../lib/aiConfig'
 
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
@@ -224,6 +225,238 @@ router.get('/:id', authenticate, requireRole('CANDIDATE'), async (req: AuthReque
       cvSnapshotName: app.cvSnapshotName,
       job: { id: app.job.id, title: app.job.title, company: app.job.company.name, location: app.job.location },
       statusHistory: app.statusHistory.map((h) => ({ id: h.id, previous: h.previous, new: h.new, changedAt: h.changedAt })),
+    },
+  })
+})
+
+
+// -------------------- AI ANALYSIS --------------------
+
+const aiInFlight = new Set<string>()
+
+const scoreBreakdownSchema = z.object({
+  required_skills: z.number().int().min(0).max(100).nullable(),
+  experience: z.number().int().min(0).max(100).nullable(),
+  education: z.number().int().min(0).max(100).nullable(),
+})
+
+const aiAnalysisSchema = z.object({
+  match_score: z.number().int().min(0).max(100),
+  qualification_summary: z.string(),
+  matching_skills: z.array(z.object({
+    skill: z.string(),
+    evidence: z.string(),
+    confidence: z.enum(['high','medium','low']),
+  })),
+  partial_matches: z.array(z.object({
+    requirement: z.string(),
+    found: z.string(),
+    explanation: z.string(),
+  })),
+  unverified_requirements: z.array(z.object({
+    requirement: z.string(),
+    reason: z.string(),
+  })),
+  education_analysis: z.array(z.object({
+    requirement: z.string(),
+    status: z.enum(['matched','partial','unverified']),
+    evidence: z.string(),
+    note: z.string(),
+  })),
+  experience_analysis: z.array(z.object({
+    required_level: z.string(),
+    detected_years: z.number().nullable(),
+    status: z.enum(['matched','partial','unverified']),
+    evidence: z.string(),
+    note: z.string(),
+  })),
+  strengths: z.array(z.string()),
+  limitations: z.array(z.string()),
+  score_breakdown: scoreBreakdownSchema,
+  evidence: z.array(z.object({ text: z.string(), section: z.string() })),
+  analysis_version: z.string(),
+})
+
+type AiAnalysis = z.infer<typeof aiAnalysisSchema>
+
+function isConnectionError(e: any) {
+  const code = e?.cause?.code || e?.code
+  return ['ECONNREFUSED','ECONNRESET','EHOSTUNREACH','ENOTFOUND','ECONNABORTED'].includes(code) || e?.name === 'FetchError'
+}
+
+async function callAiService(pdfBuffer: Buffer, fileName: string, job: any): Promise<{ ok: true; data: AiAnalysis } | { ok: false; status: number; body: any }> {
+  const jobPayload = {
+    title: job.title || '',
+    description: job.description || '',
+    required_skills: Array.isArray(job.requiredSkills) ? job.requiredSkills : [],
+    preferred_skills: Array.isArray(job.preferredSkills) ? job.preferredSkills : [],
+    experience_level: job.experienceLevel || '',
+    education_requirement: job.educationRequirement || '',
+  }
+
+  const makeRequest = async () => {
+    const form = new FormData()
+    // Use a safe generic filename; never leak candidate name/email
+    form.append('cv', new Blob([pdfBuffer], { type: 'application/pdf' }), 'cv.pdf')
+    form.append('job', JSON.stringify(jobPayload))
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), getAiTimeoutMs())
+    try {
+      const res = await fetch(`${getAiServiceUrl()}/analyze`, {
+        method: 'POST',
+        headers: { 'X-Internal-Api-Key': getInternalApiKey() },
+        body: form,
+        signal: controller.signal,
+      })
+      const text = await res.text()
+      let json: any = null
+      try { json = text ? JSON.parse(text) : null } catch { json = null }
+      return { res, json, text }
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
+  let attempt = 0
+  while (true) {
+    attempt++
+    try {
+      const { res, json } = await makeRequest()
+      if (res.status === 422) {
+        const code = json?.error?.code || 'UNREADABLE_PDF'
+        const message = json?.error?.message || 'The CV could not be analyzed.'
+        return { ok: false, status: 422, body: { error: { code, message } } }
+      }
+      if (res.status === 401) {
+        return { ok: false, status: 500, body: { error: { code: 'AI_SERVICE_ERROR', message: 'AI analysis is temporarily unavailable.' } } }
+      }
+      if (!res.ok) {
+        return { ok: false, status: 502, body: { error: { code: 'AI_SERVICE_ERROR', message: 'AI analysis failed.' } } }
+      }
+      const parsed = aiAnalysisSchema.safeParse(json)
+      if (!parsed.success) {
+        return { ok: false, status: 502, body: { error: { code: 'AI_INVALID_RESPONSE', message: 'AI service returned an invalid response.' } } }
+      }
+      return { ok: true, data: parsed.data }
+    } catch (e: any) {
+      const isTimeout = e?.name === 'AbortError'
+      if (isTimeout) {
+        return { ok: false, status: 504, body: { error: { code: 'AI_TIMEOUT', message: 'AI analysis timed out. Please try again.' } } }
+      }
+      if (attempt < 2 && isConnectionError(e)) {
+        continue // one retry only on connection errors
+      }
+      if (isConnectionError(e)) {
+        return { ok: false, status: 503, body: { error: { code: 'AI_UNAVAILABLE', message: 'AI analysis service is unavailable. Please try again later.' } } }
+      }
+      return { ok: false, status: 503, body: { error: { code: 'AI_UNAVAILABLE', message: 'AI analysis service is unavailable. Please try again later.' } } }
+    }
+  }
+}
+
+async function getRecruiterCompanyId(userId: string) {
+  const recruiter = await prisma.recruiterProfile.findUnique({ where: { userId }, select: { companyId: true } })
+  return recruiter?.companyId || null
+}
+
+// POST /api/applications/:id/analyze
+router.post('/:id/analyze', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const appRow = await prisma.application.findUnique({
+    where: { id: req.params.id },
+    include: { job: true },
+  })
+  if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+
+  const companyId = await getRecruiterCompanyId(req.user!.userId)
+  if (!companyId || appRow.job.companyId !== companyId) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+  }
+
+  if (aiInFlight.has(appRow.id)) {
+    return res.status(409).json({ error: { code: 'ANALYSIS_IN_PROGRESS', message: 'Analysis is already in progress for this application.' } })
+  }
+
+  aiInFlight.add(appRow.id)
+  try {
+    // Read CV SNAPSHOT (not live CV) through storage interface
+    const exists = await storage.exists(appRow.cvSnapshot)
+    if (!exists) {
+      return res.status(400).json({ error: { code: 'CV_SNAPSHOT_MISSING', message: 'The application CV snapshot is missing.' } })
+    }
+    const pdfBuffer = await storage.read(appRow.cvSnapshot)
+
+    const result = await callAiService(pdfBuffer, appRow.cvSnapshotName || 'cv.pdf', appRow.job)
+    if (!result.ok) {
+      return res.status(result.status).json(result.body)
+    }
+
+    const analysis = result.data
+    // Re-analysis replaces previous result and records new timestamp
+    const saved = await prisma.aIAnalysis.upsert({
+      where: { applicationId: appRow.id },
+      create: {
+        applicationId: appRow.id,
+        matchScore: analysis.match_score,
+        qualificationSummary: analysis.qualification_summary,
+        scoreBreakdown: analysis.score_breakdown as any,
+        analysis: analysis as any,
+        analysisVersion: analysis.analysis_version,
+      },
+      update: {
+        matchScore: analysis.match_score,
+        qualificationSummary: analysis.qualification_summary,
+        scoreBreakdown: analysis.score_breakdown as any,
+        analysis: analysis as any,
+        analysisVersion: analysis.analysis_version,
+        createdAt: new Date(),
+      },
+    })
+
+    return res.status(200).json({
+      analysis: {
+        id: saved.id,
+        applicationId: saved.applicationId,
+        matchScore: saved.matchScore,
+        analysisVersion: saved.analysisVersion,
+        createdAt: saved.createdAt,
+        ...analysis,
+      },
+    })
+  } finally {
+    aiInFlight.delete(appRow.id)
+  }
+})
+
+// GET /api/applications/:id/analysis
+router.get('/:id/analysis', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const appRow = await prisma.application.findUnique({
+    where: { id: req.params.id },
+    include: { job: true, aiAnalysis: true },
+  })
+  if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+
+  const companyId = await getRecruiterCompanyId(req.user!.userId)
+  if (!companyId || appRow.job.companyId !== companyId) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+  }
+
+  if (!appRow.aiAnalysis) {
+    return res.status(404).json({ error: { code: 'NOT_ANALYZED', message: 'This application has not been analyzed yet.' } })
+  }
+
+  const saved = appRow.aiAnalysis
+  const payload = saved.analysis as any
+  return res.status(200).json({
+    analysis: {
+      id: saved.id,
+      applicationId: saved.applicationId,
+      matchScore: saved.matchScore,
+      analysisVersion: saved.analysisVersion,
+      createdAt: saved.createdAt,
+      ...(payload && typeof payload === 'object' ? payload : {
+        qualification_summary: saved.qualificationSummary,
+        score_breakdown: saved.scoreBreakdown,
+      }),
     },
   })
 })
