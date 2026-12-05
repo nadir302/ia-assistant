@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Design system tokens — HireFlow */
+    --background: 240 48% 97%; /* #F8FAFC */
+    --foreground: 222 84% 8%; /* slate-900 */
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 84% 8%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 84% 8%;
+
+    /* Primary: deep navy-blue #1E3A8A range */
+    --primary: 221 83% 23%; /* #1E3A8A */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 13% 91%;
+    --secondary-foreground: 222 84% 8%;
+
+    /* Accent: soft violet #7C3AED — AI features only */
+    --accent: 263 72% 60%; /* #7C3AED */
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --input: 220 13% 91%;
+    --ring: 221 83% 23%;
+
+    --radius: 0.75rem; /* 12px cards default; inputs/buttons 8px override */
+  }
+
+  .dark {
+    --background: 222 84% 4%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 84% 6%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 84% 6%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 221 83% 55%;
+    --primary-foreground: 222 84% 4%;
+
+    --secondary: 217 32% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --accent: 263 72% 60%;
+    --accent-foreground: 0 0% 100%;
+
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+
+    --input: 217 33% 17%;
+    --ring: 221 83% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
