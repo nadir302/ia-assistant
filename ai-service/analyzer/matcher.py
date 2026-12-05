@@ -74,11 +74,9 @@ def _compile_skill_pattern(skill: str) -> re.Pattern:
 def _isolate_segment(line: str, local_start: int, local_end: int) -> str:
     """
     Isolate the segment containing the match.
-    Split on large gaps (2+ spaces), pipes, bullets, and common separators.
+    Split on large gaps (2+ spaces), tabs, pipes/bullets, and obvious separators.
     Returns a substring of line.
     """
-    # Build split points (indices in line)
-    # We split on: 2+ spaces, |, •, ·, tab
     split_re = re.compile(r"\s{2,}|\t+|\s*[|•·▪►]\s*")
     parts = []
     last = 0
@@ -87,15 +85,13 @@ def _isolate_segment(line: str, local_start: int, local_end: int) -> str:
         last = m.end()
     parts.append((last, len(line)))
 
-    # find segment containing the match
     for seg_start, seg_end in parts:
         if seg_start <= local_start and local_end <= seg_end:
             seg = line[seg_start:seg_end].strip()
             if seg:
                 return seg
 
-    # Fallback: try splitting on comma/colon/semicolon boundaries and pick the smallest containing piece
-    # but only if it still contains the match
+    # Fallback: try comma/colon/semicolon/dash separators
     for sep_pattern in [r"\s*[,;:]\s*", r"\s+-\s+"]:
         parts2 = []
         last = 0
@@ -109,59 +105,76 @@ def _isolate_segment(line: str, local_start: int, local_end: int) -> str:
                 if seg:
                     return seg
 
-    # Last resort: return the line stripped
     return line.strip()
 
 
+def _cap_snippet_around_match(snippet: str, match_text: str, max_len: int = 80) -> str:
+    """Cap snippet to max_len around match_text, trimming at word boundaries. Must return substring of snippet."""
+    if len(snippet) <= max_len:
+        return snippet.strip()
+    low = snippet.lower()
+    mlow = match_text.lower()
+    idx = low.find(mlow)
+    if idx == -1:
+        idx = 0
+    before = max(10, (max_len - len(match_text)) // 3)
+    start = max(0, idx - before)
+    end = min(len(snippet), start + max_len)
+    start = max(0, end - max_len)
+    window = snippet[start:end]
+    if start > 0:
+        sp = window.find(" ")
+        if 0 < sp < 15:
+            window = window[sp + 1:]
+    if end < len(snippet):
+        sp = window.rfind(" ")
+        if sp > len(window) - 15 and sp != -1:
+            window = window[:sp]
+    window = window.strip(" -:;,.")
+    if len(window) > max_len:
+        window = window[:max_len].rstrip()
+        sp = window.rfind(" ")
+        if sp > 20:
+            window = window[:sp]
+        window = window.strip(" -:;,.")
+    return window if window else match_text.strip()[:max_len]
+
+
 def _short_evidence_window(text: str, start: int, end: int, max_len: int = 80) -> str:
-    """Return a short, real-substring window around a match, within the same line."""
+    """Return a short, real-substring window around a match, within the same line. ALWAYS <= max_len."""
     line_start = text.rfind("\n", 0, start)
     line_start = 0 if line_start == -1 else line_start + 1
     line_end = text.find("\n", end)
     line_end = len(text) if line_end == -1 else line_end
     line = text[line_start:line_end]
+    exact = text[start:end].strip()
 
     local_start = start - line_start
     local_end = end - line_start
     segment = _isolate_segment(line, local_start, local_end)
 
+    candidate = ""
     if segment and segment in text:
-        if len(segment) <= max_len:
-            return segment
-        # shrink around match within segment
-        seg_start_in_line = line.find(segment)
-        if seg_start_in_line == -1:
-            # fallback
-            seg_start_in_line = max(0, local_start - 20)
-        seg_local_start = start - line_start - seg_start_in_line
-        seg_local_end = end - line_start - seg_start_in_line
-        # center window on match
-        before = 20
-        after = max_len - (seg_local_end - seg_local_start) - before
-        if after < 10:
-            after = 10
-            before = max_len - (seg_local_end - seg_local_start) - after
-        win_s = max(0, seg_local_start - before)
-        win_e = min(len(segment), seg_local_end + after)
-        snippet = segment[win_s:win_e].strip()
-        # trim partial words
-        if win_s > 0:
-            sp = snippet.find(" ")
-            if 0 < sp < 15:
-                snippet = snippet[sp + 1:]
-        if win_e < len(segment):
-            sp = snippet.rfind(" ")
-            if sp > len(snippet) - 15 and sp != -1:
-                snippet = snippet[:sp]
-        snippet = snippet.strip(" -:;,.")
-        if snippet and snippet in text:
-            return snippet
+        candidate = segment.strip()
 
-    # If cannot isolate cleanly, use just the matched skill token (real substring)
-    exact = text[start:end].strip()
+    if not candidate:
+        candidate = exact
+    # if segment still contains mixed-column markers, fall back to exact token
+    if re.search(r"\s{2,}|\t|\s[|•·▪►]\s", candidate):
+        candidate = exact
+
+    candidate = _cap_snippet_around_match(candidate, exact, max_len=max_len)
+
+    if candidate and candidate in text:
+        if re.search(r"\s{2,}", candidate):
+            return exact if exact in text else candidate.split("  ")[0].strip()[:max_len]
+        if len(candidate) > max_len:
+            candidate = _cap_snippet_around_match(candidate, exact, max_len=max_len)
+        return candidate
+
     if exact and exact in text:
-        return exact
-    return exact
+        return exact[:max_len]
+    return exact[:max_len]
 
 
 def find_skill_evidence(text: str, skill: str) -> Optional[str]:

@@ -388,3 +388,84 @@ Licence Informatique en cours - Universite de Paris (2024 - present)
     assert result.score_breakdown.education == 25
     assert "in progress" in edu.note.lower() or "en cours" in edu.note.lower()
 
+
+
+def make_tight_sidebar_pdf() -> bytes:
+    """Narrow left sidebar + wide right column, very close gutter, French text.
+    Reproduces layout where sidebar skill sits on same visual row as experience text.
+    """
+    from fpdf import FPDF
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=10)
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=10)
+
+    pdf.set_xy(10, 10)
+    pdf.multi_cell(w=190, h=5, text="Jean Dupont\nTechnicien maintenance\n")
+
+    # Narrow sidebar (left) and wide content (right), close gutter
+    left_x = 10
+    left_w = 45
+    right_x = 70   # small gutter (~15pt between left end at 55 and right start at 70)
+    right_w = 130
+    y = 35
+
+    left_lines = [
+        "COMPETENCES",
+        "Python",
+        "SQL",
+        "Excel",
+        "Communication",
+    ]
+    right_lines = [
+        "EXPERIENCE PROFESSIONNELLE",
+        "Technicien maintenance mecanique - UsinePro (2019 - 2022)",
+        "Fabrication de pieces mecaniques sur mesure a l'aide de tours, fraiseuses et",
+        "Controle qualite des pieces produites sur machines conventionnelles",
+        "Developpeur web stagiaire - WebAgency (2023 - 2024)",
+        "Creation d'une application web avec Python et SQL",
+    ]
+
+    pdf.set_xy(left_x, y)
+    for line in left_lines:
+        pdf.set_x(left_x)
+        pdf.multi_cell(w=left_w, h=6, text=line)
+
+    pdf.set_xy(right_x, y)
+    for line in right_lines:
+        pdf.set_x(right_x)
+        pdf.multi_cell(w=right_w, h=6, text=line)
+
+    return bytes(pdf.output())
+
+
+def test_tight_sidebar_no_column_mixing_and_cap_80(client):
+    pdf = make_tight_sidebar_pdf()
+    extracted = extract_text_from_pdf_bytes(pdf).text
+    job = {
+        "title": "Developpeur Backend",
+        "description": "Backend Python SQL",
+        "required_skills": ["Python", "SQL"],
+        "preferred_skills": [],
+        "experience_level": "Junior",
+        "education_requirement": "",
+    }
+    res = post_analyze(client, pdf, job)
+    assert res.status_code == 200
+    body = res.get_json()
+
+    forbidden = [
+        "fabrication", "pieces", "pièces", "tours", "fraiseuses", "mecanique", "mécanique",
+        "controle", "contrôle", "conventionnelles", "usinepro", "qualite", "qualité",
+    ]
+    assert len(body["matching_skills"]) > 0
+    for m in body["matching_skills"]:
+        ev = m.get("evidence") or ""
+        assert ev in extracted
+        assert len(ev) <= 80
+        ev_low = ev.lower()
+        skill = m["skill"].lower()
+        token = skill.split()[0].split(".")[0]
+        assert token in ev_low or skill in ev_low
+        for bad in forbidden:
+            assert bad not in ev_low, f"evidence mixed columns for {m['skill']}: {ev!r}"

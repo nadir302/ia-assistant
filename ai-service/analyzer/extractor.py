@@ -41,98 +41,145 @@ def _group_words_into_lines(words: List[Dict[str, Any]], y_tolerance: float = 3.
     return lines
 
 
-def _detect_columns(words: List[Dict[str, Any]], page_width: float) -> List[float]:
-    """Return x split points for columns (0 or 1 split => 1 or 2 columns)."""
+def _detect_gutters(words: List[Dict[str, Any]], page_width: float) -> List[float]:
+    """
+    Detect vertical gutters using a page-level whitespace profile.
+    Returns split x positions (column boundaries).
+    """
     if not words or page_width <= 0:
         return []
 
-    # Cluster by x0 using gap detection (handles sidebar layouts too).
-    xs = sorted(float(w.get("x0", 0)) for w in words)
-    if len(xs) < 20:
+    # Build line groups to count how many visual rows exist
+    lines = _group_words_into_lines(words)
+    if len(lines) < 4:
         return []
 
-    # Find largest gaps between consecutive unique x0 starts in the central area.
-    uniq = sorted(set(round(x, 1) for x in xs))
-    gaps = []
-    for a, b in zip(uniq, uniq[1:]):
-        gap = b - a
-        # candidate split must be in a reasonable area (not at extreme edges)
-        mid_gap = (a + b) / 2
-        if gap >= page_width * 0.04 and page_width * 0.18 <= mid_gap <= page_width * 0.82:
-            gaps.append((gap, a, b))
+    # Profile resolution: 2pt bins across page width
+    bin_size = 2.0
+    nbins = max(1, int(page_width / bin_size) + 1)
+    coverage = [0] * nbins
 
-    gaps.sort(reverse=True)
-    for gap, a, b in gaps:
-        split_x = (a + b) / 2
-        left = [w for w in words if float(w.get("x0", 0)) < split_x - 2]
-        right = [w for w in words if float(w.get("x0", 0)) >= split_x - 2]
-        if len(left) < 8 or len(right) < 8:
+    # For each line, mark bins covered by any word on that line
+    for line in lines:
+        covered = set()
+        for w in line:
+            x0 = max(0.0, float(w.get("x0", 0)))
+            x1 = min(page_width, float(w.get("x1", x0)))
+            b0 = max(0, int(x0 / bin_size))
+            b1 = min(nbins - 1, int(x1 / bin_size))
+            for b in range(b0, b1 + 1):
+                covered.add(b)
+        for b in covered:
+            coverage[b] += 1
+
+    # A gutter bin is covered by very few lines (near-zero). Use a small threshold
+    # relative to total line count to tolerate occasional overlap/noise.
+    line_count = len(lines)
+    max_cov = max(1, int(line_count * 0.08))  # <=8% of lines may cross
+
+    # Ignore margins (left/right 8% of page)
+    left_margin = int((page_width * 0.08) / bin_size)
+    right_margin = int((page_width * 0.92) / bin_size)
+
+    # Find contiguous gutter ranges
+    ranges = []
+    start = None
+    for b in range(left_margin, min(right_margin, nbins)):
+        if coverage[b] <= max_cov:
+            if start is None:
+                start = b
+        else:
+            if start is not None:
+                ranges.append((start, b - 1))
+                start = None
+    if start is not None:
+        ranges.append((start, min(right_margin, nbins) - 1))
+
+    # Keep gutters that are wide enough (>= ~8pt) and create meaningful columns
+    gutters = []
+    for a, b in ranges:
+        width_pt = (b - a + 1) * bin_size
+        if width_pt < 6:
             continue
-        left_tops = set(round(float(w.get("top", 0))) for w in left)
-        right_tops = set(round(float(w.get("top", 0))) for w in right)
-        if len(left_tops) < 4 or len(right_tops) < 4:
+        center_bin = (a + b) / 2.0
+        split_x = center_bin * bin_size
+        # Validate: both sides have enough words and lines
+        left_words = [w for w in words if (float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0 < split_x]
+        right_words = [w for w in words if (float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0 >= split_x]
+        if len(left_words) < 8 or len(right_words) < 8:
             continue
-        # Ensure both columns have some vertical overlap (same page region) — typical of sidebars
-        overlap = len(left_tops & right_tops)
-        if overlap < 2 and min(len(left_tops), len(right_tops)) > 5:
-            # still allow if they clearly form columns (one may be longer)
+        left_tops = set(round(float(w.get("top", 0))) for w in left_words)
+        right_tops = set(round(float(w.get("top", 0))) for w in right_words)
+        if len(left_tops) < 3 or len(right_tops) < 3:
+            continue
+        # Avoid gutters too close to edge (column must be reasonably wide)
+        if split_x < page_width * 0.15 or split_x > page_width * 0.85:
+            continue
+        # Right column must actually start near the gutter (real column), not be right-aligned fragments
+        right_min_x0 = min(float(w.get("x0", 0)) for w in right_words)
+        left_max_x1 = max(float(w.get("x1", 0)) for w in left_words)
+        if right_min_x0 > split_x + page_width * 0.18:
+            continue
+        if left_max_x1 < split_x - page_width * 0.35:
+            # left side doesn't reach near gutter at all (unlikely real column)
             pass
-        # Avoid false split when "right" words are just right-aligned endings of same column
-        left_max = max(float(w.get("x1", w.get("x0", 0))) for w in left)
-        right_min = min(float(w.get("x0", 0)) for w in right)
-        if right_min - left_max < page_width * 0.02:
+        # Require some overlap in y (both columns present in same page region) or both substantial
+        y_overlap = len(left_tops & right_tops)
+        if y_overlap < 2 and min(len(left_tops), len(right_tops)) < 6:
             continue
-        # Real sidebar/2-col layout: right column starts in middle area, not near right margin
-        if right_min < page_width * 0.20 or right_min > page_width * 0.75:
-            continue
-        left_min = min(float(w.get("x0", 0)) for w in left)
-        if left_min > page_width * 0.35:
-            continue
-        return [split_x]
+        gutters.append((width_pt, split_x, a, b))
 
-    return []
+    if not gutters:
+        return []
+
+    # Prefer the widest gutter; if multiple wide gutters exist, take them (max 2 splits -> 3 cols)
+    gutters.sort(reverse=True)
+    # Keep gutters that are not too close to each other
+    selected = []
+    for width_pt, split_x, a, b in gutters:
+        if any(abs(split_x - sx) < page_width * 0.15 for sx in selected):
+            continue
+        selected.append(split_x)
+        if len(selected) >= 2:
+            break
+    return sorted(selected)
+
+
+def _assign_column(x_center: float, splits: List[float]) -> int:
+    for i, sx in enumerate(splits):
+        if x_center < sx:
+            return i
+    return len(splits)
 
 
 def _extract_page_text(page) -> str:
     """Extract text from a single page, handling multi-column layouts."""
     words = page.extract_words(use_text_flow=False, keep_blank_chars=False, extra_attrs=["size"]) or []
     if not words:
-        # fallback
         return (page.extract_text() or "").strip()
 
-    splits = _detect_columns(words, float(page.width or 0))
+    splits = _detect_gutters(words, float(page.width or 0))
     if not splits:
-        # single column: reconstruct by lines
         lines = _group_words_into_lines(words)
         return "\n".join(" ".join(w["text"] for w in line if w.get("text")) for line in lines).strip()
 
-    split_x = splits[0]
-    # Assign each line to column(s)
-    lines = _group_words_into_lines(words)
-    left_lines: List[str] = []
-    right_lines: List[str] = []
-    # For each line, split words by column boundary
-    for line in lines:
-        left_words = [w for w in line if float(w.get("x0", 0)) < split_x]
-        right_words = [w for w in line if float(w.get("x0", 0)) >= split_x]
-        left_text = " ".join(w["text"] for w in left_words if w.get("text")).strip()
-        right_text = " ".join(w["text"] for w in right_words if w.get("text")).strip()
-        # If a line clearly belongs to one column, keep it there.
-        # If it spans (e.g. a full-width heading), put it in left and mark boundary.
-        if left_text and right_text:
-            # Two-column row: split into their own columns (never merge sidebar + content)
-            left_lines.append(left_text)
-            right_lines.append(right_text)
-        elif left_text:
-            left_lines.append(left_text)
-        elif right_text:
-            right_lines.append(right_text)
+    # Assign each word to a column by x-center, then rebuild per column top-to-bottom.
+    columns: Dict[int, List[Dict[str, Any]]] = {i: [] for i in range(len(splits) + 1)}
+    for w in words:
+        x_center = (float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0
+        col = _assign_column(x_center, splits)
+        columns.setdefault(col, []).append(w)
 
-    parts = []
-    if left_lines:
-        parts.append("\n".join(left_lines))
-    if right_lines:
-        parts.append("\n".join(right_lines))
+    parts: List[str] = []
+    for col_idx in sorted(columns.keys()):
+        col_words = columns[col_idx]
+        if not col_words:
+            continue
+        col_lines = _group_words_into_lines(col_words)
+        col_text = "\n".join(" ".join(w["text"] for w in line if w.get("text")) for line in col_lines).strip()
+        if col_text:
+            parts.append(col_text)
+
     return "\n".join(parts).strip()
 
 
@@ -141,7 +188,6 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> ExtractionResult:
     if not pdf_bytes:
         raise ExtractionError("UNREADABLE_PDF", "The uploaded PDF is empty.")
 
-    # Basic magic-bytes check
     if not pdf_bytes.startswith(b"%PDF"):
         raise ExtractionError("UNREADABLE_PDF", "The uploaded file is not a valid PDF.")
 
@@ -160,9 +206,7 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> ExtractionResult:
                     texts.append(page_text)
 
         raw = "\n".join(texts).strip()
-        # normalize whitespace but preserve line breaks enough for evidence
-        cleaned = "\n".join(line.rstrip() for line in raw.splitlines())
-        cleaned = cleaned.strip()
+        cleaned = "\n".join(line.rstrip() for line in raw.splitlines()).strip()
 
         if len(cleaned) > MAX_TEXT_CHARS:
             cleaned = cleaned[:MAX_TEXT_CHARS]
