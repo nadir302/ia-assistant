@@ -4,75 +4,74 @@
 
 @layer base {
   :root {
-    /* Design system tokens — HireFlow */
-    --background: 240 48% 97%; /* #F8FAFC */
-    --foreground: 222 84% 8%; /* slate-900 */
+    /* HireFlow Design Tokens (Light) */
+    --background: 210 40% 98%; /* #F8FAFC */
+    --foreground: 222 47% 11%; /* slate-900 */
 
     --card: 0 0% 100%;
-    --card-foreground: 222 84% 8%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 84% 8%;
+    --popover-foreground: 222 47% 11%;
 
-    /* Primary: deep navy-blue #1E3A8A range */
-    --primary: 221 83% 23%; /* #1E3A8A */
-    --primary-foreground: 0 0% 100%;
+    /* Primary: deep navy-blue */
+    --primary: 224 64% 33%; /* #1E3A8A */
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 220 13% 91%;
-    --secondary-foreground: 222 84% 8%;
+    /* Secondary */
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
 
-    /* Accent: soft violet #7C3AED — AI features only */
-    --accent: 263 72% 60%; /* #7C3AED */
-    --accent-foreground: 0 0% 100%;
-
-    --muted: 220 14% 96%;
+    --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
 
+    /* Accent: soft violet (AI features only) */
+    --accent: 262 83% 58%; /* #7C3AED */
+    --accent-foreground: 210 40% 98%;
+
     --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-
-    --input: 220 13% 91%;
-    --ring: 221 83% 23%;
-
-    --radius: 0.75rem; /* 12px cards default; inputs/buttons 8px override */
-  }
-
-  .dark {
-    --background: 222 84% 4%;
-    --foreground: 210 40% 98%;
-
-    --card: 222 84% 6%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 84% 6%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 221 83% 55%;
-    --primary-foreground: 222 84% 4%;
-
-    --secondary: 217 32% 17%;
-    --secondary-foreground: 210 40% 98%;
-
-    --accent: 263 72% 60%;
-    --accent-foreground: 0 0% 100%;
-
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-
-    --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
 
-    --input: 217 33% 17%;
-    --ring: 221 83% 55%;
-  }
-}
+    --success: 142 71% 45%;
+    --warning: 38 92% 50%;
+    --info: 199 89% 48%;
 
-@layer base {
+    --border: 214 32% 91%; /* #E2E8F0 */
+    --input: 214 32% 91%;
+    --ring: 224 64% 33%;
+
+    --radius: 0.75rem; /* 12px cards */
+  }
+
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

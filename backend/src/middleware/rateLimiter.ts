@@ -1,12 +1,15 @@
 import rateLimit from 'express-rate-limit'
 
+const isDevOrTest =
+  process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' || !process.env.NODE_ENV
+
 /**
  * Rate limiter for auth routes (register/login).
- * 5 requests per 15 minutes per IP.
+ * Strict in production; relaxed in development/test to avoid blocking local work and automated tests.
  */
 export const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5,
+  windowMs: isDevOrTest ? 60 * 1000 : 15 * 60 * 1000, // 1 min dev/test, 15 min prod
+  max: isDevOrTest ? 100 : 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

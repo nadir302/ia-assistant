@@ -2,82 +2,82 @@
 
 ## Phase 1 — Init and audit (COMPLETE)
 - Monorepo structure: /frontend, /backend, /ai-service, /docs
-- Root package.json (npm workspaces), per-workspace package.json manifests
+- Root package.json (npm workspaces), per-workspace manifests
 - .gitignore, README.md, PROGRESS.md, docs/ARCHITECTURE.md, docs/PLAN.md
-- Git repo initialized; all scaffolding committed
 
 ## Phase 2 — Database and backend foundation (COMPLETE)
-- PostgreSQL 16: Docker container `hireflow-db` (postgres:16, port 5432),
-  database `hireflow` pre-created. No new container created.
-- Prisma schema (14 models) + first migration `20261205081611_init` applied.
-- Prisma Client generated.
+- PostgreSQL 16 Docker container `hireflow-db` (existing). DB `hireflow` + `hireflow_test`.
+- Prisma schema (14 models) + migration `20261205081611_init` applied.
 - Express health endpoints: GET /health, GET /health/db.
 - Seed script skeleton (backend/prisma/seed.ts).
 - ai-service: pdfplumber only, Python 3.12, .python-version.
 
 ## Phase 3 — Authentication and roles (COMPLETE)
-- Endpoints: POST /api/auth/register, POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me
-- Registration creates matching profile: CANDIDATE -> CandidateProfile; RECRUITER -> Company + RecruiterProfile (transactional)
-- Password hashing: bcrypt (cost 12). JWT signed (HS256, 7d, issuer/audience hireflow)
-- JWT stored in httpOnly, sameSite=lax cookie; Secure only in production
-- Middleware: authenticate (reads cookie, verifies JWT), requireRole(...), assertOwnership helper
-- Zod validation on all inputs; rate limiting on /api/auth/register and /api/auth/login (5/15min/IP)
-- Safe error messages: login failure always returns "Invalid email or password." (no email enumeration)
-- Frontend login/register pages NOT built (Phase 4)
+- POST /api/auth/register, /login, /logout, GET /api/auth/me
+- Registration creates CandidateProfile or (Company + RecruiterProfile) transactionally
+- bcrypt hashing, JWT (HS256, 7d) in httpOnly sameSite=lax cookie (Secure in prod)
+- Middleware: authenticate, requireRole(...), assertOwnership helper
+- Zod validation, rate limiting on register/login, safe login errors (no email enumeration)
 
-## Tests actually executed (Phase 3)
+## Phase 3 fixes (applied in Phase 4 pass)
+- Malformed JSON returns 400 `INVALID_JSON` (not 500)
+- Error handler never includes `stack` when NODE_ENV=production
+- Validation errors include per-field map: `{ error: { code:"VALIDATION_ERROR", message:"Invalid input", fields:{...} } }`
+- Shared PrismaClient in `backend/src/lib/prisma.ts` (used by routes)
+- Rate limiting relaxed in development/test (strict in production)
+- Tests use `hireflow_test` via `DATABASE_URL_TEST` (vitest env) and run `prisma migrate deploy` before tests; no dev DB writes from tests
+
+## Phase 4 — Design system and app shell (COMPLETE)
+- Design tokens in `frontend/src/app/globals.css` (CSS variables): navy primary, violet accent (AI only), slate neutrals, success/warning/danger/info, radius, focus ring; Inter font via next/font; prefers-reduced-motion respected
+- Core UI components (manual, shadcn-style): Button (variants + loading), Input (error state), Label, Card, Badge, Skeleton, Separator (`frontend/src/components/ui/`)
+- App shell: collapsible sidebar (role-based menu), top bar with breadcrumbs + user avatar + "AI assists. You decide." badge, mobile drawer (`components/layout/app-shell.tsx`)
+- Auth shell: split layout (brand/value panel + form) (`components/layout/auth-shell.tsx`)
+- Landing page: hero, how-it-works (3 steps), features, responsible-AI section, CTAs (`/`)
+- Login page: React Hook Form + Zod, wired to real API (`credentials: include`), inline errors, loading, toast, role redirect (`/login`)
+- Register page: role selector (Candidate/Recruiter), conditional companyName, RHF+Zod, server field errors mapped inline, loading, toast (`/register`)
+- Dashboard (protected, role-aware placeholder) (`/dashboard`)
+- Components showcase (`/components`)
+- Auth context (`src/lib/auth.tsx`) with /me hydration, login/register/logout
+- Route protection: unauthenticated users redirected to /login
+
+## Tests actually executed
 | Test | Command | Result |
 |------|---------|--------|
 | Backend TS compile | `npx tsc --noEmit -p backend/tsconfig.json` | PASS |
-| Vitest + Supertest (real DB) | `npm test` (20 tests) | PASS (20/20) |
+| Backend tests (real test DB) | `npm test` (backend, uses hireflow_test) | **PASS — 22/22** |
+| Frontend build | `npm run build` (frontend) | **PASS** (static pages generated) |
+| Playwright screenshots captured | `node scripts/screenshots-phase4.js` | PASS (12 screenshots saved) |
+| Horizontal overflow check (Playwright) | evaluated scrollWidth-clientWidth on all Phase 4 pages at 375x812 & 1440x900 | PASS — 0 overflow on all pages |
 
-Test cases covered (all against real PostgreSQL via Prisma):
-- register candidate + creates CandidateProfile
-- register recruiter + creates Company + RecruiterProfile
-- duplicate email rejected (409, generic message)
-- invalid input rejected (Zod)
-- login success sets httpOnly cookie
-- wrong password rejected (generic message)
-- non-existent email rejected (same generic message)
-- GET /me returns user with valid cookie
-- GET /me rejects missing cookie (401)
-- GET /me rejects invalid token (401)
-- logout clears cookie (Expires=1970)
-- recruiter allowed on recruiter-only route
-- candidate allowed on candidate-only route
-- candidate blocked from recruiter-only route (403)
-- recruiter blocked from candidate-only route (403)
-- expired JWT rejected (401)
-- tampered JWT rejected (401)
-- auth lib: hash/compare, sign/verify, invalid token
-
-Manual curl.exe smoke (real server):
-- Register candidate: 201 with user payload (no password)
-- Register recruiter: 201 with companyName
-- Duplicate email: 409 EMAIL_ALREADY_EXISTS
-- Login success: 200 + Set-Cookie token (HttpOnly, SameSite=Lax)
-- Wrong password: 401 INVALID_CREDENTIALS
-- /me with cookie (agent): 200 with profile
-- Logout: 200 + cookie cleared
-- /me after logout: 401
-- Rate limiting: 6th login attempt returned 429 TOO_MANY_REQUESTS (verified)
+## Screenshots (Phase 4) — saved in docs/screenshots/phase4/
+- docs/screenshots/phase4/landing-desktop.png
+- docs/screenshots/phase4/landing-mobile.png
+- docs/screenshots/phase4/login-desktop.png
+- docs/screenshots/phase4/login-mobile.png
+- docs/screenshots/phase4/register-desktop.png
+- docs/screenshots/phase4/register-mobile.png
+- docs/screenshots/phase4/register-recruiter-desktop.png
+- docs/screenshots/phase4/register-recruiter-mobile.png
+- docs/screenshots/phase4/components-desktop.png
+- docs/screenshots/phase4/components-mobile.png
+- docs/screenshots/phase4/dashboard-desktop.png
+- docs/screenshots/phase4/dashboard-mobile.png
 
 ## Pending (future phases)
-P4: Design system + app shell (+ Playwright screenshots)
-P5: Recruiter features (+ screenshots)
-P6: Candidate features (+ screenshots)
-P7: Application workflow (+ screenshots)
+P5: Recruiter features (company, jobs) + screenshots
+P6: Candidate features (profile, CVs, discovery) + screenshots
+P7: Application workflow + screenshots
 P8: AI engine (Flask)
 P9: AI integration (Express–Flask)
-P10: Recruiter review (+ screenshots)
+P10: Recruiter review + screenshots
 P11: QA + security testing (incl. Playwright E2E)
 P12: Deployment, documentation, demo data, demo rehearsal
 
 ## Known limitations
-- No frontend auth pages yet (P4)
-- No CSRF token (mitigated by SameSite=Lax + CORS; acceptable for MVP)
-- No refresh token rotation (by design per spec)
-- Rate limiter uses in-memory store (resets on restart; fine for MVP/single instance)
-- Auth routes create a new PrismaClient per module (shared client refactor in P5+)
-- Tests clean DB by deleting users (cascade); run tests against the dev DB only
-- Native PostgreSQL 18 also running on Windows port 5432 alongside Docker `hireflow-db`
+- I could not visually inspect screenshots in this environment (the model cannot render image inputs), but I captured them with Playwright and ran an automated overflow check (0px overflow on all Phase 4 pages at mobile+desktop). Please review the PNGs.
+- Dashboard stats are placeholders ("—") until real data endpoints exist (P5/P6).
+- Sidebar nav links to not-yet-built routes (company/jobs/applications/find-jobs/profile) — will 404 until P5/P6.
+- No forgot-password flow (out of scope).
+- Rate limiter is in-memory (resets on restart; fine for MVP).
+- Auth routes still instantiate PrismaClient per module in some places only partially consolidated; shared client exists at `src/lib/prisma.ts`.
+- Native PostgreSQL 18 also running on Windows port 5432 alongside Docker `hireflow-db`.

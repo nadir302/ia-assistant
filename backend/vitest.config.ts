@@ -11,5 +11,10 @@ export default defineConfig({
     teardownTimeout: 30000,
     isolate: false,
     maxConcurrency: 1,
+    env: {
+      NODE_ENV: 'test',
+      DATABASE_URL_TEST: 'postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public',
+      JWT_SECRET: 'test-secret',
+    },
   },
 })

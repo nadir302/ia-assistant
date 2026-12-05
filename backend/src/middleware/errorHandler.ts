@@ -3,34 +3,56 @@ import { NextFunction, Request, Response } from 'express'
 export interface AppError extends Error {
   statusCode?: number
   isOperational?: boolean
+  code?: string
+  fields?: Record<string, string>
 }
 
 export const errorHandler = (
-  err: AppError,
+  err: AppError & { type?: string; body?: unknown },
   _req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
-  const statusCode = err.statusCode || 500
+  // Malformed JSON body
+  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && 'body' in err)) {
+    res.status(400).json({
+      error: {
+        code: 'INVALID_JSON',
+        message: 'Malformed JSON in request body.',
+      },
+    })
+    return
+  }
 
-  // Structured log (keep message safe — no stack leaks to client in prod)
+  const statusCode = err.statusCode || 500
+  const isProduction = process.env.NODE_ENV === 'production'
+
   // eslint-disable-next-line no-console
   console.error(
     JSON.stringify({
       level: 'error',
       message: err.message,
       statusCode,
-      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+      stack: isProduction ? undefined : err.stack,
     })
   )
 
-  const isProduction = process.env.NODE_ENV === 'production'
+  const code = err.code || (err.isOperational ? err.message : 'INTERNAL_SERVER_ERROR')
+  const message =
+    isProduction && !err.isOperational && statusCode === 500
+      ? 'Something went wrong'
+      : err.message
 
-  res.status(statusCode).json({
-    error: {
-      code: err.isOperational ? err.message : 'INTERNAL_SERVER_ERROR',
-      message: isProduction && !err.isOperational ? 'Something went wrong' : err.message,
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
-    },
-  })
+  const payload: Record<string, unknown> = {
+    code,
+    message,
+  }
+  if (err.fields) payload.fields = err.fields
+
+  // Never include stack in production
+  if (!isProduction && err.stack) {
+    payload.stack = err.stack
+  }
+
+  res.status(statusCode).json({ error: payload })
 }

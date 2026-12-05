@@ -1,17 +1,16 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { PrismaClient, UserRole, Prisma } from '@prisma/client'
+import { UserRole } from '@prisma/client'
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
 import { assertOwnership } from '../middleware/ownership'
 import {
   hashPassword,
   comparePassword,
   signToken,
-  TokenPayload,
 } from '../lib/auth'
+import { prisma } from '../lib/prisma'
 
 const router = Router()
-const prisma = new PrismaClient()
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -20,6 +19,15 @@ const COOKIE_OPTIONS = {
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 } as const
+
+function formatZodErrors(error: z.ZodError): Record<string, string> {
+  const fields: Record<string, string> = {}
+  for (const issue of error.errors) {
+    const key = issue.path.join('.') || 'form'
+    if (!fields[key]) fields[key] = issue.message
+  }
+  return fields
+}
 
 // ---------- Zod schemas ----------
 
@@ -31,7 +39,7 @@ const registerSchema = z.object({
     .max(128, 'Password is too long.'),
   role: z.enum([UserRole.CANDIDATE, UserRole.RECRUITER]),
   name: z.string().min(1, 'Name is required.').trim().max(100),
-  companyName: z.string().optional(),
+  companyName: z.string().trim().max(200).optional(),
 })
 
 const loginSchema = z.object({
@@ -47,7 +55,8 @@ router.post('/register', async (req, res) => {
     res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: parse.error.errors.map((e) => e.message).join(', '),
+        message: 'Invalid input',
+        fields: formatZodErrors(parse.error),
       },
     })
     return
@@ -56,13 +65,13 @@ router.post('/register', async (req, res) => {
   const { email, password, role, name, companyName } = parse.data
 
   try {
-    // Check if email already exists — generic error either way
     const existingUser = await prisma.user.findUnique({ where: { email } })
     if (existingUser) {
       res.status(409).json({
         error: {
           code: 'EMAIL_ALREADY_EXISTS',
           message: 'An account with this email already exists.',
+          fields: { email: 'An account with this email already exists.' },
         },
       })
       return
@@ -73,16 +82,14 @@ router.post('/register', async (req, res) => {
     let userId: string
 
     if (role === UserRole.RECRUITER) {
-      // Create company + recruiter profile
       const companySlug = companyName
         ? companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
         : email.split('@')[0]
 
-      // Ensure slug is unique
-      let slug = companySlug
+      let slug = companySlug || 'company'
       let counter = 1
       while (await prisma.company.findUnique({ where: { slug } })) {
-        slug = `${companySlug}-${counter}`
+        slug = `${companySlug || 'company'}-${counter}`
         counter += 1
       }
 
@@ -111,7 +118,6 @@ router.post('/register', async (req, res) => {
       })
       userId = result.userId
     } else {
-      // Candidate
       const result = await prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
@@ -145,7 +151,7 @@ router.post('/register', async (req, res) => {
         email,
         role,
         name,
-        ...(role === UserRole.RECRUITER && { companyName }),
+        ...(role === UserRole.RECRUITER && { companyName: companyName || email.split('@')[0] }),
       },
     })
   } catch (err) {
@@ -165,7 +171,8 @@ router.post('/login', async (req, res) => {
     res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: parse.error.errors.map((e) => e.message).join(', '),
+        message: 'Invalid input',
+        fields: formatZodErrors(parse.error),
       },
     })
     return
@@ -178,7 +185,7 @@ router.post('/login', async (req, res) => {
 
     // Always run bcrypt.compare (even if user not found) to prevent timing
     // attacks that reveal whether an email exists.
-    const expectedHash = user?.password ?? await hashPassword('dummy')
+    const expectedHash = user?.password ?? (await hashPassword('dummy-password'))
     const passwordValid = user ? await comparePassword(password, expectedHash) : false
 
     if (!user || !passwordValid) {
@@ -199,7 +206,6 @@ router.post('/login', async (req, res) => {
 
     res.cookie('token', token, COOKIE_OPTIONS)
 
-    // Fetch profile name
     let profileName: string | null = null
     let companyName: string | null = null
 
