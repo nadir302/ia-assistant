@@ -48,7 +48,7 @@ cv/                          # repo root (npm workspaces)
 - Security headers (helmet), strict CORS
 
 ### AI service (Flask, private)
-- PDF text extraction (pdfplumber + PyMuPDF fallback)
+- PDF text extraction (pdfplumber only; Python 3.12)
 - Quality validation (empty/scanned/unreadable files → clear error)
 - Rule-based skill extraction (spaCy en_core_web_sm), no assumed equivalences
 - Weighted explainable scoring: required skills 60%, experience 25%, education 15%
@@ -56,7 +56,9 @@ cv/                          # repo root (npm workspaces)
 - Never auto-accepts/rejects/ranks; never infers protected traits
 - Protected by `INTERNAL_API_KEY` header; rejects requests without it
 
-### Database (PostgreSQL + Prisma)
+### Database (PostgreSQL 16 + Prisma)
+
+PostgreSQL 16 is provided by the Docker container `hireflow-db` (port 5432).
 Entities: User, Company, CandidateProfile, RecruiterProfile, Job, Skill,
 JobSkill, CandidateSkill, Education, Experience, CV, Application, AIAnalysis,
 ApplicationStatusHistory.

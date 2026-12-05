@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CANDIDATE
+  RECRUITER
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW
+  HIRED
+  REJECTED
+}
+
+model User {
+  id        String      @id @default(uuid())
+  email     String      @unique
+  password  String
+  role      UserRole
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  candidateProfile CandidateProfile?
+  recruiterProfile RecruiterProfile?
+
+  @@index([email])
+  @@index([role])
+}
+
+model Company {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  logoUrl     String?
+  description String?
+  industry    String?
+  website     String?
+  location    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recruiters RecruiterProfile[]
+  jobs       Job[]
+
+  @@index([slug])
+}
+
+model CandidateProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  headline       String?
+  bio            String?
+  location       String?
+  skills         String[]
+  educationSummary String?
+  experienceSummary String?
+  certifications String?
+  languages      String?
+  portfolioLinks String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  cvs            CV[]
+  applications   Application[]
+  education      Education[]
+  experience     Experience[]
+  candidateSkills CandidateSkill[]
+}
+
+model RecruiterProfile {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name        String
+  title       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  jobs        Job[]
+}
+
+model Job {
+  id                 String      @id @default(uuid())
+  companyId          String
+  company            Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  recruiterId        String?
+  recruiter          RecruiterProfile? @relation(fields: [recruiterId], references: [id])
+  title              String
+  description        String
+  responsibilities   String[]
+  requirements       String[]
+  requiredSkills     String[]
+  preferredSkills    String[]
+  location           String
+  employmentType     String
+  experienceLevel    String
+  educationRequirement String?
+  salaryMin          Int?
+  salaryMax          Int?
+  salaryCurrency     String?
+  applicationDeadline DateTime?
+  status             JobStatus   @default(DRAFT)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  applications       Application[]
+  jobSkills          JobSkill[]
+
+  @@index([companyId])
+  @@index([status])
+  @@index([location])
+  @@index([employmentType])
+}
+
+model Skill {
+  id       String   @id @default(uuid())
+  name     String   @unique
+  category String?
+  createdAt DateTime @default(now())
+
+  jobSkills     JobSkill[]
+  candidateSkills CandidateSkill[]
+}
+
+model JobSkill {
+  id        String @id @default(uuid())
+  jobId     String
+  job       Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  required  Boolean @default(true)
+
+  @@unique([jobId, skillId])
+  @@index([jobId])
+  @@index([skillId])
+}
+
+model CandidateSkill {
+  id          String @id @default(uuid())
+  candidateId String
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  skillId     String
+  skill       Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, skillId])
+  @@index([candidateId])
+  @@index([skillId])
+}
+
+model Education {
+  id          String   @id @default(uuid())
+  candidateId String
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  institution String
+  degree      String
+  fieldOfStudy String?
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([candidateId])
+}
+
+model Experience {
+  id          String   @id @default(uuid())
+  candidateId String
+  candidate   CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  company     String
+  title       String
+  location    String?
+  startDate   DateTime?
+  endDate     DateTime?
+  current     Boolean  @default(false)
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@index([candidateId])
+}
+
+model CV {
+  id           String   @id @default(uuid())
+  candidateId  String
+  candidate    CandidateProfile @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  fileName     String   // safe generated name, no public URLs
+  originalName String
+  filePath     String   // access only through authorized endpoints
+  mimeType     String
+  size         Int
+  isDefault    Boolean  @default(false)
+  extractedText String? // stored extracted text for AI analysis
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  applications Application[]
+
+  @@index([candidateId])
+  @@index([isDefault])
+}
+
+model Application {
+  id           String              @id @default(uuid())
+  candidateId  String
+  candidate    CandidateProfile  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId        String
+  job          Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  cvId         String
+  cv           CV                @relation(fields: [cvId], references: [id])
+  cvSnapshot   String            // immutable snapshot; changing default CV never alters past applications
+  message      String?
+  reference    String            @unique // unique reference number
+  status       ApplicationStatus @default(APPLIED)
+  appliedAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  aiAnalysis   AIAnalysis?
+  statusHistory ApplicationStatusHistory[]
+
+  @@unique([candidateId, jobId]) // duplicate protection: one application per candidate + job
+  @@index([jobId])
+  @@index([status])
+  @@index([appliedAt])
+}
+
+model AIAnalysis {
+  id               String   @id @default(uuid())
+  applicationId    String   @unique
+  application      Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  matchScore       Int      // 0-100, informational only
+  qualificationSummary String
+  scoreBreakdown   Json     // { required_skills, experience, education }
+  analysisVersion  String
+  createdAt        DateTime @default(now())
+
+  @@index([applicationId])
+}
+
+model ApplicationStatusHistory {
+  id          String   @id @default(uuid())
+  applicationId String
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  previous    ApplicationStatus?
+  new         ApplicationStatus
+  changedBy   String   // user id of the recruiter who changed it
+  changedAt   DateTime @default(now())
+
+  @@index([applicationId])
+  @@index([changedAt])
+}

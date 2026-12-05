@@ -10,9 +10,9 @@ CORE PRINCIPLE: AI assists recruiters. Humans make recruitment decisions.
 
 ## Status
 
-This repository is in the early scaffolding phase (Phase 1 complete: monorepo
-structure, architecture report, and phase plan). No features are implemented
-yet. See `docs/PLAN.md` for the phase-by-phase roadmap and `PROGRESS.md` for
+Phase 2 complete: monorepo structure, architecture report, phase plan, database
+schema + first Prisma migration applied, Express foundation with health endpoint.
+See `docs/PLAN.md` for the phase-by-phase roadmap and `PROGRESS.md` for
 completed/pending work.
 
 ## Stack
@@ -21,8 +21,9 @@ completed/pending work.
   Lucide icons, React Hook Form, Zod, TanStack Query, Framer Motion, Sonner
 - Backend: Node.js, Express.js (TypeScript), REST, JWT, Zod, Prisma ORM,
   PostgreSQL
-- AI service: Python, Flask, pdfplumber/PyMuPDF, spaCy (en_core_web_sm),
-  rule-based skill extraction, weighted explainable scoring
+- AI service: Python 3.12, Flask, pdfplumber (PDF text extraction), spaCy
+  (en_core_web_sm), rule-based skill extraction, weighted explainable scoring
+- Database: PostgreSQL 16 (Docker container `hireflow-db`, port 5432)
 - Testing: Vitest + Supertest (backend), pytest (AI), Playwright (E2E)
 
 ## Structure
@@ -30,8 +31,12 @@ completed/pending work.
 ```
 cv/                          # repo root (monorepo)
 ├── frontend/                # Next.js app
-├── backend/                 # Express API
-├── ai-service/              # Flask AI service
+├── backend/                 # Express API + Prisma
+│   ├── prisma/
+│   │   ├── schema.prisma    # 14-model data model
+│   │   ├── migrations/      # Prisma migrations (20261205081611_init)
+│   │   └── seed.ts          # Seed script skeleton (demo data in P12)
+├── ai-service/              # Flask AI service (Python 3.12)
 ├── docs/                    # architecture, plan, screenshots
 ├── package.json             # npm workspaces
 ├── .gitignore
@@ -39,10 +44,44 @@ cv/                          # repo root (monorepo)
 └── README.md
 ```
 
-## Installation
+## Database (PostgreSQL)
 
-Not yet implemented — dependencies have not been installed. Once scaffolding is
-complete:
+PostgreSQL 16 is provided by the Docker container `hireflow-db` (port 5432).
+Do not create another container.
+
+Start the container (if not already running):
+
+```bash
+docker run -d --name hireflow-db \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=hireflow \
+  -p 5432:5432 \
+  postgres:16
+```
+
+The `hireflow` database is pre-created in the container.
+
+Backend connection (`backend/.env`):
+
+```
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hireflow?schema=public"
+```
+
+Run the Prisma migration:
+
+```bash
+cd backend
+npm run prisma:generate
+npm run prisma:migrate   # creates + applies migrations
+```
+
+Seed skeleton (demo data comes in P12):
+
+```bash
+npm run prisma:seed
+```
+
+## Installation
 
 ```bash
 # install all workspace dependencies
@@ -50,37 +89,41 @@ npm install
 
 # backend
 cd backend
+cp .env.example .env     # DATABASE_URL already points to localhost:5432
 npm run prisma:generate
-cp .env.example .env   # edit with your values
 npm run prisma:migrate
 npm run dev
 
 # frontend
 cd ../frontend
-cp .env.example .env   # edit with your values
+cp .env.example .env
 npm run dev
 
-# ai-service
+# ai-service (Python 3.12)
 cd ../ai-service
 python -m venv .venv
-source .venv/bin/activate   # (Linux/macOS) or .venv\Scripts\activate (Windows)
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
-cp .env.example .env   # edit with your values
+cp .env.example .env
 flask --app app run --port 5000
 ```
 
 ## Environment variables
 
-See `.env.example` files in each workspace (to be created in later phases).
+See `.env.example` files in each workspace.
 
 ## Testing
 
-Not yet implemented. See `docs/PLAN.md` for the test strategy.
+Backend unit/integration tests: `cd backend && npm test`
+AI tests: `cd ai-service && pytest`
+E2E: Playwright (see `docs/PLAN.md`)
 
 ## Deployment
 
-Not yet implemented. See `docs/PLAN.md` for the deployment plan.
+See `docs/PLAN.md` (P12). Deployment targets: Vercel (frontend), Render or
+equivalent (Express + Flask), PostgreSQL (managed or Docker).
 
 ## License
 
