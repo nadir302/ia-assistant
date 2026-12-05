@@ -73,7 +73,7 @@ describe('Auth API', () => {
       expect(res.body.user.role).toBe('RECRUITER')
       expect(res.body.user.companyName).toBe('Acme Corp')
       const user = await getPrisma().user.findUnique({ where: { email: res.body.user.email }, include: { recruiterProfile: { include: { company: true } } } })
-      expect(user?.recruiterProfile.company.name).toBe('Acme Corp')
+      expect(user?.recruiterProfile?.company.name).toBe('Acme Corp')
     })
 
     it('rejects duplicate email', async () => {

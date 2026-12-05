@@ -11,6 +11,7 @@ export default defineConfig({
     teardownTimeout: 30000,
     isolate: false,
     maxConcurrency: 1,
+    fileParallelism: false,
     env: {
       NODE_ENV: 'test',
       DATABASE_URL_TEST: 'postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public',

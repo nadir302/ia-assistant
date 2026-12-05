@@ -10,6 +10,8 @@ import { errorHandler } from './middleware/errorHandler'
 import { notFound } from './middleware/notFound'
 import { healthRouter } from './routes/health'
 import { authRouter } from './routes/auth'
+import { companyRouter } from './routes/companies'
+import { jobsRouter } from './routes/jobs'
 import { authRateLimiter } from './middleware/rateLimiter'
 
 const app = express()
@@ -38,6 +40,8 @@ app.use('/health', healthRouter)
 app.use('/api/auth/register', authRateLimiter)
 app.use('/api/auth/login', authRateLimiter)
 app.use('/api/auth', authRouter)
+app.use('/api/companies', companyRouter)
+app.use('/api/jobs', jobsRouter)
 
 // Placeholder root
 app.get('/', (_req, res) => {

@@ -1,14 +1,36 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth'
+import { apiFetch } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { BriefcaseBusiness, Users, FileText, Sparkles, ArrowRight } from 'lucide-react'
+import { BriefcaseBusiness, Users, FileText, Sparkles, ArrowRight, Building2 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export default function DashboardPage() {
   const { user } = useAuth()
   const isRecruiter = user?.role === 'RECRUITER'
+  const [stats, setStats] = useState<{active:number; drafts:number; closed:number; total:number} | null>(null)
+  const [loadingStats, setLoadingStats] = useState(false)
+
+  useEffect(() => {
+    if (!isRecruiter) return
+    setLoadingStats(true)
+    apiFetch<{ jobs: any[] }>('/api/jobs/mine')
+      .then((d) => {
+        const jobs = d.jobs || []
+        setStats({
+          active: jobs.filter((j:any) => j.status === 'PUBLISHED').length,
+          drafts: jobs.filter((j:any) => j.status === 'DRAFT').length,
+          closed: jobs.filter((j:any) => j.status === 'CLOSED').length,
+          total: jobs.length,
+        })
+      })
+      .catch(() => setStats(null))
+      .finally(() => setLoadingStats(false))
+  }, [isRecruiter])
 
   return (
     <div className="space-y-8">
@@ -27,10 +49,10 @@ export default function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {(isRecruiter
           ? [
-              { label: 'Active jobs', value: '—', icon: BriefcaseBusiness, note: 'Published roles' },
-              { label: 'Applications', value: '—', icon: Users, note: 'Total received' },
-              { label: 'Under review', value: '—', icon: FileText, note: 'Need attention' },
-              { label: 'AI analyses', value: '—', icon: Sparkles, note: 'Decision support' },
+              { label: 'Active jobs', value: stats?.active, icon: BriefcaseBusiness, note: 'Published roles' },
+              { label: 'Draft jobs', value: stats?.drafts, icon: FileText, note: 'Not yet published' },
+              { label: 'Closed jobs', value: stats?.closed, icon: Building2, note: 'No longer accepting' },
+              { label: 'Total jobs', value: stats?.total, icon: Users, note: 'All postings' },
             ]
           : [
               { label: 'Applications', value: '—', icon: FileText, note: 'Total submitted' },
@@ -45,7 +67,7 @@ export default function DashboardPage() {
               <s.icon className="h-4 w-4 text-slate-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value}</div>
+              {loadingStats && isRecruiter ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value ?? '—'}</div>}
               <p className="mt-1 text-xs text-slate-500">{s.note}</p>
             </CardContent>
           </Card>
@@ -63,7 +85,10 @@ export default function DashboardPage() {
                 <p className="text-sm font-medium text-slate-900">Set up your company and post your first job</p>
                 <p className="text-sm text-slate-600">Create a company profile, then publish a role to start receiving applications.</p>
               </div>
-              <Link href="/dashboard/jobs"><Button variant="outline">Go to jobs <ArrowRight className="h-4 w-4" /></Button></Link>
+              <div className="flex gap-2">
+                <Link href="/dashboard/company"><Button variant="outline">Company</Button></Link>
+                <Link href="/dashboard/jobs"><Button>Jobs <ArrowRight className="h-4 w-4" /></Button></Link>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-slate-50 p-4">

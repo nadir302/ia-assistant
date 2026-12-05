@@ -45,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <nav className="flex-1 space-y-1 px-3 py-4">
         {items.map((item) => {
-          const active = pathname === item.href
+          const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
           const Icon = item.icon
           return (
             <Link
@@ -100,20 +100,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="lg:pl-64">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3">
-            <button className="lg:hidden p-2 -ml-2 text-slate-600" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" /></button>
-            <div className="flex items-center gap-2 text-sm text-slate-500">
-              <span className="hidden sm:inline">HireFlow</span>
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button className="lg:hidden p-2 -ml-2 text-slate-600 shrink-0" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" /></button>
+            <div className="flex min-w-0 items-center gap-2 text-sm text-slate-500 overflow-hidden">
+              <span className="hidden sm:inline shrink-0">HireFlow</span>
               {crumbs.map((c, i) => (
-                <span key={i} className="flex items-center gap-2">
-                  <ChevronRight className="h-3.5 w-3.5" />
-                  <span className={cn('capitalize', i === crumbs.length - 1 && 'text-slate-900 font-medium')}>{c}</span>
+                <span key={i} className={cn('flex items-center gap-2 min-w-0', i < crumbs.length - 2 && 'hidden md:flex')}>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                  <span className={cn('capitalize truncate max-w-[140px] sm:max-w-[220px]', i === crumbs.length - 1 && 'text-slate-900 font-medium')}>{c}</span>
                 </span>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:flex items-center gap-2 rounded-lg border border-violet-100 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700">
               <Sparkles className="h-3.5 w-3.5" /> AI assists. You decide.
             </div>

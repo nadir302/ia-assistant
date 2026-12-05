@@ -81,3 +81,53 @@ P12: Deployment, documentation, demo data, demo rehearsal
 - Rate limiter is in-memory (resets on restart; fine for MVP).
 - Auth routes still instantiate PrismaClient per module in some places only partially consolidated; shared client exists at `src/lib/prisma.ts`.
 - Native PostgreSQL 18 also running on Windows port 5432 alongside Docker `hireflow-db`.
+
+## Phase 5 — Recruiter features (company, jobs) (COMPLETE)
+
+### Backend
+- GET /api/companies/me, PATCH /api/companies/me (recruiter-only, own company)
+- Jobs: POST /api/jobs, GET /api/jobs (public, published-only), GET /api/jobs/mine (recruiter), GET /api/jobs/:id (public published), GET /api/jobs/:id/manage (owner), PATCH /api/jobs/:id, DELETE /api/jobs/:id, POST /api/jobs/:id/publish, POST /api/jobs/:id/close
+- Required/preferred skills stored as structured JobSkill rows (normalized Skill table) + mirrored on Job arrays for display
+- Status transitions enforced: DRAFT->PUBLISHED, PUBLISHED->CLOSED only
+- Ownership checks: recruiter can only manage jobs of their own company
+
+### Frontend
+- Company profile page (/dashboard/company) with load/save, inline validation, loading/error states
+- Jobs list (/dashboard/jobs) with status filter, search, table, publish/close/delete with ConfirmDialog, empty/loading/error states
+- Job create (/dashboard/jobs/new) and edit (/dashboard/jobs/[id]/edit) forms split into sections (basics, description/responsibilities/requirements, skills chips input, compensation/deadline)
+- Dashboard recruiter stat cards now show REAL counts (active/draft/closed/total) from /api/jobs/mine
+- Sidebar highlights nested routes
+
+### Tests actually executed (Phase 5)
+| Test | Command | Result |
+|------|---------|--------|
+| Backend TS compile | 
+px tsc --noEmit -p backend/tsconfig.json | PASS |
+| Backend tests (real hireflow_test DB) | 
+pm test (backend) | **PASS — 29/29** (incl. 7 new Phase 5 tests) |
+| Frontend production build | 
+pm run build (frontend) | **PASS** |
+| Playwright screenshots captured | 
+ode scripts/screenshots-phase5.js | PASS (10 screenshots saved) |
+| Overflow check (Playwright, 375x812 & 1440x900) | _ov2.js (all Phase 5 pages) | **PASS — 0px overflow** (after header truncation fix) |
+
+New Phase 5 test cases: recruiter get/update company; candidate blocked from company/job management; create draft job with structured skills + list mine; ownership enforcement (recruiter B cannot edit/publish/delete recruiter A job); invalid status transitions rejected; public list shows only published jobs (draft not fetchable); job input validation.
+
+### Screenshots (Phase 5) — docs/screenshots/phase5/
+- docs/screenshots/phase5/dashboard-recruiter-desktop.png
+- docs/screenshots/phase5/dashboard-recruiter-mobile.png
+- docs/screenshots/phase5/company-profile-desktop.png
+- docs/screenshots/phase5/company-profile-mobile.png
+- docs/screenshots/phase5/jobs-list-desktop.png
+- docs/screenshots/phase5/jobs-list-mobile.png
+- docs/screenshots/phase5/job-create-desktop.png
+- docs/screenshots/phase5/job-create-mobile.png
+- docs/screenshots/phase5/job-edit-desktop.png
+- docs/screenshots/phase5/job-edit-mobile.png
+
+### Known limitations / notes
+- I cannot visually render PNGs in this environment; overflow was verified automatically (0px). Please review screenshots for any visual polish issues.
+- Job delete is allowed (used for drafts/cleanup); in production you may want to restrict to drafts only.
+- Skills stored normalized-lowercase in Skill table; original casing preserved in Job.requiredSkills/preferredSkills.
+- Dashboard "applications" count is not shown yet (Phase 7/10).
+- No public job detail page on frontend yet (Phase 6).
