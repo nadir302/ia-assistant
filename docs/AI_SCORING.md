@@ -41,10 +41,11 @@ Weights sum to **1.0**.
 - Experience must be **relevant to the job**: only roles whose text mentions job-related skills/keywords/titles count. Unrelated roles (e.g. mechanical maintenance for a backend role) are reported in `experience_analysis` as "not related to this role" and do NOT give credit.
 - If no relevant experience is evidenced, the component is **unverified** with a neutral explanation (never 100).
 - Career changers/trainees: a current training/bootcamp (formation en cours) is treated as education/training evidence, not as years of experience.
-- If no experience level is specified: neutral (`100`).
+- If no experience level is specified: the component is **unverified** (`null`) and contributes no points.
 
 ### Education (0-100)
-- If no education requirement: neutral (`100`).
+- If no education requirement: the component is **unverified** (`null`) and contributes no points.
+- A training/degree **in progress** ("en cours"/"in progress") that matches the required level counts as **partial** (score 25).
 - If matching evidence is found: `100` (matched).
 - If some education evidence exists but level cannot be confirmed: `50` (partial).
 - If no clear evidence: `0` and **unverified** (neutral wording). Unverified affects the number because evidence is missing, not because the candidate is declared unqualified.
@@ -61,11 +62,15 @@ raw = required_skills*0.60 + experience*0.25 + education*0.15
 final = clamp(round(raw + preferred_bonus), 0, 100)
 ```
 
+- An **unverified** component is returned as `null` in `score_breakdown` (not 0). It contributes **no points** to the weighted score.
+- A component with verified-but-weak evidence may score 0-100 as a numeric value.
+- Required skills are always scored numerically when required skills are specified (matched/total ratio).
+
 ## Safety / fairness rules
 - CV is **untrusted data**. Instruction-like content is ignored for scoring and reported in `limitations`.
 - No protected/sensitive attributes (gender, age, nationality, photo, marital status, etc.) are used for scoring.
 - No auto-accept/reject/ranking. Summary is neutral and evidence-based.
-- Evidence snippets are real substrings of the extracted CV text.
+- Evidence snippets are real substrings of the extracted CV text, kept short (max ~160 chars) and isolated to the matched segment (no mixed-column/neighboring-line text).
 
 ## Known limitations
 - Rule-based extraction can miss evidence (false unverified) or misread uncommon formats.

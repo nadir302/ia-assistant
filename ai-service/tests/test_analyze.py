@@ -228,7 +228,8 @@ def test_score_within_bounds_and_deterministic(client):
     b2 = res2.get_json()
     assert 0 <= b1["match_score"] <= 100
     for k in ("required_skills", "experience", "education"):
-        assert 0 <= b1["score_breakdown"][k] <= 100
+        v = b1["score_breakdown"][k]
+        assert v is None or (0 <= v <= 100)
     # deterministic
     assert b1["match_score"] == b2["match_score"]
     assert b1["score_breakdown"] == b2["score_breakdown"]

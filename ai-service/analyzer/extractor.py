@@ -45,44 +45,52 @@ def _detect_columns(words: List[Dict[str, Any]], page_width: float) -> List[floa
     """Return x split points for columns (0 or 1 split => 1 or 2 columns)."""
     if not words or page_width <= 0:
         return []
-    mid = page_width / 2
-    band = page_width * 0.20
 
-    left = [w for w in words if float(w.get("x0", 0)) < mid - band * 0.2]
-    right = [w for w in words if float(w.get("x0", 0)) > mid + band * 0.2]
-    middle = [w for w in words if mid - band * 0.2 <= float(w.get("x0", 0)) <= mid + band * 0.2]
-
-    if len(left) < 10 or len(right) < 10:
-        return []
-    if len(middle) >= max(len(left), len(right)) * 0.25:
+    # Cluster by x0 using gap detection (handles sidebar layouts too).
+    xs = sorted(float(w.get("x0", 0)) for w in words)
+    if len(xs) < 20:
         return []
 
-    # The "right column" must actually start near the middle of the page (a real second column),
-    # not at the far right edge (which would indicate right-aligned fragments / single-column layout).
-    right_starts = sorted(float(w.get("x0", 0)) for w in right)
-    right_min = right_starts[0]
-    # right column should start somewhere in the middle third-ish of the page
-    if right_min < page_width * 0.25 or right_min > page_width * 0.75:
-        return []
+    # Find largest gaps between consecutive unique x0 starts in the central area.
+    uniq = sorted(set(round(x, 1) for x in xs))
+    gaps = []
+    for a, b in zip(uniq, uniq[1:]):
+        gap = b - a
+        # candidate split must be in a reasonable area (not at extreme edges)
+        mid_gap = (a + b) / 2
+        if gap >= page_width * 0.04 and page_width * 0.18 <= mid_gap <= page_width * 0.82:
+            gaps.append((gap, a, b))
 
-    # also ensure left column mostly starts near left margin
-    left_starts = sorted(float(w.get("x0", 0)) for w in left)
-    left_min = left_starts[0]
-    if left_min > page_width * 0.35:
-        return []
+    gaps.sort(reverse=True)
+    for gap, a, b in gaps:
+        split_x = (a + b) / 2
+        left = [w for w in words if float(w.get("x0", 0)) < split_x - 2]
+        right = [w for w in words if float(w.get("x0", 0)) >= split_x - 2]
+        if len(left) < 8 or len(right) < 8:
+            continue
+        left_tops = set(round(float(w.get("top", 0))) for w in left)
+        right_tops = set(round(float(w.get("top", 0))) for w in right)
+        if len(left_tops) < 4 or len(right_tops) < 4:
+            continue
+        # Ensure both columns have some vertical overlap (same page region) — typical of sidebars
+        overlap = len(left_tops & right_tops)
+        if overlap < 2 and min(len(left_tops), len(right_tops)) > 5:
+            # still allow if they clearly form columns (one may be longer)
+            pass
+        # Avoid false split when "right" words are just right-aligned endings of same column
+        left_max = max(float(w.get("x1", w.get("x0", 0))) for w in left)
+        right_min = min(float(w.get("x0", 0)) for w in right)
+        if right_min - left_max < page_width * 0.02:
+            continue
+        # Real sidebar/2-col layout: right column starts in middle area, not near right margin
+        if right_min < page_width * 0.20 or right_min > page_width * 0.75:
+            continue
+        left_min = min(float(w.get("x0", 0)) for w in left)
+        if left_min > page_width * 0.35:
+            continue
+        return [split_x]
 
-    left_max = max(float(w.get("x1", w.get("x0", 0))) for w in left)
-    gap = right_min - left_max
-    if gap < page_width * 0.03:
-        return []
-
-    # sanity: right column should have words spread across multiple y positions
-    right_tops = set(round(float(w.get("top", 0))) for w in right)
-    left_tops = set(round(float(w.get("top", 0))) for w in left)
-    if len(right_tops) < 5 or len(left_tops) < 5:
-        return []
-
-    return [(left_max + right_min) / 2]
+    return []
 
 
 def _extract_page_text(page) -> str:
@@ -112,19 +120,9 @@ def _extract_page_text(page) -> str:
         # If a line clearly belongs to one column, keep it there.
         # If it spans (e.g. a full-width heading), put it in left and mark boundary.
         if left_text and right_text:
-            # Check if this looks like a full-width heading (starts near left margin and spans wide)
-            min_x = min(float(w.get("x0", 0)) for w in line)
-            max_x = max(float(w.get("x1", 0)) for w in line)
-            if min_x < split_x * 0.5 and (max_x - min_x) > (float(page.width or 0) * 0.7):
-                # Full-width line: emit as a single line in left flow
-                full = " ".join(w["text"] for w in line if w.get("text")).strip()
-                if full:
-                    left_lines.append(full)
-            else:
-                if left_text:
-                    left_lines.append(left_text)
-                if right_text:
-                    right_lines.append(right_text)
+            # Two-column row: split into their own columns (never merge sidebar + content)
+            left_lines.append(left_text)
+            right_lines.append(right_text)
         elif left_text:
             left_lines.append(left_text)
         elif right_text:

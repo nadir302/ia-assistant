@@ -49,9 +49,9 @@ class ExperienceAnalysis(BaseModel):
 
 
 class ScoreBreakdown(BaseModel):
-    required_skills: int = Field(ge=0, le=100)
-    experience: int = Field(ge=0, le=100)
-    education: int = Field(ge=0, le=100)
+    required_skills: Optional[int] = Field(default=None, ge=0, le=100)
+    experience: Optional[int] = Field(default=None, ge=0, le=100)
+    education: Optional[int] = Field(default=None, ge=0, le=100)
 
 
 class AnalysisResult(BaseModel):

@@ -115,22 +115,23 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
             if n.get("evidence"):
                 evidence_items.append(EvidenceItem(text=n["evidence"], section="experience"))
 
+    experience_score: Optional[int] = None
     if required_years is None and not job.experience_level:
-        experience_score = 100
+        experience_score = None  # unverified/unspecified component -> null (no points)
         experience_analysis.append(ExperienceAnalysis(
             required_level="not specified",
             detected_years=years,
             status="unverified",
             evidence=years_ev or "",
-            note="No experience level was specified in the job; experience component treated as neutral.",
+            note="No experience level was specified in the job; experience component unverified (no points).",
         ))
     elif years is None:
         # No relevant experience evidenced
-        experience_score = 0
+        experience_score = None  # unverified component -> null
         if unrelated_notes:
-            note = "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (not assumed absent)."
+            note = "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points)."
         else:
-            note = "Could not reliably detect relevant years of experience from the CV text. Marked as unverified (not assumed absent)."
+            note = "Could not reliably detect relevant years of experience from the CV text. Marked as unverified (no points)."
         experience_analysis.append(ExperienceAnalysis(
             required_level=job.experience_level or "not specified",
             detected_years=None,
@@ -142,7 +143,6 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
             requirement=f"Experience level: {job.experience_level or 'unspecified'}",
             reason="Relevant experience could not be verified from the CV text.",
         ))
-        # Add explicit note for unrelated roles
         for n in unrelated_notes[:2]:
             experience_analysis.append(ExperienceAnalysis(
                 required_level=job.experience_level or "not specified",
@@ -185,7 +185,6 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
                 evidence=years_ev or "",
                 note=note,
             ))
-        # also report unrelated roles (transparency) without changing score
         for n in unrelated_notes[:2]:
             experience_analysis.append(ExperienceAnalysis(
                 required_level=job.experience_level or "not specified",
@@ -198,26 +197,44 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
     # --- Education ---
     education_analysis: List[EducationAnalysis] = []
     edu_req = (job.education_requirement or "").strip()
+    education_score: Optional[int] = None
     if not edu_req:
-        education_score = 100
+        education_score = None  # unspecified -> unverified component (null), no points
         education_analysis.append(EducationAnalysis(
             requirement="not specified",
             status="unverified",
             evidence="",
-            note="No education requirement was specified; education component treated as neutral.",
+            note="No education requirement was specified; education component unverified (no points).",
         ))
     else:
         status, ev = extract_education_evidence(text, edu_req)
         if ev:
             evidence_items.append(EvidenceItem(text=ev, section="education"))
+        # detect "in progress" / "en cours" near education evidence
+        in_progress = False
+        if ev:
+            # look around the evidence in text for in-progress markers
+            ev_idx = text.lower().find(ev.lower())
+            window = ""
+            if ev_idx != -1:
+                start = max(0, ev_idx - 60)
+                end = min(len(text), ev_idx + len(ev) + 120)
+                window = text[start:end].lower()
+            in_progress = any(m in window for m in ["en cours", "in progress", "ongoing", "présent", "present", "current"])
+
         if status == "matched":
-            education_score = 100
-            note = f"Education evidence found that aligns with '{edu_req}'."
+            if in_progress:
+                education_score = 25
+                note = f"Education evidence aligns with '{edu_req}', but appears to be in progress (partial credit)."
+                status = "partial"
+            else:
+                education_score = 100
+                note = f"Education evidence found that aligns with '{edu_req}'."
         elif status == "partial":
-            education_score = 50
-            note = f"Some education evidence was found, but it could not be fully verified against '{edu_req}'."
+            education_score = 25 if in_progress else 50
+            note = f"Some education evidence was found, but it could not be fully verified against '{edu_req}'." + (" Training appears in progress." if in_progress else "")
         else:
-            education_score = 0
+            education_score = None  # unverified -> null
             note = f"No clear education evidence matching '{edu_req}' was found (unverified, not confirmed absent)."
             unverified_requirements.append(UnverifiedRequirement(
                 requirement=f"Education: {edu_req}",
@@ -228,15 +245,19 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
         ))
 
     # --- Weighted score ---
+    # Unverified components are null and contribute no points (as documented).
+    def _score_val(v: Optional[int]) -> int:
+        return _clamp(v) if v is not None else 0
+
     breakdown = ScoreBreakdown(
-        required_skills=_clamp(required_skills_score),
-        experience=_clamp(experience_score),
-        education=_clamp(education_score),
+        required_skills=_clamp(required_skills_score) if required_skills_score is not None else None,
+        experience=_clamp(experience_score) if experience_score is not None else None,
+        education=_clamp(education_score) if education_score is not None else None,
     )
     raw_score = (
-        breakdown.required_skills * WEIGHTS["required_skills"]
-        + breakdown.experience * WEIGHTS["experience"]
-        + breakdown.education * WEIGHTS["education"]
+        _score_val(breakdown.required_skills) * WEIGHTS["required_skills"]
+        + _score_val(breakdown.experience) * WEIGHTS["experience"]
+        + _score_val(breakdown.education) * WEIGHTS["education"]
     )
     final_score = _clamp(round(raw_score + preferred_bonus), 0, 100)
 

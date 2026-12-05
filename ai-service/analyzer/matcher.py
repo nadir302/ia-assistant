@@ -71,46 +71,97 @@ def _compile_skill_pattern(skill: str) -> re.Pattern:
     return re.compile(rf"(?<![A-Za-z0-9_]){inner}(?![A-Za-z0-9_])", re.IGNORECASE)
 
 
-def _short_evidence_window(text: str, start: int, end: int, max_len: int = 160) -> str:
+def _isolate_segment(line: str, local_start: int, local_end: int) -> str:
+    """
+    Isolate the segment containing the match.
+    Split on large gaps (2+ spaces), pipes, bullets, and common separators.
+    Returns a substring of line.
+    """
+    # Build split points (indices in line)
+    # We split on: 2+ spaces, |, •, ·, tab
+    split_re = re.compile(r"\s{2,}|\t+|\s*[|•·▪►]\s*")
+    parts = []
+    last = 0
+    for m in split_re.finditer(line):
+        parts.append((last, m.start()))
+        last = m.end()
+    parts.append((last, len(line)))
+
+    # find segment containing the match
+    for seg_start, seg_end in parts:
+        if seg_start <= local_start and local_end <= seg_end:
+            seg = line[seg_start:seg_end].strip()
+            if seg:
+                return seg
+
+    # Fallback: try splitting on comma/colon/semicolon boundaries and pick the smallest containing piece
+    # but only if it still contains the match
+    for sep_pattern in [r"\s*[,;:]\s*", r"\s+-\s+"]:
+        parts2 = []
+        last = 0
+        for m in re.finditer(sep_pattern, line):
+            parts2.append((last, m.start()))
+            last = m.end()
+        parts2.append((last, len(line)))
+        for seg_start, seg_end in parts2:
+            if seg_start <= local_start and local_end <= seg_end:
+                seg = line[seg_start:seg_end].strip()
+                if seg:
+                    return seg
+
+    # Last resort: return the line stripped
+    return line.strip()
+
+
+def _short_evidence_window(text: str, start: int, end: int, max_len: int = 80) -> str:
     """Return a short, real-substring window around a match, within the same line."""
     line_start = text.rfind("\n", 0, start)
     line_start = 0 if line_start == -1 else line_start + 1
     line_end = text.find("\n", end)
     line_end = len(text) if line_end == -1 else line_end
     line = text[line_start:line_end]
-    stripped = line.strip()
-    if len(stripped) <= max_len:
-        return stripped if stripped in text else text[start:end]
 
     local_start = start - line_start
     local_end = end - line_start
-    context_before = 50
-    context_after = max_len - (local_end - local_start) - context_before
-    if context_after < 30:
-        context_after = 30
-        context_before = max_len - (local_end - local_start) - context_after
-    win_start = max(0, local_start - max(20, context_before))
-    win_end = min(len(line), local_end + max(20, context_after))
+    segment = _isolate_segment(line, local_start, local_end)
 
-    snippet = line[win_start:win_end]
-    if win_start > 0:
-        sp = snippet.find(" ")
-        if 0 < sp < 20:
-            snippet = snippet[sp + 1:]
-            win_start = win_start + sp + 1
-    if win_end < len(line):
-        sp = snippet.rfind(" ")
-        if sp > len(snippet) - 20 and sp != -1:
-            snippet = snippet[:sp]
-            win_end = win_start + sp
+    if segment and segment in text:
+        if len(segment) <= max_len:
+            return segment
+        # shrink around match within segment
+        seg_start_in_line = line.find(segment)
+        if seg_start_in_line == -1:
+            # fallback
+            seg_start_in_line = max(0, local_start - 20)
+        seg_local_start = start - line_start - seg_start_in_line
+        seg_local_end = end - line_start - seg_start_in_line
+        # center window on match
+        before = 20
+        after = max_len - (seg_local_end - seg_local_start) - before
+        if after < 10:
+            after = 10
+            before = max_len - (seg_local_end - seg_local_start) - after
+        win_s = max(0, seg_local_start - before)
+        win_e = min(len(segment), seg_local_end + after)
+        snippet = segment[win_s:win_e].strip()
+        # trim partial words
+        if win_s > 0:
+            sp = snippet.find(" ")
+            if 0 < sp < 15:
+                snippet = snippet[sp + 1:]
+        if win_e < len(segment):
+            sp = snippet.rfind(" ")
+            if sp > len(snippet) - 15 and sp != -1:
+                snippet = snippet[:sp]
+        snippet = snippet.strip(" -:;,.")
+        if snippet and snippet in text:
+            return snippet
 
-    snippet = snippet.strip(" -:;,.")
-    if snippet and snippet in text:
-        return snippet
-    exact = text[start:end]
-    if exact in text:
+    # If cannot isolate cleanly, use just the matched skill token (real substring)
+    exact = text[start:end].strip()
+    if exact and exact in text:
         return exact
-    return stripped if stripped in text else exact
+    return exact
 
 
 def find_skill_evidence(text: str, skill: str) -> Optional[str]:

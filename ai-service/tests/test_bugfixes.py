@@ -200,7 +200,7 @@ def test_career_changer_irrelevant_experience_not_matched(client):
 
     # Score should be lower than a falsely-matched score would be
     # (if experience was wrongly matched at 100, total would be much higher)
-    assert body["score_breakdown"]["experience"] == 0
+    assert body["score_breakdown"]["experience"] is None  # unverified -> null (no points)
     assert body["match_score"] < 70
 
 
@@ -265,10 +265,126 @@ def test_evidence_snippets_short_contain_skill_and_are_substrings(client):
         if m["evidence"]:
             assert m["evidence"] in extracted
             assert len(m["evidence"]) <= 160
-            # evidence should contain the skill name or a recognizable alias/token
-            # (case-insensitive check on canonical or common token)
             ev_low = m["evidence"].lower()
             skill = m["skill"].lower()
-            # at least the main token should appear
             token = skill.split()[0].split(".")[0]
             assert token in ev_low or skill in ev_low
+
+
+def make_sidebar_pdf() -> bytes:
+    """PDF with sidebar skills on left and experience text on right (same rows)."""
+    from fpdf import FPDF
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=10)
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=10)
+
+    pdf.set_xy(10, 10)
+    pdf.multi_cell(w=190, h=5, text="Jean Sidebar\nCandidat Backend\n")
+
+    left_x = 10
+    right_x = 110
+    y = 30
+    left_lines = [
+        "COMPETENCES",
+        "Python",
+        "Flask",
+        "SQL",
+        "Docker",
+    ]
+    right_lines = [
+        "EXPERIENCE PROFESSIONNELLE",
+        "Technicien maintenance mecanique - UsinePro (2019 - 2022)",
+        "Fabrication de pieces mecaniques sur mesure a l'aide de tours",
+        "Reparation hydraulique et mecanique industrielle",
+        "Developpeur Backend - TechCorp (2022 - 2024)",
+        "Developpement API REST avec Python et Flask",
+    ]
+    pdf.set_xy(left_x, y)
+    for line in left_lines:
+        pdf.set_x(left_x)
+        pdf.multi_cell(w=90, h=6, text=line)
+    pdf.set_xy(right_x, y)
+    for line in right_lines:
+        pdf.set_x(right_x)
+        pdf.multi_cell(w=90, h=6, text=line)
+    return bytes(pdf.output())
+
+
+def test_sidebar_evidence_does_not_mix_columns(client):
+    pdf = make_sidebar_pdf()
+    extracted = extract_text_from_pdf_bytes(pdf).text
+    job = {
+        "title": "Backend Developer",
+        "description": "Python Flask SQL backend",
+        "required_skills": ["Python", "Flask", "SQL"],
+        "preferred_skills": [],
+        "experience_level": "Mid",
+        "education_requirement": "",
+    }
+    res = post_analyze(client, pdf, job)
+    assert res.status_code == 200
+    body = res.get_json()
+    # No evidence snippet should contain mechanical-manufacturing words from the other column
+    forbidden = ["fabrication", "pieces", "tours", "hydraulique", "mecanique", "mécanique", "pièces"]
+    for m in body["matching_skills"]:
+        ev = (m.get("evidence") or "").lower()
+        for bad in forbidden:
+            assert bad not in ev, f"evidence mixed columns: {m}"
+        assert len(m.get("evidence") or "") <= 160
+
+
+def test_unverified_component_breakdown_is_null():
+    # Career changer case gives unverified experience and no education requirement? use explicit case
+    # Education unspecified => null; irrelevant experience => null
+    from analyzer.schemas import JobInput
+    from scorer import analyze_cv_text
+    cv = CAREER_CHANGER_CV
+    job = JobInput(
+        title="Backend Developer",
+        description="Build backend services with Node.js and SQL databases.",
+        required_skills=["Node.js", "SQL", "REST API"],
+        preferred_skills=[],
+        experience_level="Mid",
+        education_requirement="",  # unspecified => null
+    )
+    result = analyze_cv_text(cv, job)
+    # education unspecified -> null
+    assert result.score_breakdown.education is None
+    # no relevant experience -> null
+    assert result.score_breakdown.experience is None
+    # required skills is computed (numeric) even if 0 matched
+    assert result.score_breakdown.required_skills is not None
+    # final score should be based only on required skills weight
+    # required skills matched 0/3 => 0, so score 0
+    assert result.match_score == 0
+
+
+def test_education_in_progress_scores_partial_25():
+    from analyzer.schemas import JobInput
+    from scorer import analyze_cv_text
+    cv = """Jane Student
+Skills
+Python, Django
+
+Experience
+Intern Developer - Startup (2024 - 2025)
+- Built APIs with Python
+
+Education
+Licence Informatique en cours - Universite de Paris (2024 - present)
+"""
+    job = JobInput(
+        title="Backend Developer",
+        description="Python developer",
+        required_skills=["Python"],
+        preferred_skills=[],
+        experience_level="Junior",
+        education_requirement="Bachelor degree",
+    )
+    result = analyze_cv_text(cv, job)
+    edu = result.education_analysis[0]
+    assert edu.status == "partial"
+    assert result.score_breakdown.education == 25
+    assert "in progress" in edu.note.lower() or "en cours" in edu.note.lower()
+
