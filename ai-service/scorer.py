@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from config import WEIGHTS, PREFERRED_BONUS_MAX, PREFERRED_BONUS_PER_MATCH, ANALYSIS_VERSION
 from analyzer.schemas import (
@@ -39,17 +39,17 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
 
     matched_req = 0
     for skill in req_skills_norm:
-        ev = find_skill_evidence(text, skill)
-        if ev:
+        ev_result = find_skill_evidence(text, skill)
+        if ev_result:
+            ev, confidence = ev_result
             matched_req += 1
-            matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence="high"))
+            matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence))
             evidence_items.append(EvidenceItem(text=ev, section="skills"))
         else:
             # look for related-but-different
             related_found = None
             related_ev = None
-            # check all canonical skills from taxonomy that appear in text and are related
-            # we do a small scan: try common related members by checking group neighbors
+            related_conf = "medium"
             from analyzer.normalizer import load_taxonomy
             tax = load_taxonomy()
             group = tax.canonical_to_group.get(skill)
@@ -60,7 +60,7 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
                     ev2 = find_skill_evidence(text, member)
                     if ev2:
                         related_found = member
-                        related_ev = ev2
+                        related_ev, related_conf = ev2
                         break
             if related_found and related_ev:
                 partial_matches.append(PartialMatch(
@@ -91,12 +91,13 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
             seenp.add(s); pref_norm.append(s)
     pref_matched = 0
     for skill in pref_norm:
-        ev = find_skill_evidence(text, skill)
-        if ev:
+        ev_result = find_skill_evidence(text, skill)
+        if ev_result:
+            ev, confidence = ev_result
             pref_matched += 1
             # add as matching skill if not already present
             if not any(m.skill == skill for m in matching_skills):
-                matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence="medium"))
+                matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence if confidence in ("high","medium") else "medium"))
                 evidence_items.append(EvidenceItem(text=ev, section="skills"))
     preferred_bonus = min(PREFERRED_BONUS_MAX, pref_matched * PREFERRED_BONUS_PER_MATCH)
 
@@ -109,11 +110,71 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
     unrelated_notes = [n for n in role_notes if n.get("status") == "not_related"]
     relevant_notes = [n for n in role_notes if n.get("status") == "relevant"]
 
-    if unrelated_notes:
-        # include as evidence/notes (not counted)
-        for n in unrelated_notes[:2]:
-            if n.get("evidence"):
-                evidence_items.append(EvidenceItem(text=n["evidence"], section="experience"))
+    def _merge_unrelated(notes: List[Dict[str, str]]) -> Optional[ExperienceAnalysis]:
+        if not notes:
+            return None
+        # Merge into ONE entry listing ranges/titles
+        labels = []
+        for n in notes:
+            label = n.get("label") or n.get("years") or ""
+            if not label:
+                ev = (n.get("evidence") or "").strip()
+                label = ev[:50] if ev else "role"
+            labels.append(label)
+        # de-dupe labels preserving order
+        seen_l = set(); labels_u = []
+        for l in labels:
+            if l not in seen_l:
+                seen_l.add(l); labels_u.append(l)
+        note = "Not related to this role: " + "; ".join(labels_u[:6]) + "."
+        # Evidence: prefer a real substring that contains title+years; else first evidence
+        evidence = ""
+        for n in notes:
+            ev = (n.get("evidence") or "").strip()
+            if ev and ev in original_text:
+                evidence = ev
+                break
+        # try to find a combined real substring "title ... (years)" in original text
+        for n in notes:
+            title = (n.get("title") or "").strip()
+            years = (n.get("years") or "").strip()
+            if not title or not years:
+                continue
+            # look for a line containing both
+            for line in original_text.splitlines():
+                if title.lower()[:20] in line.lower() and years.split("-")[0] in line:
+                    # make a short real substring window around title
+                    idx = line.lower().find(title.lower()[:20])
+                    if idx >= 0:
+                        # take a compact window
+                        candidate = line.strip()
+                        if len(candidate) <= 80 and candidate in original_text:
+                            evidence = candidate
+                            break
+                        # trim
+                        start = max(0, idx)
+                        end = min(len(line), start + 80)
+                        candidate = line[start:end].strip()
+                        if candidate in original_text:
+                            evidence = candidate
+                            break
+            if evidence and title.lower()[:15] in evidence.lower():
+                break
+        if evidence and len(evidence) > 80:
+            evidence = evidence[:80].rstrip()
+        if evidence and evidence not in original_text:
+            evidence = ""
+        return ExperienceAnalysis(
+            required_level=job.experience_level or "not specified",
+            detected_years=None,
+            status="unverified",
+            evidence=evidence,
+            note=note,
+        )
+
+    merged_unrelated = _merge_unrelated(unrelated_notes)
+    if merged_unrelated and merged_unrelated.evidence:
+        evidence_items.append(EvidenceItem(text=merged_unrelated.evidence, section="experience"))
 
     experience_score: Optional[int] = None
     if required_years is None and not job.experience_level:
@@ -125,32 +186,27 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
             evidence=years_ev or "",
             note="No experience level was specified in the job; experience component unverified (no points).",
         ))
+        if merged_unrelated:
+            experience_analysis.append(merged_unrelated)
     elif years is None:
         # No relevant experience evidenced
         experience_score = None  # unverified component -> null
         if unrelated_notes:
-            note = "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points)."
+            note = "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). " + (merged_unrelated.note if merged_unrelated else "")
         else:
             note = "Could not reliably detect relevant years of experience from the CV text. Marked as unverified (no points)."
         experience_analysis.append(ExperienceAnalysis(
             required_level=job.experience_level or "not specified",
             detected_years=None,
             status="unverified",
-            evidence=years_ev or "",
+            evidence=years_ev or (merged_unrelated.evidence if merged_unrelated else ""),
             note=note,
         ))
         unverified_requirements.append(UnverifiedRequirement(
             requirement=f"Experience level: {job.experience_level or 'unspecified'}",
             reason="Relevant experience could not be verified from the CV text.",
         ))
-        for n in unrelated_notes[:2]:
-            experience_analysis.append(ExperienceAnalysis(
-                required_level=job.experience_level or "not specified",
-                detected_years=None,
-                status="unverified",
-                evidence=n.get("evidence", ""),
-                note="Not related to this role: " + n.get("reason", "Role not counted as relevant experience."),
-            ))
+        # no separate duplicate entries
     else:
         if years_ev:
             evidence_items.append(EvidenceItem(text=years_ev, section="experience"))
@@ -185,14 +241,8 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
                 evidence=years_ev or "",
                 note=note,
             ))
-        for n in unrelated_notes[:2]:
-            experience_analysis.append(ExperienceAnalysis(
-                required_level=job.experience_level or "not specified",
-                detected_years=None,
-                status="unverified",
-                evidence=n.get("evidence", ""),
-                note="Not related to this role: " + n.get("reason", "Role not counted as relevant experience."),
-            ))
+        if merged_unrelated:
+            experience_analysis.append(merged_unrelated)
 
     # --- Education ---
     education_analysis: List[EducationAnalysis] = []

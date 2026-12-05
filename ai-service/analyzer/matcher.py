@@ -177,24 +177,144 @@ def _short_evidence_window(text: str, start: int, end: int, max_len: int = 80) -
     return exact[:max_len]
 
 
-def find_skill_evidence(text: str, skill: str) -> Optional[str]:
-    """Return a real substring from text that evidences the skill, or None."""
+def _find_section_for_pos(text: str, pos: int) -> str:
+    """Return section heading name for a text position (best effort)."""
+    before = text[:pos]
+    lines = before.splitlines()
+    all_headings = list(dict.fromkeys(EXPERIENCE_HEADINGS + EDUCATION_HEADINGS + ["skills","compétences","competences","languages","langues","summary","profil","profile","about","contact","interests","loisirs","projects","projets","certifications","certificats","references","références","objectif","objective","outils","tools","technologies"]))
+    for line in reversed(lines[-40:]):
+        norm = _normalize_heading(line)
+        if not norm:
+            continue
+        for h in all_headings:
+            hn = _normalize_heading(h)
+            if norm == hn or norm == hn + ":":
+                return hn
+    return "header"
+
+
+def _skill_context_score(text: str, start: int, end: int, skill: str) -> int:
+    """Score how trustworthy a skill mention is based on local context."""
+    section = _find_section_for_pos(text, start)
+    line_start = text.rfind("\n", 0, start)
+    line_start = 0 if line_start == -1 else line_start + 1
+    line_end = text.find("\n", end)
+    line_end = len(text) if line_end == -1 else line_end
+    line = text[line_start:line_end].strip()
+    line_low = line.lower()
+
+    score = 0
+    skills_sections = {"skills","competences","compétences","technical skills","stack","outils","tools","technologies"}
+    exp_sections = {_normalize_heading(x) for x in EXPERIENCE_HEADINGS}
+    proj_sections = {"projects","projets","projets professionnels"}
+    summary_sections = {"summary","profil","profile","about","objectif","objective"}
+    weak_sections = {"interests","loisirs","hobbies","languages","langues","contact","references","références"}
+    sec_norm = _normalize_heading(section)
+
+    if sec_norm in skills_sections or any(sec_norm == s or sec_norm.startswith(s) for s in skills_sections):
+        score += 3
+    elif sec_norm in exp_sections or any(sec_norm == s or sec_norm.startswith(s) for s in list(exp_sections)[:12]):
+        score += 2
+    elif sec_norm in proj_sections:
+        score += 2
+    elif sec_norm in summary_sections:
+        score += 1
+    elif sec_norm in {_normalize_heading(x) for x in EDUCATION_HEADINGS}:
+        score += 0
+    elif sec_norm in weak_sections:
+        score -= 2
+
+    # Line looks like a skills/tech list (delimiters)
+    has_list_delimiters = bool(re.search(r"[,:;|•·]", line) or line.count(",") >= 1)
+    if has_list_delimiters:
+        score += 1
+    tokens = re.findall(r"[A-Za-zÀ-ÿ0-9+#.]{2,}", line)
+    if 1 <= len(tokens) <= 12:
+        score += 1
+
+    # Usage/action verbs near match
+    usage_verbs = [
+        "develop","developed","built","build","implemented","designed","created","using","used","use",
+        "worked","working","experience","proficient","maitrise","maîtrise","utilise","utilisé","utilisation",
+        "développ","developp","conçu","concu","créé","cree","mis en place","réalis","realis",
+        "automatis","script","api","application","project","projet","stack","framework","database"
+    ]
+    has_usage = any(v in line_low for v in usage_verbs)
+    if has_usage:
+        score += 1
+
+    # Check if other known tech tokens appear on same line (corroboration)
+    tech_hints = [
+        "python","java","javascript","typescript","react","node","flask","django","fastapi","sql","postgres","mysql","mongo",
+        "docker","kubernetes","git","aws","azure","gcp","api","rest","graphql","html","css","linux","spring","php","laravel",
+        "c++","c#","dotnet",".net","redis","rabbitmq","kafka","pandas","numpy","tensorflow","pytorch"
+    ]
+    skill_low = skill.lower()
+    other_tech = [t for t in tech_hints if t != skill_low and t in line_low]
+    has_other_tech = len(other_tech) >= 1
+    if has_other_tech:
+        score += 1
+
+    # Anti-false-positive: isolated keyword in unrelated sentence.
+    # If not in a skills section and no usage verb and no other tech corroboration and not a short skill-list line,
+    # do not accept as verified evidence.
+    in_skills_section = sec_norm in {"skills","competences","compétences","technical skills","stack","outils","tools","technologies"} or any(sec_norm.startswith(s) for s in {"skills","competences","compétences","outils","tools","technologies","stack"})
+    short_list_line = has_list_delimiters and len(tokens) <= 10
+    if not in_skills_section and not has_usage and not has_other_tech and not short_list_line:
+        score -= 3
+
+    if sec_norm in weak_sections and not any(v in line_low for v in usage_verbs):
+        score -= 1
+    if len(line) > 180:
+        score -= 1
+
+    return score
+
+
+def find_skill_evidence(text: str, skill: str) -> Optional[Tuple[str, str]]:
+    """
+    Return (evidence_snippet, confidence) or None.
+    Confidence is calibrated by context: high/medium. Low/ambiguous -> None.
+    """
     pat = _compile_skill_pattern(skill)
-    m = pat.search(text)
-    if not m:
+    candidates: List[Tuple[int, int, str]] = []
+    for m in pat.finditer(text):
+        candidates.append((m.start(), m.end(), m.group(0)))
+
+    if not candidates:
         tax = load_taxonomy()
         canonical = normalize_skill_name(skill)
         aliases = [a for a, c in tax.alias_to_canonical.items() if c == canonical]
         for alias in sorted(aliases, key=len, reverse=True):
             if alias == canonical:
                 continue
-            m2 = _compile_skill_pattern(alias).search(text)
-            if m2:
-                m = m2
-                break
-    if not m:
+            for m2 in _compile_skill_pattern(alias).finditer(text):
+                candidates.append((m2.start(), m2.end(), m2.group(0)))
+
+    if not candidates:
         return None
-    return _short_evidence_window(text, m.start(), m.end(), max_len=160)
+
+    scored = []
+    for s, e, matched in candidates:
+        scored.append((_skill_context_score(text, s, e, skill), s, e, matched))
+    scored.sort(key=lambda x: (x[0], -x[1]), reverse=True)
+    best_score, start, end, _matched = scored[0]
+
+    if best_score < 0:
+        return None
+
+    evidence = _short_evidence_window(text, start, end, max_len=80)
+    if not evidence:
+        return None
+
+    if best_score >= 3:
+        confidence = "high"
+    elif best_score >= 1:
+        confidence = "medium"
+    else:
+        return None
+
+    return evidence, confidence
 
 
 EXPERIENCE_HEADINGS = [
@@ -388,6 +508,22 @@ def detect_years_of_experience(text: str, job=None) -> Tuple[Optional[float], Op
             ranges = _extract_date_ranges(block)
             if not ranges:
                 continue
+            # guess role title: first meaningful line without a date range
+            title = ""
+            for ln in block.splitlines():
+                ln_s = ln.strip(" -•\t")
+                if not ln_s:
+                    continue
+                if _DATE_RANGE_RE.search(ln_s):
+                    # maybe title before date on same line
+                    before = _DATE_RANGE_RE.split(ln_s)[0].strip(" -•\t:;,")
+                    if len(before) >= 3:
+                        title = before[:60]
+                        break
+                    continue
+                if len(ln_s) >= 3:
+                    title = ln_s[:60]
+                    break
             # determine relevance
             relevant = True
             matched_kws: List[str] = []
@@ -395,19 +531,17 @@ def detect_years_of_experience(text: str, job=None) -> Tuple[Optional[float], Op
                 relevant, matched_kws = _role_block_is_relevant(block, job_keywords)
             for (s, e, snip) in ranges:
                 all_exp_ranges.append((s, e, snip, block))
+                label = f"{title} ({s}-{e})" if title else f"{s}-{e}"
                 if relevant:
                     relevant_ranges.append((s, e))
-                    role_notes.append({
-                        "status": "relevant",
-                        "evidence": snip,
-                        "reason": f"Role/date range ({s}-{e}) counted as relevant experience." + (f" Matched keywords: {', '.join(matched_kws[:4])}." if matched_kws else ""),
-                    })
-                else:
-                    role_notes.append({
-                        "status": "not_related",
-                        "evidence": snip,
-                        "reason": f"Role/date range ({s}-{e}) was found in an experience section but appears not related to this role; not counted as relevant experience.",
-                    })
+                role_notes.append({
+                    "status": "relevant" if relevant else "not_related",
+                    "evidence": snip,
+                    "title": title,
+                    "years": f"{s}-{e}",
+                    "label": label,
+                    "reason": (f"Role/date range ({s}-{e}) counted as relevant experience." + (f" Matched keywords: {', '.join(matched_kws[:4])}." if matched_kws else "")) if relevant else f"Role/date range ({s}-{e}) appears not related to this role; not counted as relevant experience.",
+                })
 
     # fallback: if no explicit exp sections, but there are ranges outside education sections, be conservative
     if not exp_sections:
@@ -428,11 +562,23 @@ def detect_years_of_experience(text: str, job=None) -> Tuple[Optional[float], Op
                 if job_keywords:
                     relevant, matched_kws = _role_block_is_relevant(sec["body"], job_keywords)
                 all_exp_ranges.append((s, e, snip, sec["body"][:120]))
+                title = ""
+                for ln in sec["body"].splitlines():
+                    ln_s = ln.strip(" -•\t")
+                    if len(ln_s) >= 3 and not _DATE_RANGE_RE.search(ln_s):
+                        title = ln_s[:60]; break
+                label = f"{title} ({s}-{e})" if title else f"{s}-{e}"
+                all_exp_ranges.append((s, e, snip, sec["body"][:120]))
                 if relevant:
                     relevant_ranges.append((s, e))
-                    role_notes.append({"status": "relevant", "evidence": snip, "reason": f"Date range ({s}-{e}) counted as relevant experience (section: {sec['heading']})."})
-                else:
-                    role_notes.append({"status": "not_related", "evidence": snip, "reason": f"Date range ({s}-{e}) found but not related to this role; not counted."})
+                role_notes.append({
+                    "status": "relevant" if relevant else "not_related",
+                    "evidence": snip,
+                    "title": title,
+                    "years": f"{s}-{e}",
+                    "label": label,
+                    "reason": f"Date range ({s}-{e}) counted as relevant experience (section: {sec['heading']})." if relevant else f"Date range ({s}-{e}) found but not related to this role; not counted.",
+                })
 
     if relevant_ranges:
         total = _merge_year_ranges([(s, e) for s, e in relevant_ranges])

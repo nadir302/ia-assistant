@@ -469,3 +469,39 @@ def test_tight_sidebar_no_column_mixing_and_cap_80(client):
         assert token in ev_low or skill in ev_low
         for bad in forbidden:
             assert bad not in ev_low, f"evidence mixed columns for {m['skill']}: {ev!r}"
+
+
+def test_unrelated_experience_entries_are_deduped(client):
+    cv = """Jean Martin
+Competences
+Python, SQL
+
+Experience professionnelle
+Technicien maintenance mecanique - UsinePro (2019 - 2021)
+- Maintenance des machines
+
+Operateur production - FactoryCo (2022 - 2023)
+- Fabrication industrielle
+
+Formation
+BTS Maintenance
+"""
+    job = {
+        "title": "Backend Developer",
+        "description": "Python SQL backend",
+        "required_skills": ["Python", "SQL"],
+        "preferred_skills": [],
+        "experience_level": "Mid",
+        "education_requirement": "Bachelor degree",
+    }
+    res = post_analyze(client, make_pdf(cv), job)
+    assert res.status_code == 200
+    body = res.get_json()
+    exps = body["experience_analysis"]
+    # unrelated roles should be merged into a single entry (no duplicates)
+    unrelated = [e for e in exps if "not related to this role" in (e.get("note","").lower())]
+    assert len(unrelated) == 1
+    note = unrelated[0]["note"]
+    assert "2019-2021" in note or "2019" in note
+    assert "2022-2023" in note or "2022" in note
+    assert sum(1 for e in exps if "not related to this role" in (e.get("note","").lower())) == 1
