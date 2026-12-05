@@ -187,3 +187,67 @@ New Phase 6 test cases (all passing): candidate get/update profile; recruiter bl
 - Apply flow is intentionally deferred to Phase 7 (button shows an honest "coming in Phase 7" message).
 - "Already applied" state on job detail comes with Phase 7.
 - Job delete restriction now enforced (draft-only, no applications).
+
+## Phase 7 — Application workflow (candidate side) (COMPLETE)
+
+### Backend
+- POST /api/applications (CANDIDATE only): accepts jobId + existing cvId (JSON) or a tailored CV upload (multipart, same PDF MIME+magic-bytes+5MB validation). Optional motivationMessage (max 2000).
+- Validation: job exists, is PUBLISHED and not expired; CV belongs to candidate; no existing application for (candidate, job).
+- Duplicate protection: DB unique constraint (candidateId, jobId); catches Prisma P2002 -> 409 ALREADY_APPLIED (handles double-click/race). Creation wrapped in a transaction.
+- CV SNAPSHOT: immutable copy of the exact PDF saved to private ackend/uploads/cv-snapshots/ with a new UUID name + sha256 hash + original display name stored on Application (cvSnapshot, cvSnapshotHash, cvSnapshotName). Changing/deleting the candidate's original CV does not affect the snapshot.
+- Storage behind a small interface (ackend/src/lib/storage.ts, save/read/exists/remove) for swap to DB/object storage in P12.
+- Unique human-readable reference generated server-side (HF-YYYY-XXXXXX), collision-safe.
+- Initial status APPLIED + first ApplicationStatusHistory row created in the same transaction.
+- GET /api/applications/me (own applications, newest first, with job title/company/status/reference/date).
+- GET /api/applications/:id (owner only, includes status history timeline).
+- GET /api/applications/:id/cv serves the **snapshot** (authorized: owner candidate or recruiter of the job's company).
+- GET /api/jobs/:id now includes hasApplied + pplicationId for authenticated candidates (optional auth). GET /api/jobs marks hasApplied per card for authenticated candidates.
+- Schema migration: 20261205140445_add_application_snapshot_fields (adds cvSnapshotHash, cvSnapshotName).
+
+### Frontend
+- Apply flow (/jobs/[id]/apply) with Stepper: (1) Select CV (default / another existing / upload tailored CV), (2) optional motivation message with 2000-char counter, (3) Review (job, company, CV, message, Back/Edit), (4) explicit Submit (loading + double-click protection) -> dedicated **Confirmation screen** (success message, reference number + copy button, job, company, date, status, link to Application History). Never toast-only.
+- Job detail: Apply card shows **"Already applied"** + link to the application when hasApplied; blocks apply flow when candidate has no CV (guides to upload).
+- Application history (/dashboard/applications): table with StatusBadge, reference, date; detail view (/dashboard/applications/[id]) with status timeline.
+- Candidate dashboard: **real counts** (total, under review, shortlisted, applied) from /api/applications/me.
+- "Already applied" badge shown on /jobs result cards.
+
+### Tests actually executed (Phase 7)
+| Test | Command | Result |
+|------|---------|--------|
+| Backend TS compile | 
+px tsc --noEmit -p backend/tsconfig.json (backend) | PASS |
+| Backend tests (real hireflow_test DB) | 
+pm test (backend) | **PASS — 41/41** (36 prior + 5 new) |
+| Frontend production build | 
+pm run build (frontend) | **PASS** |
+| Playwright screenshots captured | 
+ode scripts/screenshots-phase7.js | PASS (18 screenshots) |
+| Overflow check (Playwright, 375x812 & 1440x900) | overflow script on dashboard/jobs/applied-detail/apply/history/detail routes | **PASS — 0px overflow** on all checked routes |
+
+New Phase 7 test cases (all passing, real test DB): apply success creates application + snapshot + history + reference; duplicate application -> 409; concurrent double submit creates only one; recruiter cannot apply; applying to draft/closed/expired job rejected; CV from another candidate rejected; snapshot survives default CV change and original CV file deletion (snapshot download still works); candidate cannot read another candidate's application; history lists only own applications.
+
+### Screenshots (Phase 7) — docs/screenshots/phase7/
+- docs/screenshots/phase7/dashboard-candidate-desktop.png
+- docs/screenshots/phase7/dashboard-candidate-mobile.png
+- docs/screenshots/phase7/job-detail-already-applied-desktop.png
+- docs/screenshots/phase7/job-detail-already-applied-mobile.png
+- docs/screenshots/phase7/jobs-list-applied-badge-desktop.png
+- docs/screenshots/phase7/jobs-list-applied-badge-mobile.png
+- docs/screenshots/phase7/application-history-desktop.png
+- docs/screenshots/phase7/application-history-mobile.png
+- docs/screenshots/phase7/application-detail-desktop.png
+- docs/screenshots/phase7/application-detail-mobile.png
+- docs/screenshots/phase7/apply-step1-select-cv-desktop.png
+- docs/screenshots/phase7/apply-step1-select-cv-mobile.png
+- docs/screenshots/phase7/apply-step2-message-desktop.png
+- docs/screenshots/phase7/apply-step2-message-mobile.png
+- docs/screenshots/phase7/apply-step3-review-desktop.png
+- docs/screenshots/phase7/apply-step3-review-mobile.png
+- docs/screenshots/phase7/apply-confirmation-desktop.png
+- docs/screenshots/phase7/apply-confirmation-mobile.png
+
+### Known limitations / notes
+- I cannot visually render PNGs in this environment; overflow was verified automatically (0px) on checked routes. The confirmation screen was captured after a real submit but not separately DOM-checked by route (it's a post-submit state); it uses the same centered card layout.
+- Snapshot storage is local-disk behind FileStorage interface (swappable to object storage in P12).
+- "Already applied" is determined from the DB (unique constraint is source of truth).
+- Recruiter-side application review/pipeline is Phase 10.

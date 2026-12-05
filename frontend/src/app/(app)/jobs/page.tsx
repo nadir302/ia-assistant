@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 type Job = {
   id: string; title: string; location: string; employmentType: string; experienceLevel: string;
   requiredSkills: string[]; preferredSkills: string[]; createdAt: string; applicationDeadline: string | null;
-  company: { name: string; location: string | null }
+  company: { name: string; location: string | null }; hasApplied?: boolean
 }
 
 export default function JobsDiscoveryPage() {
@@ -167,7 +167,10 @@ export default function JobsDiscoveryPage() {
                         <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />Posted {new Date(job.createdAt).toLocaleDateString()}</span>
                       </div>
                     </div>
-                    <Badge variant="secondary" className="self-start shrink-0">{job.experienceLevel}</Badge>
+                    <div className="flex items-center gap-2 self-start shrink-0">
+                      {job.hasApplied && <Badge variant="success">Applied</Badge>}
+                      <Badge variant="secondary">{job.experienceLevel}</Badge>
+                    </div>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {(job.requiredSkills || []).slice(0, 5).map((s) => <Badge key={s} variant="outline">{s}</Badge>)}

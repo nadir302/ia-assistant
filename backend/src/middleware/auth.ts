@@ -36,6 +36,18 @@ export function authenticate(
 }
 
 /**
+ * Optional auth: attaches req.user if a valid token exists, otherwise continues.
+ */
+export function optionalAuthenticate(req: AuthRequest, _res: Response, next: NextFunction): void {
+  const token = req.cookies?.token
+  if (token) {
+    const payload = verifyToken(token)
+    if (payload) req.user = payload
+  }
+  next()
+}
+
+/**
  * Role-based authorization middleware. Usage: requireRole('RECRUITER') or
  * requireRole('CANDIDATE', 'RECRUITER').
  */

@@ -217,19 +217,21 @@ model CV {
 }
 
 model Application {
-  id           String              @id @default(uuid())
-  candidateId  String
-  candidate    CandidateProfile  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
-  jobId        String
-  job          Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  cvId         String
-  cv           CV                @relation(fields: [cvId], references: [id])
-  cvSnapshot   String            // immutable snapshot; changing default CV never alters past applications
-  message      String?
-  reference    String            @unique // unique reference number
-  status       ApplicationStatus @default(APPLIED)
-  appliedAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  id             String              @id @default(uuid())
+  candidateId    String
+  candidate      CandidateProfile  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId          String
+  job            Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  cvId           String
+  cv             CV                @relation(fields: [cvId], references: [id])
+  cvSnapshot     String            // immutable snapshot file path; changing default CV never alters past applications
+  cvSnapshotHash String?           // sha256 of snapshot file
+  cvSnapshotName String?           // original display name at time of application
+  message        String?
+  reference      String            @unique // unique reference number
+  status         ApplicationStatus @default(APPLIED)
+  appliedAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
   aiAnalysis   AIAnalysis?
   statusHistory ApplicationStatusHistory[]

@@ -3,14 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { MapPin, Briefcase, Clock, Building2, Calendar, ArrowLeft, GraduationCap } from 'lucide-react'
+import { MapPin, Briefcase, Clock, Building2, Calendar, ArrowLeft, GraduationCap, CheckCircle2 } from 'lucide-react'
 import { apiFetch } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/auth'
-import { toast } from 'sonner'
 
 type Job = {
   id: string; title: string; description: string; responsibilities: string[]; requirements: string[];
@@ -24,18 +23,29 @@ export default function JobDetailPage() {
   const params = useParams<{ id: string }>()
   const { user } = useAuth()
   const [job, setJob] = useState<Job | null>(null)
+  const [hasApplied, setHasApplied] = useState(false)
+  const [applicationId, setApplicationId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [cvCount, setCvCount] = useState<number | null>(null)
 
   useEffect(() => {
     (async () => {
       try {
-        const data = await apiFetch<{ job: Job }>(`/api/jobs/${params.id}`)
+        const data = await apiFetch<{ job: Job; hasApplied?: boolean; applicationId?: string | null }>(`/api/jobs/${params.id}`)
         setJob(data.job)
+        setHasApplied(!!data.hasApplied)
+        setApplicationId(data.applicationId || null)
       } catch (e: any) { setError(e.message || 'Failed to load job.') }
       finally { setLoading(false) }
     })()
   }, [params.id])
+
+  useEffect(() => {
+    if (user?.role === 'CANDIDATE') {
+      apiFetch<{ cvs: any[] }>('/api/candidates/me/cvs').then(d => setCvCount((d.cvs || []).length)).catch(() => setCvCount(null))
+    }
+  }, [user?.role])
 
   if (loading) return <div className="space-y-4"><Skeleton className="h-8 w-64" /><Skeleton className="h-64 w-full" /></div>
   if (error || !job) return (
@@ -49,6 +59,8 @@ export default function JobDetailPage() {
     ? `${job.salaryCurrency || ''} ${job.salaryMin?.toLocaleString() ?? ''}${job.salaryMin && job.salaryMax ? ' - ' : ''}${job.salaryMax?.toLocaleString() ?? ''}`.trim()
     : null
 
+  const noCv = user?.role === 'CANDIDATE' && cvCount === 0
+
   return (
     <div className="space-y-6">
       <Link href="/jobs" className="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-900"><ArrowLeft className="h-4 w-4" /> Back to jobs</Link>
@@ -60,6 +72,7 @@ export default function JobDetailPage() {
               <div className="flex flex-wrap gap-2 mb-3">
                 <Badge variant="secondary">{job.employmentType}</Badge>
                 <Badge variant="outline">{job.experienceLevel}</Badge>
+                {hasApplied && <Badge variant="success">Already applied</Badge>}
               </div>
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{job.title}</h1>
               <p className="mt-2 text-base text-slate-700">{job.company?.name}</p>
@@ -136,12 +149,26 @@ export default function JobDetailPage() {
                 {job.applicationDeadline && <div className="text-sm text-slate-600"><span className="text-slate-500">Deadline: </span>{new Date(job.applicationDeadline).toLocaleDateString()}</div>}
 
                 {user?.role === 'CANDIDATE' ? (
-                  <>
-                    <Button className="w-full" onClick={() => toast.info('Application flow is coming in Phase 7. You can prepare your profile and CV now.')}>
-                      Apply now
-                    </Button>
-                    <p className="text-xs text-slate-500 text-center">Application submission will be enabled in the next phase.</p>
-                  </>
+                  hasApplied ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                        <CheckCircle2 className="h-4 w-4 flex-none" />
+                        <span className="font-medium">Already applied</span>
+                      </div>
+                      <Link href={applicationId ? `/dashboard/applications/${applicationId}` : '/dashboard/applications'} className="block">
+                        <Button variant="outline" className="w-full">View application</Button>
+                      </Link>
+                    </div>
+                  ) : noCv ? (
+                    <div className="space-y-3">
+                      <p className="text-sm text-slate-600">You need a CV before applying. Upload one in your profile.</p>
+                      <Link href="/dashboard/profile" className="block"><Button className="w-full">Upload a CV</Button></Link>
+                    </div>
+                  ) : (
+                    <Link href={`/jobs/${job.id}/apply`} className="block">
+                      <Button className="w-full">Apply now</Button>
+                    </Link>
+                  )
                 ) : (
                   <p className="text-sm text-slate-600">Sign in as a candidate to apply for this role.</p>
                 )}

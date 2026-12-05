@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth'
 import { apiFetch } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { BriefcaseBusiness, Users, FileText, Sparkles, ArrowRight, Building2 } from 'lucide-react'
+import { BriefcaseBusiness, Users, FileText, Sparkles, ArrowRight, Building2, Clock, Star } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,25 +12,53 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default function DashboardPage() {
   const { user } = useAuth()
   const isRecruiter = user?.role === 'RECRUITER'
-  const [stats, setStats] = useState<{active:number; drafts:number; closed:number; total:number} | null>(null)
+  const [stats, setStats] = useState<any>(null)
   const [loadingStats, setLoadingStats] = useState(false)
 
   useEffect(() => {
-    if (!isRecruiter) return
     setLoadingStats(true)
-    apiFetch<{ jobs: any[] }>('/api/jobs/mine')
-      .then((d) => {
-        const jobs = d.jobs || []
-        setStats({
-          active: jobs.filter((j:any) => j.status === 'PUBLISHED').length,
-          drafts: jobs.filter((j:any) => j.status === 'DRAFT').length,
-          closed: jobs.filter((j:any) => j.status === 'CLOSED').length,
-          total: jobs.length,
+    if (isRecruiter) {
+      apiFetch<{ jobs: any[] }>('/api/jobs/mine')
+        .then((d) => {
+          const jobs = d.jobs || []
+          setStats({
+            active: jobs.filter((j:any) => j.status === 'PUBLISHED').length,
+            drafts: jobs.filter((j:any) => j.status === 'DRAFT').length,
+            closed: jobs.filter((j:any) => j.status === 'CLOSED').length,
+            total: jobs.length,
+          })
         })
-      })
-      .catch(() => setStats(null))
-      .finally(() => setLoadingStats(false))
+        .catch(() => setStats(null))
+        .finally(() => setLoadingStats(false))
+    } else {
+      apiFetch<{ applications: any[] }>('/api/applications/me')
+        .then((d) => {
+          const apps = d.applications || []
+          setStats({
+            total: apps.length,
+            underReview: apps.filter((a:any) => a.status === 'UNDER_REVIEW').length,
+            shortlisted: apps.filter((a:any) => a.status === 'SHORTLISTED').length,
+            applied: apps.filter((a:any) => a.status === 'APPLIED').length,
+          })
+        })
+        .catch(() => setStats(null))
+        .finally(() => setLoadingStats(false))
+    }
   }, [isRecruiter])
+
+  const cards = isRecruiter
+    ? [
+        { label: 'Active jobs', value: stats?.active, icon: BriefcaseBusiness, note: 'Published roles' },
+        { label: 'Draft jobs', value: stats?.drafts, icon: FileText, note: 'Not yet published' },
+        { label: 'Closed jobs', value: stats?.closed, icon: Building2, note: 'No longer accepting' },
+        { label: 'Total jobs', value: stats?.total, icon: Users, note: 'All postings' },
+      ]
+    : [
+        { label: 'Applications', value: stats?.total, icon: FileText, note: 'Total submitted' },
+        { label: 'Under review', value: stats?.underReview, icon: Clock, note: 'Being reviewed' },
+        { label: 'Shortlisted', value: stats?.shortlisted, icon: Star, note: 'Positive progress' },
+        { label: 'Applied', value: stats?.applied, icon: BriefcaseBusiness, note: 'Awaiting review' },
+      ]
 
   return (
     <div className="space-y-8">
@@ -47,27 +75,14 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {(isRecruiter
-          ? [
-              { label: 'Active jobs', value: stats?.active, icon: BriefcaseBusiness, note: 'Published roles' },
-              { label: 'Draft jobs', value: stats?.drafts, icon: FileText, note: 'Not yet published' },
-              { label: 'Closed jobs', value: stats?.closed, icon: Building2, note: 'No longer accepting' },
-              { label: 'Total jobs', value: stats?.total, icon: Users, note: 'All postings' },
-            ]
-          : [
-              { label: 'Applications', value: '—', icon: FileText, note: 'Total submitted' },
-              { label: 'In review', value: '—', icon: Users, note: 'Being reviewed' },
-              { label: 'Saved jobs', value: '—', icon: BriefcaseBusiness, note: 'Coming soon' },
-              { label: 'Profile', value: 'Active', icon: Sparkles, note: 'Keep it updated' },
-            ]
-        ).map((s) => (
+        {cards.map((s) => (
           <Card key={s.label}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-slate-600">{s.label}</CardTitle>
               <s.icon className="h-4 w-4 text-slate-400" />
             </CardHeader>
             <CardContent>
-              {loadingStats && isRecruiter ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value ?? '—'}</div>}
+              {loadingStats ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-semibold tabular-nums text-slate-900">{s.value ?? '—'}</div>}
               <p className="mt-1 text-xs text-slate-500">{s.note}</p>
             </CardContent>
           </Card>
@@ -93,10 +108,13 @@ export default function DashboardPage() {
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div>
-                <p className="text-sm font-medium text-slate-900">Complete your profile and upload a CV</p>
-                <p className="text-sm text-slate-600">A strong profile and a clear CV help recruiters understand your fit.</p>
+                <p className="text-sm font-medium text-slate-900">Find a role and track your applications</p>
+                <p className="text-sm text-slate-600">Browse open jobs, apply with your CV, and follow your application status.</p>
               </div>
-              <Link href="/dashboard/profile"><Button variant="outline">Go to profile <ArrowRight className="h-4 w-4" /></Button></Link>
+              <div className="flex gap-2">
+                <Link href="/jobs"><Button variant="outline">Browse jobs</Button></Link>
+                <Link href="/dashboard/applications"><Button>My applications <ArrowRight className="h-4 w-4" /></Button></Link>
+              </div>
             </div>
           )}
           <div className="rounded-lg border border-violet-100 bg-violet-50/50 p-4 text-sm text-violet-800 flex gap-3">

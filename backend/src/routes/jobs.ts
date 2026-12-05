@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { JobStatus, Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
-import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
+import { authenticate, requireRole, optionalAuthenticate, AuthRequest } from '../middleware/auth'
 
 const router = Router()
 
@@ -94,7 +94,7 @@ function shapeJob(job: any) {
 }
 
 // Public list - published only, non-expired
-router.get('/', async (req, res) => {
+router.get('/', optionalAuthenticate, async (req: AuthRequest, res) => {
   const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1)
   const pageSize = Math.min(50, Math.max(1, parseInt(String(req.query.pageSize || '10'), 10) || 10))
   const q = String(req.query.q || '').trim()
@@ -141,7 +141,20 @@ router.get('/', async (req, res) => {
     prisma.job.findMany({ where, include: jobInclude, orderBy, skip: (page - 1) * pageSize, take: pageSize }),
   ])
 
-  res.json({ jobs: jobs.map(shapeJob), pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } })
+  let appliedSet = new Set<string>()
+  if (req.user?.role === 'CANDIDATE') {
+    const candidate = await prisma.candidateProfile.findUnique({ where: { userId: req.user.userId }, select: { id: true } })
+    if (candidate && jobs.length > 0) {
+      const apps = await prisma.application.findMany({
+        where: { candidateId: candidate.id, jobId: { in: jobs.map((j) => j.id) } },
+        select: { jobId: true },
+      })
+      appliedSet = new Set(apps.map((a) => a.jobId))
+    }
+  }
+
+  const shaped = jobs.map((j) => ({ ...shapeJob(j), hasApplied: appliedSet.has(j.id) }))
+  res.json({ jobs: shaped, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } })
 })
 
 // Recruiter own jobs
@@ -160,14 +173,28 @@ router.get('/mine', authenticate, requireRole('RECRUITER'), async (req: AuthRequ
 })
 
 // Public get by id (only published) - but also allow owner recruiter to view their own
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res) => {
   const job = await prisma.job.findUnique({ where: { id: req.params.id }, include: { ...jobInclude, company: true } })
   if (!job) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Job not found.' } })
   // If not published, only owner can see (checked loosely here; full owner check happens in recruiter routes)
   if (job.status !== JobStatus.PUBLISHED) {
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Job not found.' } })
   }
-  res.json({ job: shapeJob(job) })
+
+  let hasApplied = false
+  let applicationId: string | null = null
+  if (req.user?.role === 'CANDIDATE') {
+    const candidate = await prisma.candidateProfile.findUnique({ where: { userId: req.user.userId }, select: { id: true } })
+    if (candidate) {
+      const existing = await prisma.application.findUnique({
+        where: { candidateId_jobId: { candidateId: candidate.id, jobId: job.id } },
+        select: { id: true },
+      })
+      if (existing) { hasApplied = true; applicationId = existing.id }
+    }
+  }
+
+  res.json({ job: shapeJob(job), hasApplied, applicationId })
 })
 
 // Recruiter get own job by id (including drafts)
