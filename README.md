@@ -10,21 +10,19 @@ CORE PRINCIPLE: AI assists recruiters. Humans make recruitment decisions.
 
 ## Status
 
-Phase 2 complete: monorepo structure, architecture report, phase plan, database
-schema + first Prisma migration applied, Express foundation with health endpoint.
-See `docs/PLAN.md` for the phase-by-phase roadmap and `PROGRESS.md` for
-completed/pending work.
+Phase 8 complete (AI engine, standalone Flask service). Phases 1-7 also complete.
+See `docs/PLAN.md` for the roadmap and `PROGRESS.md` for completed/pending work.
 
 ## Stack
 
 - Frontend: Next.js 14 App Router, React, TypeScript, Tailwind CSS, shadcn/ui,
-  Lucide icons, React Hook Form, Zod, TanStack Query, Framer Motion, Sonner
-- Backend: Node.js, Express.js (TypeScript), REST, JWT, Zod, Prisma ORM,
-  PostgreSQL
+  Lucide icons, React Hook Form, Zod, TanStack Query, Sonner
+- Backend: Node.js, Express.js (TypeScript), REST, JWT (httpOnly cookie), Zod,
+  Prisma ORM, PostgreSQL
 - AI service: Python 3.12, Flask, pdfplumber (PDF text extraction), spaCy
   (en_core_web_sm), rule-based skill extraction, weighted explainable scoring
 - Database: PostgreSQL 16 (Docker container `hireflow-db`, port 5432)
-- Testing: Vitest + Supertest (backend), pytest (AI), Playwright (E2E)
+- Testing: Vitest + Supertest (backend, real test DB), pytest (AI), Playwright (E2E/screenshots)
 
 ## Structure
 
@@ -32,16 +30,20 @@ completed/pending work.
 cv/                          # repo root (monorepo)
 ├── frontend/                # Next.js app
 ├── backend/                 # Express API + Prisma
-│   ├── prisma/
-│   │   ├── schema.prisma    # 14-model data model
-│   │   ├── migrations/      # Prisma migrations (20261205081611_init)
-│   │   └── seed.ts          # Seed script skeleton (demo data in P12)
+│   └── prisma/
+│       ├── schema.prisma
+│       ├── migrations/
+│       └── seed.ts
 ├── ai-service/              # Flask AI service (Python 3.12)
-├── docs/                    # architecture, plan, screenshots
+│   ├── app.py               # /health, /analyze
+│   ├── scorer.py            # weighted scoring + explanation
+│   ├── analyzer/            # extraction, matching, schemas
+│   ├── data/skills.json     # skill taxonomy (canonical + aliases)
+│   ├── tests/               # pytest + generated PDF fixtures
+│   └── venv/                # local venv (not committed)
+├── docs/                    # architecture, plan, scoring, screenshots
 ├── package.json             # npm workspaces
-├── .gitignore
-├── PROGRESS.md              # phase progress tracker
-└── README.md
+└── PROGRESS.md
 ```
 
 ## Database (PostgreSQL)
@@ -49,82 +51,78 @@ cv/                          # repo root (monorepo)
 PostgreSQL 16 is provided by the Docker container `hireflow-db` (port 5432).
 Do not create another container.
 
-Start the container (if not already running):
-
 ```bash
-docker run -d --name hireflow-db \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=hireflow \
-  -p 5432:5432 \
-  postgres:16
+docker start hireflow-db
 ```
-
-The `hireflow` database is pre-created in the container.
 
 Backend connection (`backend/.env`):
 
 ```
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hireflow?schema=public"
+DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public"
 ```
 
-Run the Prisma migration:
+## Run locally
 
 ```bash
-cd backend
-npm run prisma:generate
-npm run prisma:migrate   # creates + applies migrations
-```
-
-Seed skeleton (demo data comes in P12):
-
-```bash
-npm run prisma:seed
-```
-
-## Installation
-
-```bash
-# install all workspace dependencies
+# install workspace deps
 npm install
 
 # backend
 cd backend
-cp .env.example .env     # DATABASE_URL already points to localhost:5432
+cp .env.example .env
 npm run prisma:generate
 npm run prisma:migrate
-npm run dev
+npm run dev   # http://localhost:4000
 
-# frontend
-cd ../frontend
+# frontend (separate terminal)
+cd frontend
 cp .env.example .env
-npm run dev
+npm run dev   # http://localhost:3000
 
 # ai-service (Python 3.12)
-cd ../ai-service
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
+cd ai-service
+python -m venv venv
+# Windows: venv\Scripts\activate
+# Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-python -m spacy download en_core_web_sm
+pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.7.1/en_core_web_sm-3.7.1-py3-none-any.whl
 cp .env.example .env
-flask --app app run --port 5000
+# set INTERNAL_API_KEY in .env
+python app.py   # http://localhost:5000
+```
+
+## AI service (Phase 8)
+
+- `GET /health` (no auth) -> service status.
+- `POST /analyze` (multipart, requires `X-Internal-Api-Key`): field `cv` = PDF file, field `job` = JSON string.
+- Returns explainable JSON: `match_score`, `score_breakdown`, `matching_skills`, `partial_matches`, `unverified_requirements`, `education_analysis`, `experience_analysis`, `strengths`, `limitations`, `evidence`, `analysis_version`.
+- PDF only, 5MB limit, safe temp handling. Scanned/empty PDFs return 422 (`NO_TEXT_EXTRACTED` / `UNREADABLE_PDF`).
+- Scoring details: `docs/AI_SCORING.md`.
+
+Manual check (curl.exe):
+```bash
+curl.exe -s -X POST http://127.0.0.1:5000/analyze \
+  -H "X-Internal-Api-Key: <your-key>" \
+  -F "cv=@path/to/cv.pdf;type=application/pdf" \
+  -F "job={\"title\":\"Frontend Engineer\",\"description\":\"React\",\"required_skills\":[\"React\",\"TypeScript\"],\"preferred_skills\":[\"Next.js\"],\"experience_level\":\"Mid\",\"education_requirement\":\"Bachelor degree\"}"
+```
+
+## Testing
+
+```bash
+# backend (real test DB: hireflow_test)
+cd backend && npm test
+
+# AI service
+cd ai-service
+.\venv\Scripts\python.exe -m pytest -q
 ```
 
 ## Environment variables
 
-See `.env.example` files in each workspace.
-
-## Testing
-
-Backend unit/integration tests: `cd backend && npm test`
-AI tests: `cd ai-service && pytest`
-E2E: Playwright (see `docs/PLAN.md`)
-
-## Deployment
-
-See `docs/PLAN.md` (P12). Deployment targets: Vercel (frontend), Render or
-equivalent (Express + Flask), PostgreSQL (managed or Docker).
+See `.env.example` in each workspace. Never commit real secrets.
 
 ## License
 
-UNLICENSED — private project.
+UNLICENSED - private project.

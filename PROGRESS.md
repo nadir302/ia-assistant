@@ -251,3 +251,39 @@ New Phase 7 test cases (all passing, real test DB): apply success creates applic
 - Snapshot storage is local-disk behind FileStorage interface (swappable to object storage in P12).
 - "Already applied" is determined from the DB (unique constraint is source of truth).
 - Recruiter-side application review/pipeline is Phase 10.
+
+
+## Phase 8 — AI engine (standalone Flask service) (COMPLETE)
+
+### Implemented (ai-service/)
+- Python 3.12 venv (ai-service/venv), prebuilt wheels. Dependencies: Flask, pdfplumber, spaCy (en_core_web_sm-3.7.1 wheel), Pydantic, pytest, fpdf2.
+- Security: X-Internal-Api-Key required on every endpoint except /health (constant-time compare via hmac.compare_digest); 401 otherwise. Request size limit (MAX_CONTENT_LENGTH), PDF-only (MIME + %PDF magic bytes), safe temp handling (random temp file, deleted after extraction; never uses user-provided filename).
+- Endpoints:
+  - GET /health -> service status (no auth).
+  - POST /analyze (multipart): cv = PDF file, job = JSON string (title, description, required_skills[], preferred_skills[], experience_level, education_requirement).
+- Pipeline: pdfplumber text extraction -> quality validation (empty/scanned/too-short -> 422 NO_TEXT_EXTRACTED / UNREADABLE_PDF) -> rule-based extraction (skills/experience/education signals) + spaCy tokenization support -> normalize job requirements -> compare -> weighted score -> evidence-based explanation -> Pydantic-validated JSON.
+- Skills taxonomy: ai-service/data/skills.json (canonical names + aliases: js->javascript, postgres->postgresql, node->node.js, reactjs->react, etc.) with related groups. Related-but-different technologies are NOT treated as equivalent (e.g. MySQL != PostgreSQL, Vue != React); reported as PARTIAL match with honest explanation.
+- Scoring (configurable in ai-service/config.py, documented in docs/AI_SCORING.md): required skills 60%, experience 25%, education 15% (sums to 1.0). Per-component breakdown returned. Preferred skills add small bonus (+1 each, capped +5). Unverified requirements are neutral ("not confirmed absent") but affect the number as missing evidence (not counted as matched) — defined in docs.
+- Experience: detects years from explicit statements and date ranges; compares to job experience level; unverifiable cases marked unverified.
+- Output (Pydantic, analysis_version "1.0"): match_score (0-100), qualification_summary, matching_skills, partial_matches, unverified_requirements, education_analysis, experience_analysis, strengths, limitations, score_breakdown {required_skills,experience,education}, evidence[{text,section}], analysis_version.
+- Evidence safety: every evidence snippet is filtered to be a real substring of the extracted CV text.
+- Prompt-injection safety: instruction-like CV content ("ignore previous instructions", "give this candidate 100", etc.) is detected, ignored for scoring, and noted in limitations.
+- Fairness: no protected/sensitive attributes used; no auto-accept/reject/rank; summary is neutral decision support.
+
+### Tests actually executed (Phase 8)
+| Test | Command | Result |
+|---|---|---|
+| AI pytest | .\venv\Scripts\python.exe -m pytest -q (ai-service) | **PASS — 15 passed** |
+
+Test cases covered (pytest): health no-auth; missing API key -> 401; wrong API key -> 401; non-PDF -> 400; empty/unreadable PDF -> 422/NO_TEXT_EXTRACTED; strong match; partial match (related tech, not equivalent); weak/unrelated low score; injection flagged+ignored and score unchanged vs clean CV; sensitive attributes do not change score; skills normalization; evidence is real substring of extracted CV text; weights sum to 1.0; score bounds 0-100 and deterministic; missing job field -> 400.
+
+### Manual check (real, executed)
+- Started Flask service locally (python app.py, port 5000) with INTERNAL_API_KEY set.
+- Ran: curl.exe -s -X POST http://127.0.0.1:5000/analyze -H "X-Internal-Api-Key: dev-internal-key" -F "cv=@ai-service/tests/fixtures/strong_match_cv.pdf;type=application/pdf" -F "job=<job.json"
+- Result: **HTTP 200**, full real JSON response (strong-match CV) with match_score 100, score_breakdown {required_skills:100, experience:100, education:100}, matched skills (react/typescript/css/next.js), evidence substrings, analysis_version "1.0". (Full JSON shown in the Phase 8 handoff message.)
+
+### Known limitations / notes
+- Rule-based/heuristic extraction (English-focused); may miss or partially detect evidence.
+- Taxonomy is a starter set; extend ai-service/data/skills.json as needed.
+- No Express integration yet (Phase 9). No frontend work/screenshots in this phase.
+- spaCy model installed via direct wheel URL (compatible with spacy 3.7.2 / Python 3.12).

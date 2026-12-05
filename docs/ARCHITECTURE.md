@@ -123,3 +123,11 @@ AI: POST /api/applications/:id/analyze; GET /api/applications/:id/analysis
 - No PostgreSQL provisioned
 - No application code written beyond config + docs
 - No `.env.example` files created yet (Phase 2/3)
+
+
+## Phase 8 update (AI engine)
+- AI service implemented as standalone Flask app in /ai-service (Python 3.12, pdfplumber, spaCy en_core_web_sm, Pydantic).
+- Endpoints: GET /health, POST /analyze (multipart cv + job JSON). Auth: X-Internal-Api-Key constant-time check (except /health).
+- Pipeline: pdfplumber extract -> quality gate (422 NO_TEXT_EXTRACTED/UNREADABLE_PDF) -> rule-based+spaCy extraction -> skill normalization (taxonomy JSON) -> weighted scoring (60/25/15) + preferred bonus -> Pydantic-validated explainable JSON.
+- Safety: evidence must be real CV substrings; instruction-like content ignored+flagged; no protected-attribute use; no auto-decisions. Scoring details in docs/AI_SCORING.md.
+- Express integration deferred to Phase 9.
