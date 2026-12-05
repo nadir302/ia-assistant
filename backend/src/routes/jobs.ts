@@ -93,32 +93,52 @@ function shapeJob(job: any) {
   return { ...job, requiredSkills, preferredSkills }
 }
 
-// Public list - published only
+// Public list - published only, non-expired
 router.get('/', async (req, res) => {
   const page = Math.max(1, parseInt(String(req.query.page || '1'), 10) || 1)
   const pageSize = Math.min(50, Math.max(1, parseInt(String(req.query.pageSize || '10'), 10) || 10))
   const q = String(req.query.q || '').trim()
   const location = String(req.query.location || '').trim()
-  const type = String(req.query.type || '').trim()
-  const experience = String(req.query.experience || '').trim()
+  const type = String(req.query.type || req.query.employmentType || '').trim()
+  const experience = String(req.query.experience || req.query.experienceLevel || '').trim()
+  const sort = String(req.query.sort || 'newest').trim()
+  const skillsParam = String(req.query.skills || '').trim()
+  const skillList = skillsParam ? skillsParam.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : []
 
+  const now = new Date()
   const where: Prisma.JobWhereInput = {
     status: JobStatus.PUBLISHED,
     AND: [
+      { OR: [{ applicationDeadline: null }, { applicationDeadline: { gte: now } }] },
       q ? { OR: [
         { title: { contains: q, mode: 'insensitive' } },
         { description: { contains: q, mode: 'insensitive' } },
         { company: { name: { contains: q, mode: 'insensitive' } } },
+        { requiredSkills: { has: q } },
+        { preferredSkills: { has: q } },
+        { jobSkills: { some: { skill: { name: { contains: q.toLowerCase(), mode: 'insensitive' } } } } },
       ] } : {},
       location ? { location: { contains: location, mode: 'insensitive' } } : {},
       type ? { employmentType: { equals: type, mode: 'insensitive' } } : {},
       experience ? { experienceLevel: { equals: experience, mode: 'insensitive' } } : {},
+      skillList.length > 0 ? {
+        AND: skillList.map((s) => ({
+          OR: [
+            { requiredSkills: { has: s } },
+            { preferredSkills: { has: s } },
+            { jobSkills: { some: { skill: { name: s } } } },
+          ],
+        })),
+      } : {},
     ],
   }
 
+  const orderBy: Prisma.JobOrderByWithRelationInput =
+    sort === 'oldest' ? { createdAt: 'asc' } : { createdAt: 'desc' } // newest default
+
   const [total, jobs] = await Promise.all([
     prisma.job.count({ where }),
-    prisma.job.findMany({ where, include: jobInclude, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
+    prisma.job.findMany({ where, include: jobInclude, orderBy, skip: (page - 1) * pageSize, take: pageSize }),
   ])
 
   res.json({ jobs: jobs.map(shapeJob), pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } })
@@ -234,12 +254,18 @@ router.patch('/:id', authenticate, requireRole('RECRUITER'), async (req: AuthReq
   res.json({ job: shapeJob(full) })
 })
 
-// Delete (draft only for safety)
+// Delete (draft only, and only when no applications exist)
 router.delete('/:id', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
   const profile = await getRecruiterProfile(req.user!.userId)
   if (!profile) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recruiter profile not found.' } })
-  const job = await prisma.job.findUnique({ where: { id: req.params.id } })
+  const job = await prisma.job.findUnique({ where: { id: req.params.id }, include: { _count: { select: { applications: true } } } })
   if (!job || job.companyId !== profile.companyId) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Job not found.' } })
+  if (job.status !== JobStatus.DRAFT) {
+    return res.status(400).json({ error: { code: 'INVALID_STATUS_TRANSITION', message: 'Only draft jobs can be deleted. Close published jobs instead.' } })
+  }
+  if (job._count.applications > 0) {
+    return res.status(409).json({ error: { code: 'JOB_HAS_APPLICATIONS', message: 'Cannot delete a job that has applications.' } })
+  }
   await prisma.job.delete({ where: { id: job.id } })
   res.json({ ok: true })
 })

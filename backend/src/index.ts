@@ -12,6 +12,7 @@ import { healthRouter } from './routes/health'
 import { authRouter } from './routes/auth'
 import { companyRouter } from './routes/companies'
 import { jobsRouter } from './routes/jobs'
+import { candidatesRouter } from './routes/candidates'
 import { authRateLimiter } from './middleware/rateLimiter'
 
 const app = express()
@@ -42,6 +43,7 @@ app.use('/api/auth/login', authRateLimiter)
 app.use('/api/auth', authRouter)
 app.use('/api/companies', companyRouter)
 app.use('/api/jobs', jobsRouter)
+app.use('/api/candidates', candidatesRouter)
 
 // Placeholder root
 app.get('/', (_req, res) => {

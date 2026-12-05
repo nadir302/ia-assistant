@@ -55,3 +55,6 @@ prisma/migrations/*.sql  # keep migrations, ignore generated build artifacts onl
 # Test coverage
 coverage/
 .nyc_output/
+
+# Uploads (private runtime files)
+backend/uploads/

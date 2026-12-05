@@ -129,7 +129,7 @@ export default function JobsPage() {
                           <Link href={`/dashboard/jobs/${job.id}/edit`}><Button variant="ghost" size="sm"><Pencil className="h-4 w-4" /></Button></Link>
                           {job.status === 'DRAFT' && <Button variant="ghost" size="sm" onClick={() => setConfirm({ action: 'publish', job })} title="Publish"><Megaphone className="h-4 w-4 text-emerald-600" /></Button>}
                           {job.status === 'PUBLISHED' && <Button variant="ghost" size="sm" onClick={() => setConfirm({ action: 'close', job })} title="Close"><Lock className="h-4 w-4 text-amber-600" /></Button>}
-                          <Button variant="ghost" size="sm" onClick={() => setConfirm({ action: 'delete', job })} title="Delete"><Trash2 className="h-4 w-4 text-red-500" /></Button>
+                          {job.status === 'DRAFT' && <Button variant="ghost" size="sm" onClick={() => setConfirm({ action: 'delete', job })} title="Delete"><Trash2 className="h-4 w-4 text-red-500" /></Button>}
                         </div>
                       </td>
                     </tr>

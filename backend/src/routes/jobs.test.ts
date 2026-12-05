@@ -167,4 +167,28 @@ describe('Phase 5 - Companies & Jobs', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR')
     expect(res.body.error.fields.title).toBeTruthy()
   })
+
+  it('blocks deleting non-draft jobs and jobs with applications', async () => {
+    const app = createApp()
+    const { agent } = await register(app, 'RECRUITER', 'Alice')
+    const created = await agent.post('/api/jobs').send(sampleJob)
+    const id = created.body.job.id
+
+    // publish then try delete -> blocked
+    await agent.post(`/api/jobs/${id}/publish`)
+    const delPub = await agent.delete(`/api/jobs/${id}`)
+    expect(delPub.status).toBe(400)
+    expect(delPub.body.error.code).toBe('INVALID_STATUS_TRANSITION')
+
+    // create a draft job with an application -> blocked
+    const draft = await agent.post('/api/jobs').send({ ...sampleJob, title: 'Draft With App' })
+    const draftId = draft.body.job.id
+    // create candidate + CV + application directly
+    const cand = await getPrisma().user.create({ data: { email: `cand${Date.now()}@t.com`, password: 'x', role: 'CANDIDATE', candidateProfile: { create: { name: 'Cand' } } }, include: { candidateProfile: true } })
+    const cv = await getPrisma().cV.create({ data: { candidateId: cand.candidateProfile!.id, fileName: 'cv.pdf', originalName: 'cv.pdf', filePath: 'uploads/cv.pdf', mimeType: 'application/pdf', size: 100 } })
+    await getPrisma().application.create({ data: { candidateId: cand.candidateProfile!.id, jobId: draftId, cvId: cv.id, cvSnapshot: 'snap', reference: 'REF-1', status: 'APPLIED' } })
+    const delApp = await agent.delete(`/api/jobs/${draftId}`)
+    expect(delApp.status).toBe(409)
+    expect(delApp.body.error.code).toBe('JOB_HAS_APPLICATIONS')
+  })
 })

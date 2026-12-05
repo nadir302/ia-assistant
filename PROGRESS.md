@@ -131,3 +131,59 @@ New Phase 5 test cases: recruiter get/update company; candidate blocked from com
 - Skills stored normalized-lowercase in Skill table; original casing preserved in Job.requiredSkills/preferredSkills.
 - Dashboard "applications" count is not shown yet (Phase 7/10).
 - No public job detail page on frontend yet (Phase 6).
+
+## Phase 6 — Candidate features (profile, CVs, discovery) (COMPLETE)
+
+### Small fix (requested before P6)
+- Job DELETE restricted to **DRAFT** jobs only, and only when the job has **no applications** (returns 400 INVALID_STATUS_TRANSITION for non-draft, 409 JOB_HAS_APPLICATIONS when referenced). Frontend hides delete button for non-draft jobs. Test added.
+
+### Backend
+- Candidate profile: GET/PATCH /api/candidates/me (name, headline, bio, location, skills, education/experience summaries, certifications, languages, portfolio links). Uses existing schema fields (no migration needed).
+- CV management: POST/GET /api/candidates/me/cvs, PATCH /api/candidates/me/cvs/:id/default, DELETE /api/candidates/me/cvs/:id, GET /api/candidates/me/cvs/:id/download.
+  - PDF only: MIME pplication/pdf **and** magic bytes %PDF checked; 5 MB limit.
+  - Safe generated storage names (<uuid>.pdf), stored in private ackend/uploads/cvs/ (never static-served).
+  - First uploaded CV becomes default automatically. Default reassigned on delete when needed.
+  - Delete blocked (409 CV_IN_USE) when CV is referenced by an application (retention).
+  - Download authorized: owner candidate, or recruiter with an application on their company's job (recruiter path ready for P10).
+- Job discovery (public): GET /api/jobs supports keyword (title/description/company/skills), location, employment type, skills, experience filters, sort (
+ewest default), pagination. **Only PUBLISHED and non-expired** jobs returned (pplicationDeadline null or >= now). Draft/closed/expired never appear.
+
+### Frontend
+- Candidate profile page (/dashboard/profile): profile sections + inline validation (RHF+Zod), save.
+- CV management: file picker (PDF) with validation/progress messaging, CV list with default badge, set default, delete with ConfirmDialog, download, inline PDF preview (iframe via authorized download blob).
+- Jobs discovery (/jobs): search bar, filter sidebar (desktop) / bottom-sheet drawer (mobile), result cards (title, company, location, type, skills chips, posted date), sort, pagination, empty/loading/error states.
+- Job detail (/jobs/[id]): company info, responsibilities, requirements, skills, deadline, sticky Apply card. Apply button present but application flow deferred to Phase 7 (honest toast/message; "already applied" state comes with P7).
+
+### Tests actually executed (Phase 6)
+| Test | Command | Result |
+|------|---------|--------|
+| Backend TS compile | 
+px tsc --noEmit -p backend/tsconfig.json | PASS |
+| Backend tests (real hireflow_test DB) | 
+pm test (backend) | **PASS — 36/36** (30 prior + 6 new) |
+| Frontend production build | 
+pm run build (frontend) | **PASS** |
+| Playwright screenshots captured | 
+ode scripts/screenshots-phase6.js | PASS (9 screenshots) |
+| Overflow check (Playwright, 375x812 & 1440x900) | overflow script on /dashboard/profile, /jobs, /jobs/:id | **PASS — 0px overflow** on all |
+
+New Phase 6 test cases (all passing): candidate get/update profile; recruiter blocked from candidate profile/CV endpoints; non-PDF rejected; fake PDF (wrong magic bytes) rejected; oversize rejected; CV upload (first becomes default) + default switching + delete blocked when referenced by application; candidate cannot download another candidate's CV + recruiter blocked without application + owner can download; job discovery search/filters return correct results and draft/closed/expired never appear; pagination.
+
+### Screenshots (Phase 6) — docs/screenshots/phase6/
+- docs/screenshots/phase6/candidate-profile-desktop.png
+- docs/screenshots/phase6/candidate-profile-mobile.png
+- docs/screenshots/phase6/candidate-profile-cv-preview-desktop.png
+- docs/screenshots/phase6/candidate-profile-cv-preview-mobile.png
+- docs/screenshots/phase6/jobs-discovery-desktop.png
+- docs/screenshots/phase6/jobs-discovery-mobile.png
+- docs/screenshots/phase6/jobs-filters-mobile.png
+- docs/screenshots/phase6/job-detail-desktop.png
+- docs/screenshots/phase6/job-detail-mobile.png
+
+### Known limitations / notes
+- I cannot visually render PNGs in this environment; overflow was verified automatically (0px). Please review screenshots for any visual polish issues.
+- CV download endpoint also allows recruiter access when an application exists for their company job (ready for Phase 10); owner-only was the minimum for P6.
+- Profile/CV pages are role-protected by API (403 for recruiter); the UI nav hides them for recruiters but the route itself is not role-gated client-side beyond auth.
+- Apply flow is intentionally deferred to Phase 7 (button shows an honest "coming in Phase 7" message).
+- "Already applied" state on job detail comes with Phase 7.
+- Job delete restriction now enforced (draft-only, no applications).
