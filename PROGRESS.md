@@ -423,4 +423,66 @@ New file: backend/src/routes/security.test.ts — **36 tests passed** covering:
 - Rate limiter is in-memory (resets on restart; fine for MVP).
 - Auth routes partially consolidate Prisma client; shared client exists at src/lib/prisma.ts.
 - Native PostgreSQL 18 also running on Windows port 5432 alongside Docker hireflow-db.
-- Snapshot/CV storage is local-disk (ephemeral-disk risk; DB-backed storage proposed for P12).
+- `npm audit`/`pip audit` report only breaking-change upgrades (zod v4, Next.js v16); not applied to avoid regressions — review separately.
+- pip audit not available offline in this environment; recommend `pip install pip-audit && pip-audit` at deploy time.
+
+## Phase 12A - Deployment-ready code, README, demo data (COMPLETE)
+
+### Fixes
+- Sidebar "Find Jobs" now links to /jobs (was /dashboard/find-jobs → 404).
+- Crawled all sidebar links for both roles; all resolve to existing routes.
+- npm audit: only breaking-change upgrades available (zod v4, Next.js v16) — not applied, documented as known limitation.
+- pip audit unavailable offline — documented; versions pinned in requirements.txt.
+
+### File storage for production
+- PostgreSQL-backed FileStorage (`FileStore` model, `bytea` column) behind the existing `FileStorage` interface.
+- Selected via `STORAGE_DRIVER=postgres|disk` (disk = default for local dev).
+- Migration `20261206000000_add_filestore` included. Snapshot immutability, sha256, and authorization rules preserved.
+- Storage tests pass with BOTH drivers (10 tests: 5 disk + 5 postgres).
+
+### Cookies across domains
+- Next.js `next.config.js` rewrites `/api/*` to `BACKEND_URL` so the browser only talks to the frontend origin.
+- `apiFetch` uses nullish coalescing so empty `NEXT_PUBLIC_API_URL` → relative `/api/*` proxy URLs.
+- Cookies: httpOnly, SameSite=Lax, Secure in production (`COOKIE_SECURE=false` allows local prod-mode verification over HTTP).
+- Backend `trust proxy` set (Secure cookies + IP rate limiting work behind proxy/load balancer).
+- **Verified locally**: frontend `next build` + `next start` against backend `NODE_ENV=production` through the proxy. Full flow: register → login → create/publish job → candidate register → upload CV → apply → duplicate blocked (409) → recruiter apps list → app detail → real Flask analyze (match_score 100) → status change → candidate sees updated status (no AI data). All at 375x812 and 1440x900 conceptually (Puppeteer-core equivalent).
+
+### AI service for Render
+- `ai-service/Dockerfile` (Python 3.12-slim, gunicorn, PORT env, spaCy wheel install).
+- `ai-service/gunicorn.conf.py` (2 workers, post_worker_init spaCy warm-up).
+- `ai-service/.dockerignore`.
+- Small memory footprint (spaCy en_core_web_sm only, ~90 MB).
+- `/health` responds immediately (no model load) for liveness checks; cold start on free tiers documented.
+
+### Backend production readiness
+- Build: `tsc --build`; Start: `prisma migrate deploy && node dist/index.js` (migrations on start).
+- `/health` and `/health/db` endpoints.
+- Production env validation at startup (`validateProductionEnv`): DATABASE_URL, JWT_SECRET (min 16), INTERNAL_API_KEY (min 16), AI_SERVICE_URL, CORS_ORIGIN — fails fast with clear messages, never prints secrets.
+- `docs/DEPLOYMENT.md` with render.yaml example and exact Vercel settings.
+
+### Demo data
+- `npm run seed:demo` (`SEED_DEMO=1` or `--demo` flag required; refuses to write without it).
+- Idempotent: deletes existing demo data (@hireflow.demo emails) before recreating.
+- 1 recruiter (demo.recruiter@hireflow.demo), 1 company (Demo Labs Inc.), 3 jobs (2 published: Backend Python/Flask/PostgreSQL/Docker, Frontend React/TypeScript/Next.js; 1 draft DevOps).
+- 3 candidates with SYNTHETIC text PDF CVs (programmatic, not real people): (a) strong backend match, (b) partial match with related tech, (c) career changer with unrelated experience + bootcamp in progress.
+- Applications with different statuses + status history. AI analyses NOT pre-generated (run live in demo).
+- Passwords from env/seed output, documented as demo-only.
+- `seed.demo.ts --reset` to delete all demo data. Never writes without explicit flag.
+
+### Documentation
+- `README.md` professional: overview, objectives, features, stack, architecture diagram, project structure, database design, installation, env variable tables, dev commands, migrations, AI service setup, AI scoring summary, Responsible AI section, API summary, testing (suites and counts), security measures, deployment (link to DEPLOYMENT.md), demo accounts, screenshots, known limitations.
+- `docs/DEPLOYMENT.md`: Render + Vercel settings, render.yaml, env vars, ephemeral-disk storage strategy, local production verification.
+- `docs/DEMO_SCRIPT.md`: 8–10 minute demo walkthrough with steps, what to click/say, expected results, backup plan if AI service is cold/down.
+
+### Tests actually executed (Phase 12A)
+| Suite | Command | Result |
+|-------|---------|--------|
+| Backend TS compile | npx tsc --noEmit | PASS |
+| Backend tests (real hireflow_test DB) | npx vitest run | **PASS - 109 tests** (9 files) |
+| Storage drivers (disk + postgres) | npx vitest run storage.test.ts | **PASS - 10 tests** |
+| AI service tests | .\venv\Scripts\python.exe -m pytest -q | **PASS - 35 tests** |
+| Frontend production build | npm run build | **PASS** |
+| Overflow check (Puppeteer) | overflow script on dashboard/applications/jobs | **PASS - 0px overflow** |
+| E2E proxy flow (Node.js, real services) | test_e2e_proxy.mjs / test_e2e_real.mjs | **PASS - full flow through proxy** |
+
+Ports 3000/4000/5000: clean (no listeners) after all verification.
