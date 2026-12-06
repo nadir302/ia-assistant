@@ -46,7 +46,7 @@ Never commit real secrets. Use `.env` locally and platform secret stores in prod
 
 Render detects `backend/package.json`.
 
-- **Build command:** `npm install && npm run build` (runs `tsc --build`)
+- **Build command:** `npm install && npm run build` (runs `prisma generate && tsc --build`)
 - **Start command:** `npm run start` (runs `prisma migrate deploy && node dist/index.js`)
 
 The `start` script runs `prisma migrate deploy` on every start so the database schema is always up to date, then starts the compiled Express server.
@@ -60,39 +60,9 @@ The `start` script runs `prisma migrate deploy` on every start so the database s
 
 On startup in `NODE_ENV=production`, the backend validates that all required variables are present and that secrets meet minimum length. It fails fast with clear messages and never prints secrets. See `backend/src/index.ts` (`validateProductionEnv`) and `backend/src/lib/aiConfig.ts` (`validateAiConfigForStartup`).
 
-### render.yaml (example)
+### Render Blueprint
 
-```yaml
-services:
-  - type: web
-    name: hireflow-api
-    env: node
-    repo: https://github.com/your-org/hireflow
-    rootDir: backend
-    buildCommand: "npm install && npm run build"
-    startCommand: "npm run start"
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: DATABASE_URL
-        sync: false  # Neon pooled connection string
-      - key: DIRECT_URL
-        sync: false  # Neon direct connection string (for prisma migrate)
-      - key: JWT_SECRET
-        generateValue: true
-      - key: INTERNAL_API_KEY
-        generateValue: true
-      - key: AI_SERVICE_URL
-        value: https://hireflow-ai.onrender.com
-      - key: CORS_ORIGIN
-        value: https://hireflow.vercel.app
-    healthCheckPath: /health/db
-  - type: web
-    name: hireflow-db
-    env: postgres
-    plan: free
-    ipAllowList: []
-```
+The repo root contains [`render.yaml`](../render.yaml) defining both services (`hireflow-ai` Docker + `hireflow-api` Node), `plan: free`, health checks, and `sync: false` for secrets. Use Render > New > Blueprint and connect the repo.
 
 ---
 
@@ -216,4 +186,5 @@ To verify the production cookie/proxy flow locally without deploying:
 - [ ] Migrations applied (`prisma migrate deploy`)
 - [ ] `/health` and `/health/db` return 200
 - [ ] `.env` / `.env.local` never committed (`git ls-files | grep -v .env.example | grep '\.env$'` returns nothing)
+
 
