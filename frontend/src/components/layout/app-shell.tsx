@@ -15,7 +15,7 @@ const navItems: NavItem[] = [
   { label: 'Company', href: '/dashboard/company', icon: Building2, roles: ['RECRUITER'] },
   { label: 'Jobs', href: '/dashboard/jobs', icon: BriefcaseBusiness, roles: ['RECRUITER'] },
   { label: 'Applications', href: '/dashboard/applications', icon: Users, roles: ['RECRUITER'] },
-  { label: 'Find Jobs', href: '/dashboard/find-jobs', icon: Search, roles: ['CANDIDATE'] },
+  { label: 'Find Jobs', href: '/jobs', icon: Search, roles: ['CANDIDATE'] },
   { label: 'My Applications', href: '/dashboard/applications', icon: FileText, roles: ['CANDIDATE'] },
   { label: 'Profile', href: '/dashboard/profile', icon: UserCircle, roles: ['CANDIDATE'] },
 ]

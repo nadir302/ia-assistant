@@ -14,7 +14,9 @@ const router = Router()
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
+  // Secure only in production over HTTPS. Allow COOKIE_SECURE=false for local
+  // production-mode verification over plain HTTP.
+  secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
   sameSite: 'lax' as const,
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days

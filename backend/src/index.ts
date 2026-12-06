@@ -45,6 +45,7 @@ import { authRateLimiter } from './middleware/rateLimiter'
 import { validateAiConfigForStartup } from './lib/aiConfig'
 
 validateAiConfigForStartup()
+validateProductionEnv()
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -95,3 +96,41 @@ app.listen(PORT, () => {
 })
 
 export default app
+
+/**
+ * Validate required production environment variables at startup.
+ * Fails fast with clear messages and never prints secret values.
+ */
+function validateProductionEnv(): void {
+  if ((process.env.NODE_ENV || '').toLowerCase() !== 'production') return
+
+  const required: Array<{ name: string; value: string | undefined; minLength?: number }> = [
+    { name: 'DATABASE_URL', value: process.env.DATABASE_URL },
+    { name: 'JWT_SECRET', value: process.env.JWT_SECRET, minLength: 16 },
+    { name: 'INTERNAL_API_KEY', value: process.env.INTERNAL_API_KEY, minLength: 16 },
+    { name: 'AI_SERVICE_URL', value: process.env.AI_SERVICE_URL },
+    { name: 'CORS_ORIGIN', value: process.env.CORS_ORIGIN },
+  ]
+
+  const missing: string[] = []
+  const tooShort: string[] = []
+
+  for (const { name, value, minLength } of required) {
+    if (!value) {
+      missing.push(name)
+    } else if (minLength && value.length < minLength) {
+      tooShort.push(name)
+    }
+  }
+
+  if (missing.length) {
+    throw new Error(
+      `Missing required production env vars: ${missing.join(', ')}. Set them before starting the backend.`
+    )
+  }
+  if (tooShort.length) {
+    throw new Error(
+      `Production env vars too short (min length required): ${tooShort.join(', ')}. Use stronger secrets.`
+    )
+  }
+}

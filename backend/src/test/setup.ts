@@ -38,6 +38,7 @@ export async function cleanupDb() {
   await prisma.company.deleteMany()
   await prisma.candidateProfile.deleteMany()
   await prisma.user.deleteMany()
+  await prisma.fileStore.deleteMany()
 }
 
 export async function disconnectPrisma() {

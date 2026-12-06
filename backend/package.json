@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
     "build": "tsc --build",
-    "start": "node --env-file=.env dist/index.js",
+    "start": "prisma migrate deploy && node --env-file=.env dist/index.js",
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:studio": "prisma studio",
+    "seed:demo": "tsx prisma/seed.demo.ts",
     "test": "vitest run"
   },
   "dependencies": {

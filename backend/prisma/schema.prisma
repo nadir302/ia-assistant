@@ -270,3 +270,22 @@ model ApplicationStatusHistory {
   @@index([applicationId])
   @@index([changedAt])
 }
+
+// FileStore: PDF bytes stored in PostgreSQL (bytea) when STORAGE_DRIVER=postgres.
+// Provides an ephemeral-disk-safe alternative to LocalFileStorage behind the same
+// FileStorage interface (backend/src/lib/storage.ts). Keys are scoped like
+// "cvs/<uuid>.pdf" or "snapshots/<uuid>.pdf".
+model FileStore {
+  id         String   @id @default(uuid())
+  key        String   @unique  // storage key, e.g. "cvs/550e8400-e29b-41d4-a716-446655440000.pdf"
+  fileName   String   // safe generated name / original display name
+  contentType String?
+  size       Int      // bytes
+  sha256     String?  // sha256 of the stored bytes
+  bytes      Bytes    // PDF bytes stored in PostgreSQL (bytea)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([key])
+  @@index([sha256])
+}

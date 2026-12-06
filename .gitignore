@@ -58,3 +58,4 @@ coverage/
 
 # Uploads (private runtime files)
 backend/uploads/
+backend/storage-test-*/
