@@ -9,6 +9,7 @@ import { prisma } from '../lib/prisma'
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
 import { storage, sha256, cvSnapshotDir, cvUploadDir } from '../lib/storage'
 import { getAiServiceUrl, getInternalApiKey, getAiTimeoutMs } from '../lib/aiConfig'
+import { analyzeRateLimiter } from '../middleware/rateLimiter'
 
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
@@ -523,7 +524,7 @@ async function getRecruiterCompanyId(userId: string) {
 }
 
 // POST /api/applications/:id/analyze
-router.post('/:id/analyze', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+router.post('/:id/analyze', analyzeRateLimiter, authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
   const appRow = await prisma.application.findUnique({ where: { id: req.params.id }, include: { job: true } })
   if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
   const companyId = await getRecruiterCompanyId(req.user!.userId)

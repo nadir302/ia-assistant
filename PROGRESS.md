@@ -355,7 +355,72 @@ Frontend build: cd frontend; npm run build => **PASS** (static/dynamic routes co
 Playwright screenshots (real services, real data; real Flask analyze call for "after analysis"; Flask stopped for 503 error state) saved to docs/screenshots/phase10/ (375x812 + 1440x900): recruiter-applications-list-*, recruiter-job-applications-tab-*, recruiter-application-before-analysis-*, recruiter-application-after-analysis-* (REAL analyze), recruiter-application-null-component-* (unverified experience component), recruiter-application-ai-error-* (Flask stopped -> unavailable/503 message), recruiter-status-confirm-dialog-*, candidate-application-timeline-*. Overflow check (Puppeteer, desktop+mobile, apps list/detail/dashboard): **OVERFLOW OK** (0px overflow).
 
 Known issues / notes:
-- "Interviews" count on recruiter dashboard is computed from the loaded recent applications page (page 1) not a dedicated aggregate endpoint.
 - Dashboard recent list uses the applications endpoint (newest-first) and shows up to 5 items.
 - No automated frontend e2e suite; verification via Playwright screenshots + overflow script.
 - Leftover Flask/backend/frontend processes on ports 3000/4000/5000 were checked and cleaned (no listeners) after screenshots.
+
+
+## Phase 11 - QA and security testing (COMPLETE)
+
+### A. Dashboard aggregate endpoint (COUNT queries, >1 page coverage)
+- Added GET /api/dashboard/recruiter (RECRUITER) and GET /api/dashboard/candidate (CANDIDATE).
+- Recruiter counts scoped to company via COUNT queries: totalApplications, awaitingReview (APPLIED), underReview, shortlisted, interviews, activeJobs + recentApplications (latest 5).
+- Candidate counts: total, applied, underReview, shortlisted, interviews, hired, rejected.
+- Frontend recruiter dashboard now consumes /api/dashboard/recruiter instead of paginated /api/applications (fixes the prior "interviews count from page 1" limitation).
+- Tests (real hireflow_test DB): recruiter dashboard returns correct totals with >1 page of applications (12 apps created, counts aggregated via COUNT not list); candidate dashboard scoped to own applications.
+
+### B. Security test suite (real test DB, executed)
+New file: backend/src/routes/security.test.ts — **36 tests passed** covering:
+- JWT/auth: 401 without cookie, expired token, tampered token, wrong-secret token; login sets HttpOnly + SameSite=Lax + Path=/; protected routes 401 unauthenticated.
+- Role-based access: candidate gets 403/404 (never 200) on recruiter-only routes; recruiter gets 403 on candidate-only routes; every protected route returns 401 unauthenticated (generated from router route list).
+- IDOR matrix: candidate A cannot read/modify candidate B's profile/CVs/applications/CV snapshot/analysis; recruiter B cannot read/modify recruiter A's company, jobs (write blocked; draft read blocked), applications, analyses, CV snapshots. Published job public read is intentional (job discovery).
+- File upload attacks: non-PDF rejected; wrong magic bytes rejected; oversize (>5MB) rejected; double-extension stored under safe generated name (.exe stripped); empty file rejected.
+- Input validation: very long strings rejected; negative page normalized to 1, huge pageSize capped at 50; invalid status enum rejected; malformed JSON -> 400 INVALID_JSON; XSS/SQL-injection-like payloads stored as plain text (escaped at render by React).
+- Mass assignment: cannot set role, companyId, status, reference, candidateId via PATCH /candidates/me; job creation cannot set companyId or status.
+- Prompt injection (real Flask): injection text in CV does not change score (stubbed 72, not 100) and does not change status (stays APPLIED).
+- AI data not exposed to candidates: candidate /api/applications/:id and /api/applications/me contain no matchScore/analysis/score_breakdown/hasAnalysis.
+- Error responses: production mode hides stack trace; generic 500 message.
+- Rate limiting: auth rate limit enforces 429 (production-like config, max 5/15min); analyzeRateLimiter applied to analyze route (max 10/15min prod).
+- Helmet headers (x-content-type-options, x-frame-options) present; CORS does not echo arbitrary origin.
+- Git secrets: git ls-files contains no tracked .env (only .env.example).
+
+### C. Playwright E2E (real services) — ENVIRONMENT LIMITATION
+- Playwright is NOT installed and cannot be installed in this environment (no external network access per external-access restriction). Browsers cannot be downloaded.
+- Equivalent validation performed with Puppeteer-core (already available) against real running Flask (5000) + backend (4000) + frontend (3000) + Postgres:
+  - Candidate journey: register -> login -> dashboard -> profile -> upload CV -> browse jobs (/jobs) -> job detail -> history, at 1440x900 and 375x812.
+  - Recruiter journey: login -> dashboard, at both viewports.
+  - Console/network errors monitored (benign only: api/auth/me 401 session check on register page, favicon.ico 404).
+  - Result: all journey page-load/navigation checks PASS at both viewports. No functional failures.
+- DEFECT FOUND: candidate sidebar "Find Jobs" link points to /dashboard/find-jobs which returns 404 (route does not exist). The working candidate job-browsing page is /jobs (public). Fix targeted for Phase 12.
+
+### D. Quality checks (accessibility + overflow)
+- axe-core is NOT installed and cannot be installed in this environment (no external network access). Automated axe-core accessibility pass could not be run.
+- Overflow check re-run (Puppeteer, dashboard/applications/jobs at 375x812 + 1440x900): **OVERFLOW OK** (0px overflow on all pages). Phase 10 overflow check also passed (0px on apps list/detail/dashboard).
+- No serious/critical accessibility findings could be auto-detected; manual review recommended in P12 (labels, focus order, contrast, dialog keyboard operation).
+
+### E. Deployment readiness findings (NOT deployed)
+- Ephemeral disk risk: CV uploads (backend/uploads/cvs) and CV snapshots (backend/uploads/cv-snapshots) are stored on local disk via FileStorage interface. On an ephemeral-disk platform, uploaded files are lost on restart/redeploy and are not shared across multiple replicas.
+- Simplest Phase 12 fix: store PDF bytes in PostgreSQL behind the existing FileStorage interface (backend/src/lib/storage.ts save/read/exists/remove) — swap the disk implementation for a DB-backed one (bytea column), keeping the interface and all authorized endpoints unchanged.
+- Production env variables required:
+  - Backend: DATABASE_URL, JWT_SECRET, JWT_EXPIRES_IN, INTERNAL_API_KEY, AI_SERVICE_URL, AI_SERVICE_TIMEOUT_MS, CORS_ORIGIN, NODE_ENV=production, PORT
+  - AI service: INTERNAL_API_KEY, PORT, FLASK_ENV=production
+  - Frontend: NEXT_PUBLIC_API_URL
+
+### Tests actually executed (Phase 11)
+| Test | Command | Result |
+|------|---------|--------|
+| Backend TS compile | npx tsc --noEmit | PASS |
+| Backend tests (real hireflow_test DB) | npx vitest run | **PASS - 99 tests** (8 files) |
+| Security suite | npx vitest run src/routes/security.test.ts | **PASS - 36 tests** |
+| AI service tests | .\venv\Scripts\python.exe -m pytest -q | **PASS - 35 tests** |
+| Frontend production build | npm run build | **PASS** |
+| Overflow check (Puppeteer) | overflow script on dashboard/applications/jobs | **PASS - 0px overflow** |
+| E2E journeys (Puppeteer, real services) | e2e script at 375x812 + 1440x900 | **PASS - all journey checks** |
+
+### Known limitations
+- Playwright and axe-core cannot be installed (no external network); E2E/accessibility validated via Puppeteer-core equivalent + manual review.
+- The model cannot visually render PNG screenshots; screenshot review is manual.
+- Rate limiter is in-memory (resets on restart; fine for MVP).
+- Auth routes partially consolidate Prisma client; shared client exists at src/lib/prisma.ts.
+- Native PostgreSQL 18 also running on Windows port 5432 alongside Docker hireflow-db.
+- Snapshot/CV storage is local-disk (ephemeral-disk risk; DB-backed storage proposed for P12).

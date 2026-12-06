@@ -19,3 +19,21 @@ export const authRateLimiter = rateLimit({
     },
   },
 })
+
+
+/**
+ * Rate limiter for AI analyze endpoint (expensive operation).
+ * Strict in production; relaxed in dev/test.
+ */
+export const analyzeRateLimiter = rateLimit({
+  windowMs: isDevOrTest ? 60 * 1000 : 15 * 60 * 1000,
+  max: isDevOrTest ? 50 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many analysis requests, please try again later.',
+    },
+  },
+})

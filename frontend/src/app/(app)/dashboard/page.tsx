@@ -33,29 +33,30 @@ export default function DashboardPage() {
   useEffect(() => {
     setLoadingStats(true)
     if (isRecruiter) {
-      apiFetch<{ applications: any[]; pagination: any }>('/api/applications?page=1&pageSize=50')
+      apiFetch<{ counts: any; recentApplications: any[] }>('/api/dashboard/recruiter')
         .then((d) => {
-          const apps = d.applications || []
           setStats({
-            total: d.pagination?.total ?? apps.length,
-            awaiting: apps.filter((a:any) => a.status === 'APPLIED').length,
-            underReview: apps.filter((a:any) => a.status === 'UNDER_REVIEW').length,
-            shortlisted: apps.filter((a:any) => a.status === 'SHORTLISTED').length,
-            interviews: apps.filter((a:any) => a.status === 'INTERVIEW').length,
+            total: d.counts?.totalApplications ?? 0,
+            awaiting: d.counts?.awaitingReview ?? 0,
+            underReview: d.counts?.underReview ?? 0,
+            shortlisted: d.counts?.shortlisted ?? 0,
+            interviews: d.counts?.interviews ?? 0,
+            activeJobs: d.counts?.activeJobs ?? 0,
           })
-          setRecent(apps.slice(0, 5))
+          setRecent(d.recentApplications || [])
         })
         .catch(() => { setStats(null); setRecent([]) })
         .finally(() => setLoadingStats(false))
     } else {
-      apiFetch<{ applications: any[] }>('/api/applications/me')
+      apiFetch<{ counts: any }>('/api/dashboard/candidate')
         .then((d) => {
-          const apps = d.applications || []
+          const c = d.counts || {}
           setStats({
-            total: apps.length,
-            underReview: apps.filter((a:any) => a.status === 'UNDER_REVIEW').length,
-            shortlisted: apps.filter((a:any) => a.status === 'SHORTLISTED').length,
-            applied: apps.filter((a:any) => a.status === 'APPLIED').length,
+            total: c.total ?? 0,
+            applied: c.applied ?? 0,
+            underReview: c.underReview ?? 0,
+            shortlisted: c.shortlisted ?? 0,
+            interviews: c.interviews ?? 0,
           })
         })
         .catch(() => setStats(null))
@@ -69,6 +70,8 @@ export default function DashboardPage() {
         { label: 'Awaiting review', value: stats?.awaiting, icon: Clock, note: 'Status: Applied' },
         { label: 'Under review', value: stats?.underReview, icon: Users, note: 'Being reviewed' },
         { label: 'Shortlisted', value: stats?.shortlisted, icon: Star, note: 'Positive progress' },
+        { label: 'Interviews', value: stats?.interviews, icon: BriefcaseBusiness, note: 'Interview stage' },
+        { label: 'Active jobs', value: stats?.activeJobs, icon: Building2, note: 'Published jobs' },
       ]
     : [
         { label: 'Applications', value: stats?.total, icon: FileText, note: 'Total submitted' },
@@ -133,7 +136,7 @@ export default function DashboardPage() {
                 ))}
               </div>
             )}
-            {!loadingStats && <p className="mt-4 text-xs text-slate-500">Interviews: {stats?.interviews ?? 0} (from loaded recent applications).</p>}
+            
           </CardContent>
         </Card>
       )}

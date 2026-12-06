@@ -40,6 +40,7 @@ import { companyRouter } from './routes/companies'
 import { jobsRouter } from './routes/jobs'
 import { candidatesRouter } from './routes/candidates'
 import { applicationsRouter } from './routes/applications'
+import { dashboardRouter } from './routes/dashboard'
 import { authRateLimiter } from './middleware/rateLimiter'
 import { validateAiConfigForStartup } from './lib/aiConfig'
 
@@ -75,6 +76,7 @@ app.use('/api/companies', companyRouter)
 app.use('/api/jobs', jobsRouter)
 app.use('/api/candidates', candidatesRouter)
 app.use('/api/applications', applicationsRouter)
+app.use('/api/dashboard', dashboardRouter)
 
 // Placeholder root
 app.get('/', (_req, res) => {
