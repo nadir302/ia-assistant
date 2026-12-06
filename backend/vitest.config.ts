@@ -15,6 +15,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       DATABASE_URL_TEST: 'postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public',
+      DIRECT_URL_TEST: 'postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public',
       JWT_SECRET: 'test-secret',
     },
   },

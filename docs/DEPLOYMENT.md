@@ -29,7 +29,8 @@ Never commit real secrets. Use `.env` locally and platform secret stores in prod
 
 | Variable | Required in prod | Notes |
 |---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| DATABASE_URL | Yes | PostgreSQL connection string (Neon: pooled connection string, with sslmode=require) |
+| DIRECT_URL | Yes | Direct PostgreSQL connection string for Prisma migrations (Neon: direct/non-pooled, with sslmode=require) |
 | `JWT_SECRET` | Yes | Min 16 chars |
 | `INTERNAL_API_KEY` | Yes | Min 16 chars; matches AI service |
 | `AI_SERVICE_URL` | Yes | e.g. `https://hireflow-ai.onrender.com` |
@@ -74,9 +75,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: hireflow-db
-          property: connectionString
+        sync: false  # Neon pooled connection string
+      - key: DIRECT_URL
+        sync: false  # Neon direct connection string (for prisma migrate)
       - key: JWT_SECRET
         generateValue: true
       - key: INTERNAL_API_KEY
@@ -215,3 +216,4 @@ To verify the production cookie/proxy flow locally without deploying:
 - [ ] Migrations applied (`prisma migrate deploy`)
 - [ ] `/health` and `/health/db` return 200
 - [ ] `.env` / `.env.local` never committed (`git ls-files | grep -v .env.example | grep '\.env$'` returns nothing)
+

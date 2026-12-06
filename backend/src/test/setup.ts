@@ -7,6 +7,7 @@ const TEST_DATABASE_URL =
 
 // Force tests to use the test database
 process.env.DATABASE_URL = TEST_DATABASE_URL
+process.env.DIRECT_URL = process.env.DIRECT_URL_TEST || TEST_DATABASE_URL
 process.env.NODE_ENV = 'test'
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret'
 
@@ -52,7 +53,11 @@ export async function disconnectPrisma() {
 export function ensureTestDb() {
   execSync('npx prisma migrate deploy', {
     cwd: process.cwd(),
-    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
+    env: {
+      ...process.env,
+      DATABASE_URL: TEST_DATABASE_URL,
+      DIRECT_URL: process.env.DIRECT_URL_TEST || TEST_DATABASE_URL,
+    },
     stdio: 'pipe',
   })
 }

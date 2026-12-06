@@ -106,6 +106,7 @@ function validateProductionEnv(): void {
 
   const required: Array<{ name: string; value: string | undefined; minLength?: number }> = [
     { name: 'DATABASE_URL', value: process.env.DATABASE_URL },
+    { name: 'DIRECT_URL', value: process.env.DIRECT_URL },
     { name: 'JWT_SECRET', value: process.env.JWT_SECRET, minLength: 16 },
     { name: 'INTERNAL_API_KEY', value: process.env.INTERNAL_API_KEY, minLength: 16 },
     { name: 'AI_SERVICE_URL', value: process.env.AI_SERVICE_URL },
