@@ -46,7 +46,7 @@ Never commit real secrets. Use `.env` locally and platform secret stores in prod
 Render detects `backend/package.json`.
 
 - **Build command:** `npm install && npm run build` (runs `tsc --build`)
-- **Start command:** `npm run start` (runs `prisma migrate deploy && node --env-file=.env dist/index.js`)
+- **Start command:** `npm run start` (runs `prisma migrate deploy && node dist/index.js`)
 
 The `start` script runs `prisma migrate deploy` on every start so the database schema is always up to date, then starts the compiled Express server.
 

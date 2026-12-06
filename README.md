@@ -2,6 +2,8 @@
 
 HireFlow is a monorepo recruitment platform: recruiters post jobs and review candidates with AI-assisted decision support; candidates discover jobs, apply with CVs, and track their status. The AI never accepts, rejects, or ranks candidates automatically — it only surfaces evidence to help recruiters make fair, informed decisions. Final decisions always belong to the recruiter.
 
+> Repository name: `ia-assistant` (GitHub). Product name remains **HireFlow** in the UI and documentation.
+
 ## Objectives
 
 - Full-stack recruitment SaaS (candidate + recruiter flows) in a type-safe monorepo.

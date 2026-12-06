@@ -486,3 +486,31 @@ New file: backend/src/routes/security.test.ts — **36 tests passed** covering:
 | E2E proxy flow (Node.js, real services) | test_e2e_proxy.mjs / test_e2e_real.mjs | **PASS - full flow through proxy** |
 
 Ports 3000/4000/5000: clean (no listeners) after all verification.
+
+
+## Phase 12B-prep - Push to GitHub + deployment guide (COMPLETE)
+
+### Safety check (before push)
+- git status clean before prep changes.
+- No .env files tracked (only .env.example files).
+- No PDFs tracked except 4 synthetic test fixtures in ai-service/tests/fixtures/ (small generated test PDFs).
+- No uploads/ tracked. No ai-test files. No real CVs.
+- Full git history scanned (git log --all -S/-G): no real JWT secrets, no real API keys, no real passwords, no production DATABASE_URL values, no ai-test path, no local user-path leaks.
+- dev-internal-key appears in history only as a dev placeholder / local curl example in PROGRESS and as a value explicitly rejected by production guards in code (NOT a production secret).
+- postgresql://postgres:postgres@localhost:5432/... appears only as local dev/test defaults in .env.example/docs/tests.
+- .gitignore confirmed/covers: .env, .env.* (with !.env.example exceptions), uploads/, node_modules, venv/.venv, .next/, dist/.
+
+### Changes made for deployment readiness
+- backend/package.json: build now runs prisma generate && tsc --build; start now runs prisma migrate deploy && node dist/index.js (no --env-file for Render). Added start:dev for local .env usage.
+- docs/DEPLOYMENT.md: start command updated to match.
+- README.md: noted repository name ia-assistant (product name remains HireFlow).
+- .gitignore: hardened to ignore .env.* while keeping .env.example tracked.
+
+### Push / secrets / guide
+- Repo remote set to https://github.com/nadir302/ia-assistant.git (main).
+- Secrets generated locally outside repo: C:\Users\PC WIN 10\Desktop\hireflow-secrets.txt (NOT in repo, NOT printed).
+- Deployment guide written outside repo: C:\Users\PC WIN 10\Desktop\DEPLOY_GUIDE.md (Moroccan Darija, Arabic script; technical terms in English).
+
+### Verification
+- No processes left on ports 3000/4000/5000.
+

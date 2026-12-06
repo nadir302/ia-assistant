@@ -4,8 +4,9 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "build": "tsc --build",
-    "start": "prisma migrate deploy && node --env-file=.env dist/index.js",
+    "build": "prisma generate && tsc --build",
+    "start": "prisma migrate deploy && node dist/index.js",
+    "start:dev": "prisma migrate deploy && node --env-file=.env dist/index.js",
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
