@@ -266,6 +266,17 @@ Security suite (`backend/src/routes/security.test.ts`, 36 tests) covers JWT vali
 
 See `docs/DEPLOYMENT.md` for Render (backend + AI service) and Vercel (frontend) settings, `render.yaml` example, required production env variables, and the ephemeral-disk storage strategy.
 
+## Live deployment
+
+- Frontend (Vercel): https://hireflow-frontend-rho.vercel.app
+- Backend API (Render): https://ia-assistant-1-6gut.onrender.com
+- AI service (Render): https://ia-assistant-1-6gut.onrender.com
+- Portal URLs:
+  - Candidate register: https://hireflow-frontend-rho.vercel.app/candidates/register
+  - Candidate login: https://hireflow-frontend-rho.vercel.app/candidates/login
+  - Recruiter register: https://hireflow-frontend-rho.vercel.app/recruiters/register
+  - Recruiter login: https://hireflow-frontend-rho.vercel.app/recruiters/login
+
 ## Demo accounts
 
 Created by `npm run seed:demo` (backend), clearly labeled, demo-only:
@@ -289,3 +300,4 @@ AI analyses are run live in the demo (not pre-generated). See `docs/DEMO_SCRIPT.
 - Native PostgreSQL 18 may also run locally on port 5432 alongside Docker `hireflow-db`.
 - `npm audit`/`pip audit` report only breaking-change upgrades (zod v4, Next.js v16); these are not applied to avoid regressions and should be reviewed separately.
 - No real CVs, secrets, or personal data are in the repo or git history.
+

@@ -217,6 +217,58 @@ describe('Auth API', () => {
     })
   })
 
+  describe('Portal-aware login', () => {
+    it('rejects candidate credentials on recruiter portal (403 WRONG_PORTAL, no cookie)', async () => {
+      const app = createTestApp()
+      const email = nextEmail()
+      await registerCandidate(app, email)
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email, password: 'password123', expectedRole: 'RECRUITER' })
+      expect(res.status).toBe(403)
+      expect(res.body.error.code).toBe('WRONG_PORTAL')
+      expect(res.headers['set-cookie']).toBeUndefined()
+    })
+
+    it('rejects recruiter credentials on candidate portal (403 WRONG_PORTAL, no cookie)', async () => {
+      const app = createTestApp()
+      const email = nextEmail()
+      await registerRecruiter(app, email)
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email, password: 'password123', expectedRole: 'CANDIDATE' })
+      expect(res.status).toBe(403)
+      expect(res.body.error.code).toBe('WRONG_PORTAL')
+      expect(res.headers['set-cookie']).toBeUndefined()
+    })
+
+    it('allows correct portal login with expectedRole', async () => {
+      const app = createTestApp()
+      const email = nextEmail()
+      await registerRecruiter(app, email)
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email, password: 'password123', expectedRole: 'RECRUITER' })
+      expect(res.status).toBe(200)
+      expect(res.body.user.role).toBe('RECRUITER')
+      const setCookie = res.headers['set-cookie']
+      const list = Array.isArray(setCookie) ? setCookie : [setCookie]
+      expect(list.some((c: string) => c.startsWith('token='))).toBe(true)
+    })
+
+    it('keeps wrong password generic even when expectedRole is sent (no role enumeration)', async () => {
+      const app = createTestApp()
+      const email = nextEmail()
+      await registerCandidate(app, email)
+      const res = await request(app)
+        .post('/api/auth/login')
+        .send({ email, password: 'wrong-password', expectedRole: 'RECRUITER' })
+      expect(res.status).toBe(401)
+      expect(res.body.error.code).toBe('INVALID_CREDENTIALS')
+      expect(res.headers['set-cookie']).toBeUndefined()
+    })
+  })
+
   describe('JWT validation', () => {
     it('rejects expired token', async () => {
       const app = createTestApp()

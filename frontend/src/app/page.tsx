@@ -20,8 +20,9 @@ export default function LandingPage() {
             <a href="#responsible-ai" className="hover:text-slate-900 transition-colors">Responsible AI</a>
           </nav>
           <div className="flex items-center gap-3">
-            <Link href="/login" className="hidden sm:inline-flex">
-              <Button variant="ghost">Log in</Button>
+            <Link href="/candidates/login" className="hidden sm:inline-flex text-sm font-medium text-slate-600 hover:text-slate-900">Candidate sign in</Link>
+            <Link href="/recruiters/login" className="hidden sm:inline-flex">
+              <Button variant="ghost">Recruiter sign in</Button>
             </Link>
             <Link href="/register">
               <Button>Get started <ArrowRight className="h-4 w-4" /></Button>
@@ -48,12 +49,17 @@ export default function LandingPage() {
               Our AI explains how a CV matches a role — but recruiters always make the final call.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link href="/register?role=RECRUITER">
-                <Button size="lg">I&apos;m hiring <ArrowRight className="h-4 w-4" /></Button>
+              <Link href="/recruiters/register">
+                <Button size="lg">Hire talent <ArrowRight className="h-4 w-4" /></Button>
               </Link>
-              <Link href="/register?role=CANDIDATE">
+              <Link href="/candidates/register">
                 <Button size="lg" variant="outline">Find a job</Button>
               </Link>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-500">
+              <Link href="/recruiters/login" className="hover:text-slate-900 underline-offset-4 hover:underline">Recruiter sign in</Link>
+              <span className="text-slate-300">|</span>
+              <Link href="/candidates/login" className="hover:text-slate-900 underline-offset-4 hover:underline">Candidate sign in</Link>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500">
               <span className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-600" />Free to get started</span>

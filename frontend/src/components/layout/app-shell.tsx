@@ -29,8 +29,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const items = navItems.filter((i) => !i.roles || (user && i.roles.includes(user.role)))
 
   const handleLogout = async () => {
+    const role = user?.role
     await logout()
-    router.push('/login')
+    router.push(role === 'RECRUITER' ? '/recruiters/login' : role === 'CANDIDATE' ? '/candidates/login' : '/login')
   }
 
   const crumbs = pathname.split('/').filter(Boolean).map((s) => s.replace(/-/g, ' '))

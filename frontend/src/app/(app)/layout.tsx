@@ -1,18 +1,34 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { AppShell } from '@/components/layout/app-shell'
 import { Skeleton } from '@/components/ui/skeleton'
 
+function loginPathFor(pathname: string) {
+  // Recruiter-only areas
+  if (
+    pathname.startsWith('/dashboard/company') ||
+    pathname.startsWith('/dashboard/jobs')
+  ) return '/recruiters/login'
+  // Candidate-only areas
+  if (
+    pathname.startsWith('/dashboard/profile') ||
+    /^\/jobs\/[^/]+\/apply/.test(pathname)
+  ) return '/candidates/login'
+  // Shared/unknown -> chooser
+  return '/login'
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
 
   useEffect(() => {
-    if (!loading && !user) router.replace('/login')
-  }, [loading, user, router])
+    if (!loading && !user) router.replace(loginPathFor(pathname))
+  }, [loading, user, router, pathname])
 
   if (loading) {
     return (

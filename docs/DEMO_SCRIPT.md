@@ -31,10 +31,10 @@ AI analyses are **not** pre-generated — run them live during the demo.
 
 ---
 
-## Minute 0–1: Setup & recruiter login
+## Minute 0-1: Setup & recruiter login
 
 1. Open the frontend (`http://localhost:3000`).
-2. Click **Sign in**. Log in as the recruiter (`demo.recruiter@hireflow.demo`).
+2. Click **Recruiter sign in** (or go to /recruiters/login). Log in as the recruiter (demo.recruiter@hireflow.demo).
 3. **Say:** "I'm Rania, a hiring manager at Demo Labs. I have two open roles and one in draft."
 4. Go to **Dashboard**. Show the real counts: total applications, awaiting review, under review, shortlisted, interviews, active jobs.
 5. Go to **Jobs**. Show the published Backend and Frontend jobs, plus the Draft DevOps job.
@@ -54,7 +54,7 @@ AI analyses are **not** pre-generated — run them live during the demo.
 
 ## Minute 3–5: Candidate applies (Alice — strong match)
 
-1. Open an incognito/second browser. Log in as Alice (`demo.candidate.alice@hireflow.demo`).
+1. Open an incognito/second browser. Go to /candidates/login and log in as Alice (demo.candidate.alice@hireflow.demo).
 2. Go to **Profile** → upload her synthetic CV (already seeded, or upload again to show the flow).
 3. Go to **Find Jobs** (/jobs). Search "Backend".
 4. Open the **Backend Developer** job.
@@ -115,3 +115,4 @@ AI analyses are **not** pre-generated — run them live during the demo.
 1. The **/health** endpoint responds immediately (no model load).
 2. If analyze fails, the panel shows a neutral technical error + Retry button — no red judgment colors, no candidate impact.
 3. The recruiter can still review the CV snapshot, motivation message, and profile, and update status manually — the full hiring flow works without AI.
+

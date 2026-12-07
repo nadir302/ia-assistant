@@ -1,7 +1,12 @@
 import Link from 'next/link'
-import { Briefcase, CheckCircle2 } from 'lucide-react'
+import { Briefcase, CheckCircle2, UserCircle2, Building2 } from 'lucide-react'
 
-export function AuthShell({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
+type Accent = 'candidate' | 'recruiter' | 'neutral'
+
+export function AuthShell({ children, title, subtitle, accent = 'neutral' }: { children: React.ReactNode; title: string; subtitle: string; accent?: Accent }) {
+  const Icon = accent === 'candidate' ? UserCircle2 : accent === 'recruiter' ? Building2 : Briefcase
+  const accentLabel = accent === 'candidate' ? 'Candidate portal' : accent === 'recruiter' ? 'Recruiter portal' : null
+  const accentColor = accent === 'candidate' ? 'text-emerald-300' : accent === 'recruiter' ? 'text-violet-300' : 'text-blue-200'
   return (
     <div className="min-h-screen bg-[#F8FAFC] grid lg:grid-cols-2">
       {/* Left panel */}
@@ -41,6 +46,12 @@ export function AuthShell({ children, title, subtitle }: { children: React.React
               <span className="text-xl font-semibold tracking-tight text-slate-900">HireFlow</span>
             </Link>
           </div>
+          {accentLabel && (
+            <div className={`mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${accent === 'candidate' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-violet-200 bg-violet-50 text-violet-700'}`}>
+              <Icon className="h-3.5 w-3.5" />
+              {accentLabel}
+            </div>
+          )}
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
           <p className="mt-2 text-sm text-slate-600">{subtitle}</p>
           <div className="mt-8">{children}</div>

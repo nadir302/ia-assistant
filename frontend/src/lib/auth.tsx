@@ -17,7 +17,7 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null
   loading: boolean
-  login: (email: string, password: string) => Promise<AuthUser>
+  login: (email: string, password: string, expectedRole?: Role) => Promise<AuthUser>
   register: (payload: { email: string; password: string; role: Role; name: string; companyName?: string }) => Promise<AuthUser>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -44,10 +44,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh()
   }, [refresh])
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, expectedRole?: Role) => {
     const data = await apiFetch<{ user: AuthUser }>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...(expectedRole ? { expectedRole } : {}) }),
     })
     setUser(data.user)
     return data.user

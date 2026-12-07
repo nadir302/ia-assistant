@@ -47,6 +47,7 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email('Invalid email address.'),
   password: z.string().min(1, 'Password is required.'),
+  expectedRole: z.enum([UserRole.CANDIDATE, UserRole.RECRUITER]).optional(),
 })
 
 // ---------- POST /api/auth/register ----------
@@ -180,7 +181,7 @@ router.post('/login', async (req, res) => {
     return
   }
 
-  const { email, password } = parse.data
+  const { email, password, expectedRole } = parse.data
 
   try {
     const user = await prisma.user.findUnique({ where: { email } })
@@ -195,6 +196,18 @@ router.post('/login', async (req, res) => {
         error: {
           code: 'INVALID_CREDENTIALS',
           message: 'Invalid email or password.',
+        },
+      })
+      return
+    }
+
+    // Only AFTER credentials are verified: if the caller specified a portal,
+    // reject a role mismatch with a neutral message and NO session cookie.
+    if (expectedRole && user.role !== expectedRole) {
+      res.status(403).json({
+        error: {
+          code: 'WRONG_PORTAL',
+          message: 'This account cannot sign in here. Please use the correct portal.',
         },
       })
       return
@@ -249,7 +262,7 @@ router.post('/login', async (req, res) => {
 router.post('/logout', (_req, res) => {
   res.clearCookie('token', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== 'false',
     sameSite: 'lax',
     path: '/',
   })
