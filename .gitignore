@@ -58,3 +58,6 @@ coverage/
 # Uploads (private runtime files)
 backend/uploads/
 backend/storage-test-*/
+*.bat
+curl_*.txt
+*.log
