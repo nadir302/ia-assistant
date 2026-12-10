@@ -158,6 +158,8 @@ async function main() {
     data: {
       name: 'Demo Labs Inc.',
       slug: DEMO_COMPANY_SLUG,
+      ice: '123456789012345', // clearly fake demo ICE
+      email: DEMO_RECRUITER_EMAIL,
       description: 'Demo company for HireFlow demonstrations.',
       location: 'Paris',
     },

@@ -2,12 +2,19 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { UserRole } from '@prisma/client'
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
-import { assertOwnership } from '../middleware/ownership'
 import {
   hashPassword,
   comparePassword,
   signToken,
 } from '../lib/auth'
+import { generateTemporaryPassword } from '../lib/password'
+import {
+  createPasswordResetToken,
+  validatePasswordResetToken,
+  markResetTokenUsed,
+  cleanupExpiredResetTokens,
+} from '../lib/password'
+import { emailSender, recruiterAccessTemplate, candidateAccountTemplate, passwordResetTemplate, validateEmailConfigForStartup } from '../lib/email'
 import { prisma } from '../lib/prisma'
 
 const router = Router()
@@ -33,138 +40,32 @@ function formatZodErrors(error: z.ZodError): Record<string, string> {
 
 // ---------- Zod schemas ----------
 
-const registerSchema = z.object({
-  email: z.string().email('Invalid email address.'),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters.')
-    .max(128, 'Password is too long.'),
-  role: z.enum([UserRole.CANDIDATE, UserRole.RECRUITER]),
-  name: z.string().min(1, 'Name is required.').trim().max(100),
-  companyName: z.string().trim().max(200).optional(),
-})
-
 const loginSchema = z.object({
   email: z.string().email('Invalid email address.'),
   password: z.string().min(1, 'Password is required.'),
   expectedRole: z.enum([UserRole.CANDIDATE, UserRole.RECRUITER]).optional(),
 })
 
-// ---------- POST /api/auth/register ----------
-
-router.post('/register', async (req, res) => {
-  const parse = registerSchema.safeParse(req.body)
-  if (!parse.success) {
-    res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid input',
-        fields: formatZodErrors(parse.error),
-      },
-    })
-    return
-  }
-
-  const { email, password, role, name, companyName } = parse.data
-
-  try {
-    const existingUser = await prisma.user.findUnique({ where: { email } })
-    if (existingUser) {
-      res.status(409).json({
-        error: {
-          code: 'EMAIL_ALREADY_EXISTS',
-          message: 'An account with this email already exists.',
-          fields: { email: 'An account with this email already exists.' },
-        },
-      })
-      return
-    }
-
-    const passwordHash = await hashPassword(password)
-
-    let userId: string
-
-    if (role === UserRole.RECRUITER) {
-      const companySlug = companyName
-        ? companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-        : email.split('@')[0]
-
-      let slug = companySlug || 'company'
-      let counter = 1
-      while (await prisma.company.findUnique({ where: { slug } })) {
-        slug = `${companySlug || 'company'}-${counter}`
-        counter += 1
-      }
-
-      const result = await prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: {
-            email,
-            password: passwordHash,
-            role: UserRole.RECRUITER,
-          },
-        })
-        const company = await tx.company.create({
-          data: {
-            name: companyName || email.split('@')[0],
-            slug,
-          },
-        })
-        await tx.recruiterProfile.create({
-          data: {
-            userId: user.id,
-            companyId: company.id,
-            name,
-          },
-        })
-        return { userId: user.id }
-      })
-      userId = result.userId
-    } else {
-      const result = await prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: {
-            email,
-            password: passwordHash,
-            role: UserRole.CANDIDATE,
-          },
-        })
-        await tx.candidateProfile.create({
-          data: {
-            userId: user.id,
-            name,
-          },
-        })
-        return { userId: user.id }
-      })
-      userId = result.userId
-    }
-
-    const token = signToken({
-      userId,
-      email,
-      role,
-    })
-
-    res.cookie('token', token, COOKIE_OPTIONS)
-
-    res.status(201).json({
-      user: {
-        id: userId,
-        email,
-        role,
-        name,
-        ...(role === UserRole.RECRUITER && { companyName: companyName || email.split('@')[0] }),
-      },
-    })
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.error('Register error:', err)
-    res.status(500).json({
-      error: { code: 'INTERNAL_SERVER_ERROR', message: 'Registration failed.' },
-    })
-  }
+const forgotPasswordSchema = z.object({
+  email: z.string().email('Invalid email address.'),
 })
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required.'),
+  newPassword: z
+    .string()
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password is too long.'),
+})
+
+const candidateStartSchema = z.object({
+  email: z.string().email('Invalid email address.'),
+})
+
+// Rate limit keys for candidate start and recruiter request-access
+function ipKey(req: any): string {
+  return req.ip ?? req.connection?.remoteAddress ?? 'unknown'
+}
 
 // ---------- POST /api/auth/login ----------
 
@@ -245,6 +146,7 @@ router.post('/login', async (req, res) => {
         email: user.email,
         role: user.role,
         name: profileName,
+        passwordIsTemporary: user.passwordIsTemporary,
         ...(companyName && { companyName }),
       },
     })
@@ -254,6 +156,290 @@ router.post('/login', async (req, res) => {
     res.status(500).json({
       error: { code: 'INTERNAL_SERVER_ERROR', message: 'Login failed.' },
     })
+  }
+})
+
+// ---------- POST /api/auth/forgot-password ----------
+
+router.post('/forgot-password', async (req, res) => {
+  const parse = forgotPasswordSchema.safeParse(req.body)
+  if (!parse.success) {
+    // Neutral response even on validation error
+    res.status(200).json({ status: 'OK' })
+    return
+  }
+
+  const { email } = parse.data
+
+  try {
+    const user = await prisma.user.findUnique({ where: { email } })
+
+    if (user) {
+      try {
+        const { token } = await createPasswordResetToken(prisma, user.id)
+        const candidate = await prisma.candidateProfile.findUnique({
+          where: { userId: user.id },
+          select: { name: true },
+        })
+        const recruiter = await prisma.recruiterProfile.findUnique({
+          where: { userId: user.id },
+          select: { name: true },
+        })
+        const name = candidate?.name ?? recruiter?.name ?? 'there'
+
+        const portalUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.CORS_ORIGIN || 'https://hireflow-frontend-rho.vercel.app'
+        const resetUrl = `${portalUrl}/reset-password?token=${token}`
+
+        const emailMsg = passwordResetTemplate({
+          name,
+          email,
+          resetUrl,
+          locale: 'en',
+        })
+
+        const sendResult = await emailSender().send(emailMsg)
+        if (!sendResult.ok) {
+          // Email failure: invalidate the token we just created
+          await prisma.passwordResetToken.updateMany({
+            where: { userId: user.id, used: false },
+            data: { used: true },
+          })
+          res.status(503).json({
+            error: { code: 'EMAIL_UNAVAILABLE', message: 'Email temporarily unavailable.' },
+          })
+          return
+        }
+      } catch (err) {
+        // If token creation or email send fails, neutral response
+        res.status(200).json({ status: 'OK' })
+        return
+      }
+    }
+
+    // Always neutral: account may or may not exist
+    res.status(200).json({ status: 'OK' })
+  } catch (err) {
+    // Never leak whether the account exists
+    res.status(200).json({ status: 'OK' })
+  }
+})
+
+// ---------- POST /api/auth/reset-password ----------
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Reset token is required.'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password is too long.'),
+})
+
+router.post('/reset-password', async (req, res) => {
+  const parse = resetPasswordSchema.safeParse(req.body)
+  if (!parse.success) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input',
+        fields: formatZodErrors(parse.error),
+      },
+    })
+    return
+  }
+
+  const { token, password } = parse.data
+
+  try {
+    const userId = await validatePasswordResetToken(prisma, token)
+    if (!userId) {
+      res.status(400).json({
+        error: { code: 'INVALID_TOKEN', message: 'Invalid or expired reset token.' },
+      })
+      return
+    }
+
+    const passwordHash = await hashPassword(password)
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: passwordHash,
+        passwordIsTemporary: false,
+      },
+    })
+
+    await markResetTokenUsed(prisma, token)
+
+    // Invalidate any other unused reset tokens for this user
+    await prisma.passwordResetToken.updateMany({
+      where: { userId, used: false },
+      data: { used: true },
+    })
+
+    res.json({ message: 'Password reset successful.' })
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('Reset password error:', err)
+    res.status(500).json({
+      error: { code: 'INTERNAL_SERVER_ERROR', message: 'Password reset failed.' },
+    })
+  }
+})
+
+// ---------- POST /api/auth/change-password ----------
+
+router.post('/change-password', authenticate, async (req: AuthRequest, res) => {
+  const parse = changePasswordSchema.safeParse(req.body)
+  if (!parse.success) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input',
+        fields: formatZodErrors(parse.error),
+      },
+    })
+    return
+  }
+
+  const { currentPassword, newPassword } = parse.data
+  const userId = req.user!.userId
+
+  try {
+    const user = await prisma.user.findUnique({ where: { id: userId } })
+    if (!user) {
+      res.status(404).json({
+        error: { code: 'NOT_FOUND', message: 'User not found.' },
+      })
+      return
+    }
+
+    const passwordValid = await comparePassword(currentPassword, user.password)
+    if (!passwordValid) {
+      res.status(401).json({
+        error: {
+          code: 'INVALID_CREDENTIALS',
+          message: 'Invalid current password.',
+        },
+      })
+      return
+    }
+
+    const passwordHash = await hashPassword(newPassword)
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: passwordHash,
+        passwordIsTemporary: false,
+      },
+    })
+
+    // Invalidate any unused reset tokens for this user
+    await prisma.passwordResetToken.updateMany({
+      where: { userId, used: false },
+      data: { used: true },
+    })
+
+    res.json({ message: 'Password changed successfully.' })
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('Change password error:', err)
+    res.status(500).json({
+      error: { code: 'INTERNAL_SERVER_ERROR', message: 'Password change failed.' },
+    })
+  }
+})
+
+// ---------- POST /api/auth/candidate/start ----------
+
+router.post('/candidate/start', async (req, res) => {
+  const parse = candidateStartSchema.safeParse(req.body)
+  if (!parse.success) {
+    // Always neutral response
+    res.status(200).json({ status: 'PASSWORD_REQUIRED' })
+    return
+  }
+
+  const { email } = parse.data
+
+  try {
+    const existingUser = await prisma.user.findUnique({ where: { email } })
+
+    if (!existingUser) {
+      // Create a new candidate account with a generated temporary password
+      const temporaryPassword = generateTemporaryPassword()
+      const passwordHash = await hashPassword(temporaryPassword)
+
+      let userId: string
+      try {
+        const result = await prisma.$transaction(async (tx) => {
+          const user = await tx.user.create({
+            data: {
+              email,
+              password: passwordHash,
+              role: UserRole.CANDIDATE,
+              passwordIsTemporary: true,
+            },
+          })
+          await tx.candidateProfile.create({
+            data: {
+              userId: user.id,
+              name: email.split('@')[0],
+            },
+          })
+          return { userId: user.id }
+        })
+        userId = result.userId
+      } catch (err) {
+        res.status(500).json({
+          error: { code: 'INTERNAL_SERVER_ERROR', message: 'Account creation failed.' },
+        })
+        return
+      }
+
+      // Send the temporary password by email
+      try {
+        const portalUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.CORS_ORIGIN || 'https://hireflow-frontend-rho.vercel.app'
+        const emailMsg = candidateAccountTemplate({
+          name: email.split('@')[0],
+          email,
+          temporaryPassword,
+          portalUrl,
+          locale: 'en',
+        })
+
+        const sendResult = await emailSender().send(emailMsg)
+        if (!sendResult.ok) {
+          // Email failure: delete the just-created account
+          await prisma.user.delete({ where: { id: userId } })
+          await prisma.candidateProfile.deleteMany({ where: { userId } })
+          res.status(503).json({
+            error: { code: 'EMAIL_UNAVAILABLE', message: 'Email temporarily unavailable.' },
+          })
+          return
+        }
+      } catch (err) {
+        // Email send threw: delete the account
+        try {
+          await prisma.user.delete({ where: { id: userId } })
+          await prisma.candidateProfile.deleteMany({ where: { userId } })
+        } catch { /* ignore */ }
+        res.status(503).json({
+          error: { code: 'EMAIL_UNAVAILABLE', message: 'Email temporarily unavailable.' },
+        })
+        return
+      }
+    } else {
+      // Account exists: send nothing. If they have a temporary password and
+      // haven't changed it, they need to use the emailed one or reset.
+      // Neutral response either way.
+    }
+
+    // Always return the same neutral response
+    res.status(200).json({ status: 'PASSWORD_REQUIRED' })
+  } catch (err) {
+    // Never leak whether the account exists
+    res.status(200).json({ status: 'PASSWORD_REQUIRED' })
   }
 })
 
@@ -279,6 +465,7 @@ router.get('/me', authenticate, async (req: AuthRequest, res) => {
         id: true,
         email: true,
         role: true,
+        passwordIsTemporary: true,
         createdAt: true,
       },
     })

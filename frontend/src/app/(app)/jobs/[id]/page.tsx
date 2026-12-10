@@ -170,7 +170,13 @@ export default function JobDetailPage() {
                     </Link>
                   )
                 ) : (
-                  <p className="text-sm text-slate-600">Sign in as a candidate to apply for this role.</p>
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">Sign in as a candidate to apply for this role.</p>
+                    <Link href="/candidates/login" className="block">
+                      <Button variant="outline" className="w-full">Candidate sign in</Button>
+                    </Link>
+                    <p className="text-xs text-slate-500">New to HireFlow? <Link href="/candidates/register" className="text-primary hover:underline">Create an account</Link></p>
+                  </div>
                 )}
               </CardContent>
             </Card>

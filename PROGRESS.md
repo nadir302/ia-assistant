@@ -511,6 +511,41 @@ Ports 3000/4000/5000: clean (no listeners) after all verification.
 - Secrets generated locally outside repo: C:\Users\PC WIN 10\Desktop\hireflow-secrets.txt (NOT in repo, NOT printed).
 - Deployment guide written outside repo: C:\Users\PC WIN 10\Desktop\DEPLOY_GUIDE.md (Moroccan Darija, Arabic script; technical terms in English).
 
+## Phase 12B-deploy - Role-based onboarding & permissions (COMPLETE)
+
+### Backend changes
+- Email service (`backend/src/lib/email.ts`): `EmailSender` interface with console/test/resend/brevo drivers. `EMAIL_DRIVER`, `EMAIL_FROM`, `RESEND_API_KEY`, `BREVO_API_KEY` env vars. Fail-fast startup validation in production. 10s timeout, one retry on network errors. Bilingual EN/FR templates for recruiter access, candidate account, password reset.
+- Password helpers (`backend/src/lib/password.ts`): `generateTemporaryPassword()` (14 chars, no ambiguous chars, mixed classes), hash/reset token management, single-use tokens with 30-min expiry.
+- Auth routes updated: removed `/api/auth/register` (replaced by email-first flows), added `/api/auth/forgot-password`, `/api/auth/reset-password`, `/api/auth/change-password`, `/api/auth/candidate/start`. Login now returns `passwordIsTemporary` flag.
+- Recruiters route (`backend/src/routes/recruiters.ts`): `POST /api/recruiters/request-access` creates Company + RECRUITER user with temp password, emails credentials, neutral response, rate limiting per IP/email, rollback on email failure.
+- Schema: `User.passwordIsTemporary`, `Company.ice` (unique), `Company.email` (unique), `PasswordResetToken` model. Migration `20261210000000_add_role_based_onboarding`.
+
+### Frontend changes
+- `/jobs` and `/jobs/[id]` are now public (no login required)
+- `/candidates/register` → email-first page (no password field)
+- `/candidates/continue?next=...` → 2-step email-first apply flow
+- `/recruiters/register` → "Request recruiter access" form (company name, email, ICE, contact name)
+- `/candidates/login` and `/recruiters/login` → unchanged (email + password)
+- `/login` and `/register` → chooser page with two cards
+- `/forgot-password`, `/reset-password?token=` → password reset flow
+- Public header shows "Sign in" and "Hire talent" CTAs
+- Landing page: two distinct CTAs ("Find a job" → /candidates/register, "Hire talent" → /recruiters/register)
+
+### Tests
+- Backend: 124/124 pass (109 existing + 15 new onboarding tests)
+- Frontend build: PASS (no localhost:4000 in client bundle)
+- Frontend vitest: 4/4 pass (URL helper)
+- AI service: 35/35 pass
+
+### Live deployment
+- Frontend: https://hireflow-frontend-rho.vercel.app
+- Backend API: https://ia-assistant-1-6gut.onrender.com
+- AI service: https://ia-assistant-1-6gut.onrender.com
+
+### Environment variables to add on Render (names only)
+- Backend: EMAIL_DRIVER, EMAIL_FROM, RESEND_API_KEY (or BREVO_API_KEY)
+- No changes to existing secrets
+
 ### Verification
 - No processes left on ports 3000/4000/5000.
 

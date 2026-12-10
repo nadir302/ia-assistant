@@ -1,6 +1,7 @@
 process.env.NODE_ENV = 'test'
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST || 'postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public'
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret'
+process.env.EMAIL_DRIVER = 'test'
 
 import { describe, it, expect, beforeEach, afterAll, beforeAll } from 'vitest'
 import request from 'supertest'
@@ -12,6 +13,8 @@ import { jobsRouter } from '../routes/jobs'
 import { errorHandler } from '../middleware/errorHandler'
 import { notFound } from '../middleware/notFound'
 import { getPrisma, cleanupDb, disconnectPrisma, ensureTestDb } from '../test/setup'
+import { hashPassword } from '../lib/auth'
+import { UserRole } from '@prisma/client'
 
 function createApp() {
   const app = express()
@@ -30,8 +33,27 @@ const email = () => `u${++seq}@test.com`
 
 async function register(app: any, role: 'CANDIDATE' | 'RECRUITER', name = 'User') {
   const e = email()
+  const prisma = getPrisma()
+  const passwordHash = await hashPassword('password123')
+
+  const user = await prisma.user.create({
+    data: { email: e, password: passwordHash, role: role === 'RECRUITER' ? UserRole.RECRUITER : UserRole.CANDIDATE },
+  })
+
+  if (role === 'RECRUITER') {
+    await prisma.company.create({
+      data: { name: `${name} Co`, slug: `jobs-${name.toLowerCase()}-co-${seq}`, ice: `1234567890${seq.toString().padStart(5, '0')}`, email: e },
+    })
+    const company = await prisma.company.findUnique({ where: { email: e } })
+    await prisma.recruiterProfile.create({
+      data: { userId: user.id, companyId: company!.id, name },
+    })
+  } else {
+    await prisma.candidateProfile.create({ data: { userId: user.id, name } })
+  }
+
   const agent = request.agent(app)
-  const res = await agent.post('/api/auth/register').send({ email: e, password: 'password123', role, name, ...(role === 'RECRUITER' ? { companyName: name + 'Co' } : {}) })
+  const res = await agent.post('/api/auth/login').send({ email: e, password: 'password123' })
   return { agent, res, email: e }
 }
 
@@ -62,7 +84,7 @@ describe('Phase 5 - Companies & Jobs', () => {
     const { agent } = await register(app, 'RECRUITER', 'Alice')
     const me = await agent.get('/api/companies/me')
     expect(me.status).toBe(200)
-    expect(me.body.company.name).toBe('AliceCo')
+    expect(me.body.company.name).toBe('Alice Co')
 
     const upd = await agent.patch('/api/companies/me').send({ description: 'We hire', location: 'Paris' })
     expect(upd.status).toBe(200)

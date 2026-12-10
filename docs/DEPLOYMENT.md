@@ -41,6 +41,17 @@ Never commit real secrets. Use `.env` locally and platform secret stores in prod
 | `STORAGE_DRIVER` | No | `disk` (default) or `postgres` |
 | `COOKIE_DOMAIN` | No | Set to frontend domain in prod (e.g. `hireflow.vercel.app`) |
 | `COOKIE_SECURE` | No | `true` in production (HTTPS) |
+| `EMAIL_DRIVER` | Yes | `console`, `test`, `resend`, or `brevo`. Production: `resend` or `brevo` |
+| `EMAIL_FROM` | Yes | Sender email address for outgoing emails |
+| `RESEND_API_KEY` | Yes (if resend) | Resend API key |
+| `BREVO_API_KEY` | Yes (if brevo) | Brevo API key |
+
+### Email configuration
+
+HireFlow sends emails for recruiter access requests, candidate account creation, and password resets. SMTP is not supported on Render free tier; use Resend or Brevo instead.
+
+- **Dev/test:** `EMAIL_DRIVER=console` (prints to stdout) or `EMAIL_DRIVER=test` (in-memory capture)
+- **Production:** `EMAIL_DRIVER=resend` or `EMAIL_DRIVER=brevo` with the corresponding API key
 
 ### Build and start
 

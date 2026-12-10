@@ -6,6 +6,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret'
 process.env.INTERNAL_API_KEY = 'test-internal-key'
 process.env.AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:5057'
 process.env.AI_SERVICE_TIMEOUT_MS = '5000'
+process.env.EMAIL_DRIVER = 'test'
 
 import { describe, it, expect, beforeEach, afterAll, beforeAll } from 'vitest'
 import request from 'supertest'
@@ -25,7 +26,9 @@ import helmet from 'helmet'
 import { errorHandler } from '../middleware/errorHandler'
 import { notFound } from '../middleware/notFound'
 import { authRateLimiter } from '../middleware/rateLimiter'
-import { cleanupDb, disconnectPrisma, ensureTestDb } from '../test/setup'
+import { cleanupDb, disconnectPrisma, ensureTestDb, getPrisma } from '../test/setup'
+import { hashPassword } from '../lib/auth'
+import { UserRole } from '@prisma/client'
 
 function createApp() {
   const app = express()
@@ -49,15 +52,28 @@ const nextEmail = () => `sec${++emailSeq}@test.com`
 
 function register(app: any, role: 'CANDIDATE' | 'RECRUITER', name = 'User', extra: any = {}) {
   const e = nextEmail()
-  const agent = request.agent(app)
-  return agent.post('/api/auth/register').send({
-    email: e,
-    password: 'Password123!',
-    role,
-    name,
-    ...(role === 'RECRUITER' ? { companyName: name + 'Co' } : {}),
-    ...extra,
-  }).then((res: any) => ({ agent, email: e, user: res.body.user }))
+  const prisma = getPrisma()
+
+  return hashPassword('Password123!').then(async (passwordHash) => {
+    const user = await prisma.user.create({
+      data: { email: e, password: passwordHash, role: role === 'RECRUITER' ? UserRole.RECRUITER : UserRole.CANDIDATE },
+    })
+
+    if (role === 'RECRUITER') {
+      await prisma.company.create({
+        data: { name: `${name} Co`, slug: `sec-${name.toLowerCase()}-co-${emailSeq}`, ice: `1234567890${emailSeq.toString().padStart(5, '0')}`, email: e },
+      })
+      const company = await prisma.company.findUnique({ where: { email: e } })
+      await prisma.recruiterProfile.create({
+        data: { userId: user.id, companyId: company!.id, name },
+      })
+    } else {
+      await prisma.candidateProfile.create({ data: { userId: user.id, name } })
+    }
+
+    const agent = request.agent(app)
+    return { agent, email: e, user: { id: user.id, email: e, role } }
+  })
 }
 
 async function login(app: any, email: string, password = 'Password123!') {
@@ -195,7 +211,7 @@ describe('Phase 11 - Security', () => {
     it('protected route returns 401 with expired token', async () => {
       const r = await register(app, 'CANDIDATE', 'C')
       const expiredToken = jwt.sign(
-        { userId: r.user.userId, email: r.email, role: 'CANDIDATE' },
+        { userId: r.user.id, email: r.email, role: 'CANDIDATE' },
         process.env.JWT_SECRET || 'test-secret',
         { issuer: 'hireflow', audience: 'hireflow', expiresIn: -1 }
       )

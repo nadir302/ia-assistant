@@ -2,6 +2,7 @@
 process.env.NODE_ENV = 'test'
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST || 'postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public'
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret'
+process.env.EMAIL_DRIVER = 'test'
 
 import { describe, it, expect, beforeEach, afterAll, beforeAll } from 'vitest'
 import request from 'supertest'
@@ -14,6 +15,8 @@ import { notFound } from '../middleware/notFound'
 import { authenticate, requireRole } from '../middleware/auth'
 import { getPrisma, cleanupDb, disconnectPrisma, ensureTestDb } from '../test/setup'
 import { hashPassword, comparePassword, signToken, verifyToken } from '../lib/auth'
+import { UserRole } from '@prisma/client'
+import { TestEmailSender } from '../lib/email'
 
 function createTestApp() {
   const app = express()
@@ -35,11 +38,40 @@ type AppType = ReturnType<typeof createTestApp>
 let emailSeq = 0
 const nextEmail = () => `user${++emailSeq}@test.com`
 
-const registerCandidate = (app: AppType, email = nextEmail()) =>
-  request(app).post('/api/auth/register').send({ email, password: 'password123', role: 'CANDIDATE', name: 'Jane Candidate' })
+async function createCandidateUser(app: AppType, email = nextEmail()) {
+  const prisma = getPrisma()
+  await prisma.user.create({
+    data: {
+      email,
+      password: await hashPassword('password123'),
+      role: UserRole.CANDIDATE,
+      passwordIsTemporary: false,
+    },
+  })
+  await prisma.candidateProfile.create({
+    data: { userId: (await prisma.user.findUnique({ where: { email } }))!.id, name: 'Jane Candidate' },
+  })
+  return { app, email }
+}
 
-const registerRecruiter = (app: AppType, email = nextEmail()) =>
-  request(app).post('/api/auth/register').send({ email, password: 'password123', role: 'RECRUITER', name: 'Bob Recruiter', companyName: 'Acme Corp' })
+async function createRecruiterUser(app: AppType, email = nextEmail()) {
+  const prisma = getPrisma()
+  const user = await prisma.user.create({
+    data: {
+      email,
+      password: await hashPassword('password123'),
+      role: UserRole.RECRUITER,
+      passwordIsTemporary: false,
+    },
+  })
+  await prisma.company.create({
+    data: { name: 'Acme Corp', slug: 'acme-corp', ice: `1234567890${emailSeq.toString().padStart(5, '0')}`, email },
+  })
+  await prisma.recruiterProfile.create({
+    data: { userId: user.id, companyId: (await prisma.company.findUnique({ where: { email } }))!.id, name: 'Bob Recruiter' },
+  })
+  return { app, email }
+}
 
 describe('Auth API', () => {
   beforeAll(() => {
@@ -54,55 +86,11 @@ describe('Auth API', () => {
     await disconnectPrisma()
   })
 
-  describe('POST /api/auth/register', () => {
-    it('registers a candidate and creates a CandidateProfile', async () => {
-      const app = createTestApp()
-      const res = await registerCandidate(app)
-      expect(res.status).toBe(201)
-      expect(res.body.user.role).toBe('CANDIDATE')
-      expect(res.body.user.name).toBe('Jane Candidate')
-      expect(res.body.user).not.toHaveProperty('password')
-      const user = await getPrisma().user.findUnique({ where: { email: res.body.user.email }, include: { candidateProfile: true } })
-      expect(user?.candidateProfile?.name).toBe('Jane Candidate')
-    })
-
-    it('registers a recruiter with Company and RecruiterProfile', async () => {
-      const app = createTestApp()
-      const res = await registerRecruiter(app)
-      expect(res.status).toBe(201)
-      expect(res.body.user.role).toBe('RECRUITER')
-      expect(res.body.user.companyName).toBe('Acme Corp')
-      const user = await getPrisma().user.findUnique({ where: { email: res.body.user.email }, include: { recruiterProfile: { include: { company: true } } } })
-      expect(user?.recruiterProfile?.company.name).toBe('Acme Corp')
-    })
-
-    it('rejects duplicate email', async () => {
-      const app = createTestApp()
-      const email = nextEmail()
-      await registerCandidate(app, email)
-      const res = await registerCandidate(app, email)
-      expect(res.status).toBe(409)
-      expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS')
-      expect(res.body.error.fields.email).toBeTruthy()
-    })
-
-    it('returns field-level validation errors', async () => {
-      const app = createTestApp()
-      const res = await request(app).post('/api/auth/register').send({ email: 'bad', password: 'short', role: 'CANDIDATE', name: '' })
-      expect(res.status).toBe(400)
-      expect(res.body.error.code).toBe('VALIDATION_ERROR')
-      expect(res.body.error.message).toBe('Invalid input')
-      expect(res.body.error.fields.email).toBeTruthy()
-      expect(res.body.error.fields.password).toBeTruthy()
-      expect(res.body.error.fields.name).toBeTruthy()
-    })
-  })
-
   describe('POST /api/auth/login', () => {
     it('logs in with correct credentials and sets HttpOnly cookie', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const res = await request(app).post('/api/auth/login').send({ email, password: 'password123' })
       expect(res.status).toBe(200)
       const setCookie = res.headers['set-cookie']
@@ -115,7 +103,7 @@ describe('Auth API', () => {
     it('rejects wrong password with generic message', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const res = await request(app).post('/api/auth/login').send({ email, password: 'wrongpassword' })
       expect(res.status).toBe(401)
       expect(res.body.error.code).toBe('INVALID_CREDENTIALS')
@@ -134,7 +122,7 @@ describe('Auth API', () => {
     it('returns user profile with valid cookie', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const agent = request.agent(app)
       await agent.post('/api/auth/login').send({ email, password: 'password123' })
       const res = await agent.get('/api/auth/me')
@@ -160,7 +148,7 @@ describe('Auth API', () => {
     it('clears the cookie', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const login = await request(app).post('/api/auth/login').send({ email, password: 'password123' })
       const setCookie = login.headers['set-cookie']
       const list = Array.isArray(setCookie) ? setCookie : [setCookie]
@@ -178,7 +166,7 @@ describe('Auth API', () => {
     it('allows recruiter on recruiter-only route', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerRecruiter(app, email)
+      await createRecruiterUser(app, email)
       const agent = request.agent(app)
       await agent.post('/api/auth/login').send({ email, password: 'password123' })
       const res = await agent.get('/api/auth/test/recruiter-only')
@@ -188,7 +176,7 @@ describe('Auth API', () => {
     it('allows candidate on candidate-only route', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const agent = request.agent(app)
       await agent.post('/api/auth/login').send({ email, password: 'password123' })
       const res = await agent.get('/api/auth/test/candidate-only')
@@ -198,7 +186,7 @@ describe('Auth API', () => {
     it('blocks candidate from recruiter-only route', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const agent = request.agent(app)
       await agent.post('/api/auth/login').send({ email, password: 'password123' })
       const res = await agent.get('/api/auth/test/recruiter-only')
@@ -209,7 +197,7 @@ describe('Auth API', () => {
     it('blocks recruiter from candidate-only route', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerRecruiter(app, email)
+      await createRecruiterUser(app, email)
       const agent = request.agent(app)
       await agent.post('/api/auth/login').send({ email, password: 'password123' })
       const res = await agent.get('/api/auth/test/candidate-only')
@@ -221,7 +209,7 @@ describe('Auth API', () => {
     it('rejects candidate credentials on recruiter portal (403 WRONG_PORTAL, no cookie)', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const res = await request(app)
         .post('/api/auth/login')
         .send({ email, password: 'password123', expectedRole: 'RECRUITER' })
@@ -233,7 +221,7 @@ describe('Auth API', () => {
     it('rejects recruiter credentials on candidate portal (403 WRONG_PORTAL, no cookie)', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerRecruiter(app, email)
+      await createRecruiterUser(app, email)
       const res = await request(app)
         .post('/api/auth/login')
         .send({ email, password: 'password123', expectedRole: 'CANDIDATE' })
@@ -245,7 +233,7 @@ describe('Auth API', () => {
     it('allows correct portal login with expectedRole', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerRecruiter(app, email)
+      await createRecruiterUser(app, email)
       const res = await request(app)
         .post('/api/auth/login')
         .send({ email, password: 'password123', expectedRole: 'RECRUITER' })
@@ -259,7 +247,7 @@ describe('Auth API', () => {
     it('keeps wrong password generic even when expectedRole is sent (no role enumeration)', async () => {
       const app = createTestApp()
       const email = nextEmail()
-      await registerCandidate(app, email)
+      await createCandidateUser(app, email)
       const res = await request(app)
         .post('/api/auth/login')
         .send({ email, password: 'wrong-password', expectedRole: 'RECRUITER' })

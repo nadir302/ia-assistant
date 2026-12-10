@@ -6,17 +6,28 @@ import { useAuth } from '@/lib/auth'
 import { AppShell } from '@/components/layout/app-shell'
 import { Skeleton } from '@/components/ui/skeleton'
 
-function loginPathFor(pathname: string) {
+function isPublicPath(pathname: string): boolean {
+  // Jobs list and detail are public
+  if (pathname === '/jobs') return true
+  if (/^\/jobs\/[^/]+$/.test(pathname)) return true
+  return false
+}
+
+function loginPathFor(pathname: string): string | null {
+  if (isPublicPath(pathname)) return null
+
   // Recruiter-only areas
   if (
     pathname.startsWith('/dashboard/company') ||
     pathname.startsWith('/dashboard/jobs')
   ) return '/recruiters/login'
+
   // Candidate-only areas
   if (
     pathname.startsWith('/dashboard/profile') ||
     /^\/jobs\/[^/]+\/apply/.test(pathname)
   ) return '/candidates/login'
+
   // Shared/unknown -> chooser
   return '/login'
 }
@@ -27,7 +38,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
 
   useEffect(() => {
-    if (!loading && !user) router.replace(loginPathFor(pathname))
+    if (!loading && !user) {
+      const redirectTo = loginPathFor(pathname)
+      if (redirectTo) router.replace(redirectTo)
+    }
   }, [loading, user, router, pathname])
 
   if (loading) {
@@ -42,7 +56,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     )
   }
 
-  if (!user) return null
+  if (!user) {
+    // Public access: render children without AppShell
+    return <>{children}</>
+  }
 
   return <AppShell>{children}</AppShell>
 }

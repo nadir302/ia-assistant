@@ -1,5 +1,8 @@
 import { execSync } from 'child_process'
 import { PrismaClient } from '@prisma/client'
+import { TestEmailSender } from '../lib/email'
+
+export const testEmailSender = new TestEmailSender()
 
 const TEST_DATABASE_URL =
   process.env.DATABASE_URL_TEST ||
@@ -10,6 +13,7 @@ process.env.DATABASE_URL = TEST_DATABASE_URL
 process.env.DIRECT_URL = process.env.DIRECT_URL_TEST || TEST_DATABASE_URL
 process.env.NODE_ENV = 'test'
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret'
+process.env.EMAIL_DRIVER = 'test'
 
 let prismaInstance: PrismaClient | null = null
 

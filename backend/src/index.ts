@@ -41,10 +41,13 @@ import { jobsRouter } from './routes/jobs'
 import { candidatesRouter } from './routes/candidates'
 import { applicationsRouter } from './routes/applications'
 import { dashboardRouter } from './routes/dashboard'
+import { recruitersRouter } from './routes/recruiters'
 import { authRateLimiter } from './middleware/rateLimiter'
 import { validateAiConfigForStartup } from './lib/aiConfig'
+import { validateEmailConfigForStartup } from './lib/email'
 
 validateAiConfigForStartup()
+validateEmailConfigForStartup()
 validateProductionEnv()
 
 const app = express()
@@ -70,9 +73,9 @@ app.use(cookieParser())
 
 // Routes
 app.use('/health', healthRouter)
-app.use('/api/auth/register', authRateLimiter)
 app.use('/api/auth/login', authRateLimiter)
 app.use('/api/auth', authRouter)
+app.use('/api/recruiters', recruitersRouter)
 app.use('/api/companies', companyRouter)
 app.use('/api/jobs', jobsRouter)
 app.use('/api/candidates', candidatesRouter)
@@ -111,6 +114,8 @@ function validateProductionEnv(): void {
     { name: 'INTERNAL_API_KEY', value: process.env.INTERNAL_API_KEY, minLength: 16 },
     { name: 'AI_SERVICE_URL', value: process.env.AI_SERVICE_URL },
     { name: 'CORS_ORIGIN', value: process.env.CORS_ORIGIN },
+    { name: 'EMAIL_DRIVER', value: process.env.EMAIL_DRIVER },
+    { name: 'EMAIL_FROM', value: process.env.EMAIL_FROM },
   ]
 
   const missing: string[] = []

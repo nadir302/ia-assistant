@@ -29,15 +29,17 @@ enum ApplicationStatus {
 }
 
 model User {
-  id        String      @id @default(uuid())
-  email     String      @unique
-  password  String
-  role      UserRole
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id              String      @id @default(uuid())
+  email           String      @unique
+  password        String
+  passwordIsTemporary Boolean   @default(false)
+  role            UserRole
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   candidateProfile CandidateProfile?
   recruiterProfile RecruiterProfile?
+  passwordResetTokens PasswordResetToken[]
 
   @@index([email])
   @@index([role])
@@ -47,6 +49,8 @@ model Company {
   id          String   @id @default(uuid())
   name        String
   slug        String   @unique
+  ice         String?  @unique
+  email       String?  @unique
   logoUrl     String?
   description String?
   industry    String?
@@ -59,6 +63,21 @@ model Company {
   jobs       Job[]
 
   @@index([slug])
+  @@index([ice])
+  @@index([email])
+}
+
+// Single-use password reset token. Stored hash-only, expires in 30 minutes.
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+
+  @@index([userId])
+  @@index([tokenHash])
 }
 
 model CandidateProfile {

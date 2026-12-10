@@ -148,6 +148,18 @@ npm run dev                # :3000
 
 The frontend calls the backend directly in dev. In production, leave `NEXT_PUBLIC_API_URL` empty and set `BACKEND_URL` so `/api/*` is proxied through the frontend origin (see docs/DEPLOYMENT.md).
 
+## Live deployment
+
+- Frontend (Vercel): https://hireflow-frontend-rho.vercel.app
+- Backend API (Render): https://ia-assistant-1-6gut.onrender.com
+- AI service (Render): https://ia-assistant-1-6gut.onrender.com
+
+Portal URLs:
+- Candidate register: https://hireflow-frontend-rho.vercel.app/candidates/register
+- Candidate login: https://hireflow-frontend-rho.vercel.app/candidates/login
+- Recruiter request access: https://hireflow-frontend-rho.vercel.app/recruiters/register
+- Recruiter login: https://hireflow-frontend-rho.vercel.app/recruiters/login
+
 ## Environment variables
 
 ### Backend (`backend/.env`)
@@ -156,7 +168,8 @@ The frontend calls the backend directly in dev. In production, leave `NEXT_PUBLI
 |---|---|---|
 | `NODE_ENV` | `development` | `production` enables Secure cookies + strict env validation |
 | `PORT` | `4000` | |
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/hireflow` | |
+| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/hireflow` | Neon pooled connection string in prod |
+| `DIRECT_URL` | `postgresql://postgres:postgres@localhost:5432/hireflow` | Neon direct connection string for Prisma migrations |
 | `DATABASE_URL_TEST` | `...hireflow_test...` | test database |
 | `JWT_SECRET` | min 16 chars | signing key (production: strong secret) |
 | `JWT_EXPIRES_IN` | `7d` | |
@@ -166,6 +179,10 @@ The frontend calls the backend directly in dev. In production, leave `NEXT_PUBLI
 | `AI_SERVICE_URL` | `http://localhost:5000` | |
 | `AI_SERVICE_TIMEOUT_MS` | `30000` | |
 | `STORAGE_DRIVER` | `disk` | `disk` or `postgres` |
+| `EMAIL_DRIVER` | `console` | `console`, `test`, `resend`, or `brevo` |
+| `EMAIL_FROM` | `noreply@hireflow.demo` | sender address for emails |
+| `RESEND_API_KEY` | - | required when `EMAIL_DRIVER=resend` |
+| `BREVO_API_KEY` | - | required when `EMAIL_DRIVER=brevo` |
 
 ### Frontend (`frontend/.env.local`)
 
@@ -208,13 +225,20 @@ See `docs/AI_SCORING.md` for scoring weights and `docs/ARCHITECTURE.md` for deta
 ## API summary
 
 Auth
-- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- `POST /api/auth/forgot-password` — neutral response; emails reset link if account exists
+- `POST /api/auth/reset-password` — single-use token + new password → sets passwordIsTemporary=false
+- `POST /api/auth/change-password` (authenticated) — current + new password → sets passwordIsTemporary=false
+- `POST /api/auth/candidate/start` — email-first candidate onboarding; creates account + emails temp password if new
+
+Recruiter onboarding
+- `POST /api/recruiters/request-access` — company + recruiter user with temp password, emailed privately
 
 Companies (recruiter)
 - `GET /api/companies/me`, `PATCH /api/companies/me`
 
 Jobs (recruiter owns company)
-- `GET /api/jobs` (public, published only), `GET /api/jobs/mine`, `GET /api/jobs/:id`, `POST /api/jobs`, `PATCH /api/jobs/:id`, `DELETE /api/jobs/:id`, `POST /api/jobs/:id/publish`, `POST /api/jobs/:id/close`
+- `GET /api/jobs` (public, published only), `GET /api/jobs/mine`, `GET /api/jobs/:id` (public), `POST /api/jobs`, `PATCH /api/jobs/:id`, `DELETE /api/jobs/:id`, `POST /api/jobs/:id/publish`, `POST /api/jobs/:id/close`
 
 Applications
 - `GET /api/applications/me` (candidate), `POST /api/applications` (candidate, file upload + snapshot)

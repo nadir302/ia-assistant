@@ -1,0 +1,528 @@
+import crypto from 'crypto'
+
+/** Email message sent through any driver. */
+export interface EmailMessage {
+  to: string
+  subject: string
+  text: string
+  html?: string
+}
+
+/** Result of an email send attempt. */
+export interface EmailSendResult {
+  ok: boolean
+  providerMessageId?: string
+  error?: string
+}
+
+/** Every email driver must implement this interface. */
+export interface EmailSender {
+  send(message: EmailMessage): Promise<EmailSendResult>
+}
+
+/** --------------------------------------------------------------------------
+ *  Console driver (dev only): prints the email to stdout. Never use in prod.
+ *-------------------------------------------------------------------------- */
+
+class ConsoleEmailSender implements EmailSender {
+  async send(message: EmailMessage): Promise<EmailSendResult> {
+    // eslint-disable-next-line no-console
+    console.log('────────────────────────────────────────────')
+    // eslint-disable-next-line no-console
+    console.log('EMAIL (console driver, dev only):')
+    // eslint-disable-next-line no-console
+    console.log(`To:      ${message.to}`)
+    // eslint-disable-next-line no-console
+    console.log(`Subject: ${message.subject}`)
+    // eslint-disable-next-line no-console
+    console.log(`Text:\n${message.text}`)
+    if (message.html) {
+      // eslint-disable-next-line no-console
+      console.log(`HTML:\n${message.html}`)
+    }
+    // eslint-disable-next-line no-console
+    console.log('────────────────────────────────────────────')
+    return { ok: true, providerMessageId: 'console-' + crypto.randomUUID() }
+  }
+}
+
+/** --------------------------------------------------------------------------
+ *  Test driver: in-memory capture. Used by the test suite via EMAIL_DRIVER=test.
+ *-------------------------------------------------------------------------- */
+
+export class TestEmailSender implements EmailSender {
+  public readonly sent: EmailMessage[] = []
+
+  async send(message: EmailMessage): Promise<EmailSendResult> {
+    this.sent.push(message)
+    return { ok: true, providerMessageId: 'test-' + crypto.randomUUID() }
+  }
+
+  public clear(): void {
+    this.sent.length = 0
+  }
+
+  public lastTo(to?: string): EmailMessage | undefined {
+    if (!to) return this.sent[this.sent.length - 1]
+    return [...this.sent].reverse().find((m) => m.to === to)
+  }
+}
+
+/** --------------------------------------------------------------------------
+ *  Resend driver: calls https://api.resend.com/emails
+ *-------------------------------------------------------------------------- */
+
+class ResendEmailSender implements EmailSender {
+  private readonly apiKey: string
+  private readonly from: string
+
+  constructor(apiKey: string, from: string) {
+    this.apiKey = apiKey
+    this.from = from
+  }
+
+  async send(message: EmailMessage): Promise<EmailSendResult> {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10_000)
+
+    let lastError: Error | null = null
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          body: JSON.stringify({
+            from: this.from,
+            to: message.to,
+            subject: message.subject,
+            text: message.text,
+            ...(message.html ? { html: message.html } : {}),
+          }),
+          signal: controller.signal,
+        })
+
+        if (!res.ok) {
+          const body = await res.text().catch(() => '')
+          throw new Error(`Resend API error ${res.status}: ${body}`)
+        }
+
+        const data = (await res.json()) as { id?: string }
+        clearTimeout(timeoutId)
+        return { ok: true, providerMessageId: data.id }
+      } catch (err) {
+        lastError = err instanceof Error ? err : new Error(String(err))
+        // Only retry on network errors, not on 4xx/5xx API responses
+        if (!(err as Error & { code?: string }).code?.startsWith('ECONN') && !(err as Error).message?.includes('fetch')) {
+          break
+        }
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 500))
+        }
+      }
+    }
+
+    clearTimeout(timeoutId)
+    return { ok: false, error: lastError?.message ?? 'Unknown Resend error' }
+  }
+}
+
+/** --------------------------------------------------------------------------
+ *  Brevo driver: calls https://api.brevo.com/v3/smtp/email
+ *-------------------------------------------------------------------------- */
+
+class BrevoEmailSender implements EmailSender {
+  private readonly apiKey: string
+  private readonly from: string
+
+  constructor(apiKey: string, from: string) {
+    this.apiKey = apiKey
+    this.from = from
+  }
+
+  async send(message: EmailMessage): Promise<EmailSendResult> {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10_000)
+
+    let lastError: Error | null = null
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'api-key': this.apiKey,
+          },
+          body: JSON.stringify({
+            sender: { name: 'HireFlow', email: this.from },
+            to: [{ email: message.to }],
+            subject: message.subject,
+            textContent: message.text,
+            ...(message.html ? { htmlContent: message.html } : {}),
+          }),
+          signal: controller.signal,
+        })
+
+        if (!res.ok) {
+          const body = await res.text().catch(() => '')
+          throw new Error(`Brevo API error ${res.status}: ${body}`)
+        }
+
+        const data = (await res.json()) as { messageId?: string }
+        clearTimeout(timeoutId)
+        return { ok: true, providerMessageId: data.messageId }
+      } catch (err) {
+        lastError = err instanceof Error ? err : new Error(String(err))
+        if (!(err as Error & { code?: string }).code?.startsWith('ECONN') && !(err as Error).message?.includes('fetch')) {
+          break
+        }
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 500))
+        }
+      }
+    }
+
+    clearTimeout(timeoutId)
+    return { ok: false, error: lastError?.message ?? 'Unknown Brevo error' }
+  }
+}
+
+/** --------------------------------------------------------------------------
+ *  Factory: select driver by EMAIL_DRIVER.
+ *-------------------------------------------------------------------------- */
+
+export function getEmailSender(): EmailSender {
+  const driver = (process.env.EMAIL_DRIVER || 'console').toLowerCase()
+  const from = process.env.EMAIL_FROM || ''
+
+  switch (driver) {
+    case 'console':
+      return new ConsoleEmailSender()
+    case 'test':
+      return new TestEmailSender()
+    case 'resend': {
+      const apiKey = process.env.RESEND_API_KEY || ''
+      if (!apiKey || !from) {
+        throw new Error('RESEND_API_KEY and EMAIL_FROM are required when EMAIL_DRIVER=resend')
+      }
+      return new ResendEmailSender(apiKey, from)
+    }
+    case 'brevo': {
+      const apiKey = process.env.BREVO_API_KEY || ''
+      if (!apiKey || !from) {
+        throw new Error('BREVO_API_KEY and EMAIL_FROM are required when EMAIL_DRIVER=brevo')
+      }
+      return new BrevoEmailSender(apiKey, from)
+    }
+    default:
+      throw new Error(`Unknown EMAIL_DRIVER: ${driver}. Use console, test, resend or brevo.`)
+  }
+}
+
+/** --------------------------------------------------------------------------
+ *  Startup validation: fail fast in production if email is misconfigured.
+ *-------------------------------------------------------------------------- */
+
+export function validateEmailConfigForStartup(): void {
+  const env = (process.env.NODE_ENV || '').toLowerCase()
+  const driver = (process.env.EMAIL_DRIVER || '').toLowerCase()
+  const from = process.env.EMAIL_FROM || ''
+
+  if (env === 'production') {
+    if (driver === 'console' || driver === 'test') {
+      throw new Error(
+        `EMAIL_DRIVER="${driver}" is not allowed in production. Use resend or brevo.`
+      )
+    }
+    if ((driver === 'resend' && !process.env.RESEND_API_KEY) ||
+        (driver === 'brevo' && !process.env.BREVO_API_KEY)) {
+      throw new Error(`EMAIL_DRIVER=${driver} but the corresponding API key is missing.`)
+    }
+    if (!from) {
+      throw new Error('EMAIL_FROM is required in production.')
+    }
+  }
+}
+
+/** --------------------------------------------------------------------------
+ *  Global sender instance (lazily created).
+ *-------------------------------------------------------------------------- */
+
+let _sender: EmailSender | null = null
+
+export function emailSender(): EmailSender {
+  if (!_sender) {
+    _sender = getEmailSender()
+  }
+  return _sender
+}
+
+/** Reset the cached sender (useful in tests to switch drivers). */
+export function resetEmailSender(): void {
+  _sender = null
+}
+
+/** Get the test sender instance if EMAIL_DRIVER=test (for test assertions). */
+export function getTestEmailSender(): TestEmailSender | null {
+  return _sender instanceof TestEmailSender ? _sender : null
+}
+
+/** --------------------------------------------------------------------------
+ *  Email templates (bilingual EN/FR, text + simple HTML).
+ *-------------------------------------------------------------------------- */
+
+type Locale = 'en' | 'fr'
+
+function t(locale: Locale, key: string): string {
+  const messages: Record<string, { en: string; fr: string }> = {
+    recruiterAccessSubject: {
+      en: 'Your HireFlow recruiter access',
+      fr: 'Votre accès recruteur HireFlow',
+    },
+    recruiterAccessGreeting: {
+      en: 'Hello {name},',
+      fr: 'Bonjour {name},',
+    },
+    recruiterAccessBody: {
+      en: 'Your request for recruiter access has been approved for company "{company}" (ICE: {ice}).',
+      fr: 'Votre demande d\'accès recruteur a été approuvée pour la société "{company}" (ICE: {ice}).',
+    },
+    recruiterAccessCredentials: {
+      en: 'Use these credentials to sign in at the recruiter portal:',
+      fr: 'Utilisez ces identifiants pour vous connecter au portail recruteur :',
+    },
+    recruiterAccessEmailLabel: {
+      en: 'Email:',
+      fr: 'E-mail :',
+    },
+    recruiterAccessPasswordLabel: {
+      en: 'Temporary password:',
+      fr: 'Mot de passe temporaire :',
+    },
+    recruiterAccessChangePassword: {
+      en: 'You must change this password on first login.',
+      fr: 'Vous devez changer ce mot de passe lors de votre première connexion.',
+    },
+    recruiterAccessPortalLink: {
+      en: 'Recruiter portal: {portalUrl}/recruiters/login',
+      fr: 'Portail recruteur : {portalUrl}/recruiters/login',
+    },
+    candidateAccountSubject: {
+      en: 'Your HireFlow candidate account',
+      fr: 'Votre compte candidat HireFlow',
+    },
+    candidateAccountGreeting: {
+      en: 'Hello {name},',
+      fr: 'Bonjour {name},',
+    },
+    candidateAccountBody: {
+      en: 'A candidate account has been created for you on HireFlow. You can now apply to jobs.',
+      fr: 'Un compte candidat a été créé pour vous sur HireFlow. Vous pouvez désormais postuler à des offres.',
+    },
+    candidateAccountCredentials: {
+      en: 'Sign in at the candidate portal:',
+      fr: 'Connectez-vous au portail candidat :',
+    },
+    candidateAccountPortalLink: {
+      en: 'Candidate portal: {portalUrl}/candidates/login',
+      fr: 'Portail candidat : {portalUrl}/candidates/login',
+    },
+    passwordResetSubject: {
+      en: 'Reset your HireFlow password',
+      fr: 'Réinitialisez votre mot de passe HireFlow',
+    },
+    passwordResetGreeting: {
+      en: 'Hello {name},',
+      fr: 'Bonjour {name},',
+    },
+    passwordResetBody: {
+      en: 'You requested a password reset for your HireFlow account. Click the link below to set a new password:',
+      fr: 'Vous avez demandé la réinitialisation de votre mot de passe HireFlow. Cliquez sur le lien ci-dessous pour en définir un nouveau :',
+    },
+    passwordResetLink: {
+      en: 'Reset password: {resetUrl}',
+      fr: 'Réinitialiser le mot de passe : {resetUrl}',
+    },
+    passwordResetExpires: {
+      en: 'This link expires in 30 minutes.',
+      fr: 'Ce lien expire dans 30 minutes.',
+    },
+    passwordResetIgnore: {
+      en: 'If you did not request this, you can safely ignore this email.',
+      fr: 'Si vous n\'avez pas demandé cette réinitialisation, vous pouvez ignorer cet e-mail.',
+    },
+  }
+  return messages[key][locale]
+}
+
+function htmlWrap(locale: Locale, title: string, bodyHtml: string): string {
+  return `<!DOCTYPE html>
+<html lang="${locale}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head>
+<body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.6;color:#1f2937;max-width:600px;margin:0 auto;padding:24px">
+  <h2 style="color:#111827">${title}</h2>
+  ${bodyHtml}
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:32px 0">
+  <p style="font-size:14px;color:#6b7280">HireFlow — AI assists. Humans decide.</p>
+</body>
+</html>`
+}
+
+export function recruiterAccessTemplate({
+  name,
+  company,
+  ice,
+  email,
+  temporaryPassword,
+  portalUrl,
+  locale = 'en',
+}: {
+  name: string
+  company: string
+  ice: string
+  email: string
+  temporaryPassword: string
+  portalUrl: string
+  locale?: Locale
+}): EmailMessage {
+  const subject = t(locale, 'recruiterAccessSubject')
+  const greeting = t(locale, 'recruiterAccessGreeting').replace('{name}', name)
+  const body = t(locale, 'recruiterAccessBody')
+    .replace('{company}', company)
+    .replace('{ice}', ice)
+  const credentials = t(locale, 'recruiterAccessCredentials')
+  const emailLabel = t(locale, 'recruiterAccessEmailLabel')
+  const passwordLabel = t(locale, 'recruiterAccessPasswordLabel')
+  const change = t(locale, 'recruiterAccessChangePassword')
+  const link = t(locale, 'recruiterAccessPortalLink').replace('{portalUrl}', portalUrl)
+  const ignore = t(locale, 'passwordResetIgnore')
+
+  const text = [
+    subject,
+    '',
+    greeting,
+    '',
+    body,
+    '',
+    credentials,
+    `${emailLabel} ${email}`,
+    `${passwordLabel} ${temporaryPassword}`,
+    '',
+    change,
+    '',
+    link,
+    '',
+    ignore,
+  ].join('\n')
+
+  const html = htmlWrap(locale, subject, `
+    <p>${greeting}</p>
+    <p>${body}</p>
+    <p>${credentials}</p>
+    <p><strong>${emailLabel}</strong> ${email}</p>
+    <p><strong>${passwordLabel}</strong> ${temporaryPassword}</p>
+    <p>${change}</p>
+    <p><a href="${portalUrl}/recruiters/login">${link}</a></p>
+    <p>${ignore}</p>
+  `)
+
+  return { to: email, subject, text, html }
+}
+
+export function candidateAccountTemplate({
+  name,
+  email,
+  temporaryPassword,
+  portalUrl,
+  locale = 'en',
+}: {
+  name: string
+  email: string
+  temporaryPassword: string
+  portalUrl: string
+  locale?: Locale
+}): EmailMessage {
+  const subject = t(locale, 'candidateAccountSubject')
+  const greeting = t(locale, 'candidateAccountGreeting').replace('{name}', name)
+  const body = t(locale, 'candidateAccountBody')
+  const credentials = t(locale, 'candidateAccountCredentials')
+  const link = t(locale, 'candidateAccountPortalLink').replace('{portalUrl}', portalUrl)
+  const change = t(locale, 'recruiterAccessChangePassword') // reuse "you must change this password"
+  const ignore = t(locale, 'passwordResetIgnore')
+
+  const text = [
+    subject,
+    '',
+    greeting,
+    '',
+    body,
+    '',
+    credentials,
+    `${link}`,
+    '',
+    `Email: ${email}`,
+    `Temporary password: ${temporaryPassword}`,
+    '',
+    change,
+    '',
+    ignore,
+  ].join('\n')
+
+  const html = htmlWrap(locale, subject, `
+    <p>${greeting}</p>
+    <p>${body}</p>
+    <p>${credentials}</p>
+    <p><a href="${portalUrl}/candidates/login">${link}</a></p>
+    <p><strong>Email:</strong> ${email}</p>
+    <p><strong>Temporary password:</strong> ${temporaryPassword}</p>
+    <p>${change}</p>
+    <p>${ignore}</p>
+  `)
+
+  return { to: email, subject, text, html }
+}
+
+export function passwordResetTemplate({
+  name,
+  email,
+  resetUrl,
+  locale = 'en',
+}: {
+  name: string
+  email: string
+  resetUrl: string
+  locale?: Locale
+}): EmailMessage {
+  const subject = t(locale, 'passwordResetSubject')
+  const greeting = t(locale, 'passwordResetGreeting').replace('{name}', name)
+  const body = t(locale, 'passwordResetBody')
+  const link = t(locale, 'passwordResetLink').replace('{resetUrl}', resetUrl)
+  const expires = t(locale, 'passwordResetExpires')
+  const ignore = t(locale, 'passwordResetIgnore')
+
+  const text = [
+    subject,
+    '',
+    greeting,
+    '',
+    body,
+    '',
+    link,
+    '',
+    expires,
+    '',
+    ignore,
+  ].join('\n')
+
+  const html = htmlWrap(locale, subject, `
+    <p>${greeting}</p>
+    <p>${body}</p>
+    <p><a href="${resetUrl}">${link}</a></p>
+    <p>${expires}</p>
+    <p>${ignore}</p>
+  `)
+
+  return { to: email, subject, text, html }
+}
