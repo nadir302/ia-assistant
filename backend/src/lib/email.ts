@@ -82,11 +82,10 @@ class ResendEmailSender implements EmailSender {
   }
 
   async send(message: EmailMessage): Promise<EmailSendResult> {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 10_000)
-
     let lastError: Error | null = null
     for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 10_000)
       try {
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
@@ -104,27 +103,27 @@ class ResendEmailSender implements EmailSender {
           signal: controller.signal,
         })
 
+        // Provider HTTP failure (4xx/5xx): return failure, NO retry
         if (!res.ok) {
           const body = await res.text().catch(() => '')
-          throw new Error(`Resend API error ${res.status}: ${body}`)
+          return { ok: false, error: `Resend API error ${res.status}: ${body}` }
         }
 
         const data = (await res.json()) as { id?: string }
-        clearTimeout(timeoutId)
         return { ok: true, providerMessageId: data.id }
       } catch (err) {
+        // Network error (fetch reject / abort timeout / connection reset): one retry
         lastError = err instanceof Error ? err : new Error(String(err))
-        // Only retry on network errors, not on 4xx/5xx API responses
-        if (!(err as Error & { code?: string }).code?.startsWith('ECONN') && !(err as Error).message?.includes('fetch')) {
-          break
-        }
         if (attempt === 0) {
           await new Promise((r) => setTimeout(r, 500))
+          continue
         }
+        return { ok: false, error: lastError.message }
+      } finally {
+        clearTimeout(timeoutId)
       }
     }
 
-    clearTimeout(timeoutId)
     return { ok: false, error: lastError?.message ?? 'Unknown Resend error' }
   }
 }
@@ -143,11 +142,10 @@ class BrevoEmailSender implements EmailSender {
   }
 
   async send(message: EmailMessage): Promise<EmailSendResult> {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 10_000)
-
     let lastError: Error | null = null
     for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 10_000)
       try {
         const res = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
@@ -165,26 +163,27 @@ class BrevoEmailSender implements EmailSender {
           signal: controller.signal,
         })
 
+        // Provider HTTP failure (4xx/5xx): return failure, NO retry
         if (!res.ok) {
           const body = await res.text().catch(() => '')
-          throw new Error(`Brevo API error ${res.status}: ${body}`)
+          return { ok: false, error: `Brevo API error ${res.status}: ${body}` }
         }
 
         const data = (await res.json()) as { messageId?: string }
-        clearTimeout(timeoutId)
         return { ok: true, providerMessageId: data.messageId }
       } catch (err) {
+        // Network error (fetch reject / abort timeout / connection reset): one retry
         lastError = err instanceof Error ? err : new Error(String(err))
-        if (!(err as Error & { code?: string }).code?.startsWith('ECONN') && !(err as Error).message?.includes('fetch')) {
-          break
-        }
         if (attempt === 0) {
           await new Promise((r) => setTimeout(r, 500))
+          continue
         }
+        return { ok: false, error: lastError.message }
+      } finally {
+        clearTimeout(timeoutId)
       }
     }
 
-    clearTimeout(timeoutId)
     return { ok: false, error: lastError?.message ?? 'Unknown Brevo error' }
   }
 }
@@ -236,9 +235,11 @@ export function validateEmailConfigForStartup(): void {
         `EMAIL_DRIVER="${driver}" is not allowed in production. Use resend or brevo.`
       )
     }
-    if ((driver === 'resend' && !process.env.RESEND_API_KEY) ||
-        (driver === 'brevo' && !process.env.BREVO_API_KEY)) {
-      throw new Error(`EMAIL_DRIVER=${driver} but the corresponding API key is missing.`)
+    if (driver === 'resend' && !process.env.RESEND_API_KEY) {
+      throw new Error('EMAIL_DRIVER=resend but RESEND_API_KEY is missing.')
+    }
+    if (driver === 'brevo' && !process.env.BREVO_API_KEY) {
+      throw new Error('EMAIL_DRIVER=brevo but BREVO_API_KEY is missing.')
     }
     if (!from) {
       throw new Error('EMAIL_FROM is required in production.')
@@ -262,6 +263,11 @@ export function emailSender(): EmailSender {
 /** Reset the cached sender (useful in tests to switch drivers). */
 export function resetEmailSender(): void {
   _sender = null
+}
+
+/** Inject a controllable sender (tests only). Pass null to clear. */
+export function __setEmailSenderForTests(sender: EmailSender | null): void {
+  _sender = sender
 }
 
 /** Get the test sender instance if EMAIL_DRIVER=test (for test assertions). */

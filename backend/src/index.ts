@@ -139,4 +139,16 @@ function validateProductionEnv(): void {
       `Production env vars too short (min length required): ${tooShort.join(', ')}. Use stronger secrets.`
     )
   }
+
+  // Never use localhost URLs in production.
+  const localhostUrlPattern = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i
+  if (process.env.AI_SERVICE_URL && localhostUrlPattern.test(process.env.AI_SERVICE_URL)) {
+    throw new Error('AI_SERVICE_URL must not point at localhost/127.0.0.1 in production.')
+  }
+  if (process.env.CORS_ORIGIN && localhostUrlPattern.test(process.env.CORS_ORIGIN)) {
+    throw new Error('CORS_ORIGIN must not point at localhost in production.')
+  }
+  if (process.env.NEXT_PUBLIC_APP_URL && localhostUrlPattern.test(process.env.NEXT_PUBLIC_APP_URL)) {
+    throw new Error('NEXT_PUBLIC_APP_URL must not point at localhost in production.')
+  }
 }

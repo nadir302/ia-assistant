@@ -19,7 +19,7 @@ function formatZodErrors(error: z.ZodError): Record<string, string> {
 
 const requestAccessSchema = z.object({
   companyName: z.string().trim().min(1, 'Company name is required.').max(200),
-  companyEmail: z.string().email('Invalid email address.').trim().toLowerCase(),
+  companyEmail: z.string().trim().toLowerCase().email('Invalid email address.'),
   ice: z.string().trim().regex(/^\d{15}$/, 'ICE must be exactly 15 digits.'),
   contactName: z.string().trim().min(1, 'Contact name is required.').max(100),
 })
@@ -51,8 +51,7 @@ export function resetRequestAccessRateLimits(): void {
   requestAccessEmailCounters.clear()
 }
 
-function checkRateLimit(req: any, email: string): { ok: boolean; retryAfter?: number } {
-  const now = Date.now()
+export function checkRateLimit(req: any, email: string, now: number = Date.now()): { ok: boolean; retryAfter?: number } {
 
   const ipKey = getRateLimitKey(req, 'ip')
   const ipEntry = requestAccessIpCounters.get(ipKey)
@@ -65,7 +64,7 @@ function checkRateLimit(req: any, email: string): { ok: boolean; retryAfter?: nu
     requestAccessIpCounters.set(ipKey, { count: 1, resetAt: now + REQUEST_ACCESS_WINDOW_MS })
   }
 
-  const emailKey = getRateLimitKey(req, email.toLowerCase())
+  const emailKey = email.trim().toLowerCase()
   const emailEntry = requestAccessEmailCounters.get(emailKey)
   if (emailEntry && now < emailEntry.resetAt) {
     if (emailEntry.count >= REQUEST_ACCESS_MAX) {

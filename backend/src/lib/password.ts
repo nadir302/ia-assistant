@@ -94,6 +94,55 @@ export async function validatePasswordResetToken(
   return record.userId
 }
 
+/**
+ * Atomically consume a reset token and set the new password in ONE transaction.
+ *
+ * Consumption is a conditional `updateMany` (`used=false` + not expired); only
+ * one concurrent request can win. On success: password is replaced,
+ * `passwordIsTemporary=false`, and any other unused reset tokens for the same
+ * user are invalidated. Returns true iff this call consumed the token.
+ */
+export async function resetPasswordWithToken(
+  prisma: PrismaClient,
+  token: string,
+  newPasswordHash: string
+): Promise<boolean> {
+  const tokenHash = hashResetToken(token)
+
+  return prisma.$transaction(async (tx) => {
+    const consumed = await tx.passwordResetToken.updateMany({
+      where: {
+        tokenHash,
+        used: false,
+        expiresAt: { gt: new Date() },
+      },
+      data: { used: true },
+    })
+    if (consumed.count !== 1) return false
+
+    const record = await tx.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    })
+    if (!record) return false
+
+    await tx.user.update({
+      where: { id: record.userId },
+      data: {
+        password: newPasswordHash,
+        passwordIsTemporary: false,
+      },
+    })
+
+    await tx.passwordResetToken.updateMany({
+      where: { userId: record.userId, used: false },
+      data: { used: true },
+    })
+
+    return true
+  })
+}
+
 /** Mark a reset token as used. */
 export async function markResetTokenUsed(
   prisma: PrismaClient,

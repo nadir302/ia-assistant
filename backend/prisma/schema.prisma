@@ -75,6 +75,7 @@ model PasswordResetToken {
   tokenHash String   @unique
   expiresAt DateTime
   used      Boolean  @default(false)
+  createdAt DateTime @default(now())
 
   @@index([userId])
   @@index([tokenHash])

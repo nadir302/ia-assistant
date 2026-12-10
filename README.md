@@ -288,7 +288,7 @@ Security suite (`backend/src/routes/security.test.ts`, 36 tests) covers JWT vali
 
 ## Deployment
 
-See `docs/DEPLOYMENT.md` for Render (backend + AI service) and Vercel (frontend) settings, `render.yaml`, required production env variables, and the ephemeral-disk storage strategy.
+See `docs/DEPLOYMENT.md` for Render (backend + AI service) and Vercel (frontend) settings, `render.yaml`, required production env variables, and the ephemeral-disk storage strategy. **Production email:** `docs/EMAIL_SETUP.md` (Resend or Brevo; `EMAIL_DRIVER`, `EMAIL_FROM`, `RESEND_API_KEY`/`BREVO_API_KEY`; no SMTP; **set `EMAIL_*` FIRST** because production boot fails fast without them). **Neon migration readiness:** `docs/NEON_MIGRATION_AUDIT.md`. **Warm-up before demos:** `scripts/warmup.ps1`.
 
 **Render order — `EMAIL_*` first:** on the backend service set `EMAIL_DRIVER` (`resend` or `brevo`), `EMAIL_FROM`, and the matching API key **before** the first production start/redeploy. Production boot fails fast (never prints secrets) when `EMAIL_DRIVER`/`EMAIL_FROM`/key are missing or the driver is `console`/`test`, so email config must be in place before the backend can boot. See `docs/DEPLOYMENT.md`.
 

@@ -558,3 +558,52 @@ Ports 3000/4000/5000: clean (no listeners) after all verification.
 - Tests actually run this pass: backend `vitest run src/routes/auth.test.ts src/routes/onboarding.test.ts` 37/37 PASS; frontend production build PASS (no `localhost:4000` in client chunks). Full-suite 124/124 was run at `fcc3a24`.
 - Known remaining gaps (honest): no rate limiter on `POST /api/auth/candidate/start`; email-failure rollback paths exist in code but are not exercised by tests (test driver cannot fail — the former rollback test only checks the happy path); reset-token expiry/single-use via the reset endpoint is not directly tested (hash-only storage is).
 
+
+
+## Phase 12B-deploy correction — Final six+ tasks (this commit)
+
+### Task 1 Candidate rate limiting — IMPLEMENTED + TESTED
+- `POST /api/auth/candidate/start` per normalized email (trim + lowercase) max 3/hr; HTTP 429; atomic check+increment synchronously before any awaits (single-process safe); in-memory `Map` (multi-Render-instance would need shared store e.g. Redis; no Redis configured); reset/expiry correct; no raw emails logged.
+- Tests `backend/src/routes/candidate-start-ratelimit.test.ts` (9).
+- Correction to prior note: rate limiter gap CLOSED.
+
+### Task 2 Email failure rollback — TESTED (recruiter + candidate)
+- Controllable `EmailSender` mock (success / provider_http_failure / network_failure); real test DB.
+- Recruiter request-access email failure → `503 EMAIL_UNAVAILABLE` + rollback removes Company + RECRUITER user + RecruiterProfile + no partial records; no temp password in API response; no sensitive logs; retry succeeds. Candidate start email failure removes just-created account.
+- Tests `backend/src/routes/email-failure-rollback.test.ts` (4). Correction to prior note: rollback now actually tested.
+- Added `__setEmailSenderForTests` hook. No real emails sent.
+
+### Task 3 Recruiter rate limiting — TESTED (+ defect fixed)
+- Recruiter request-access limits re-verified: 5/hr per IP + 5/hr per normalized email; 429; independent IP/email; max; below-max; normalization; concurrent; expiration. Tests `recruiter-ratelimit.test.ts` (8).
+- **Verified defect fixed:** per-email key was `${ip}:${email}`; now keyed by normalized email in separate email map. IP key unchanged. No limits changed. Candidate limiter unaffected.
+- Recruiter schema email order normalized `trim().toLowerCase().email(...)`.
+
+### Task 4 Password reset expiration + single-use — TESTED + atomicity implemented
+- Endpoint `POST /api/auth/reset-password` tested (11 incl concurrency): valid reset; expired; invalid; consumed; single-use; previous token invalidated by new reset request; hash-only storage; old pw rejected; new pw works; `passwordIsTemporary=false`; concurrent only one succeeds.
+- **Atomicity:** replaced read→check→update→mark sequence with `resetPasswordWithToken` — single Prisma transaction; conditional `updateMany` `used=false` + unexpired; password update; invalidate siblings; only one concurrent request wins. Token TTL unchanged 30 min; token = crypto 32-byte hex; only SHA-256 hash stored. `createPasswordResetToken` invalidates previous unused. Neutral forgot-password. Forgot reset URL prod frontend.
+- Prisma `PasswordResetToken.createdAt` mapped; column already in migration; no committed migration rewritten.
+
+### Task 5 Neon migration audit — PREPARED, PRODUCTION EXECUTION STOPPED
+- `docs/NEON_MIGRATION_AUDIT.md`: SQL inventory (no destructive); `User.passwordIsTemporary` backfill false; `Company.ice`/`email` nullable + unique (multiple NULLs); PasswordResetToken + FK + indexes; checksum caution; check existing migration; duplicate checks + read-only verification SQL; production schema comparison NOT performed (no Neon access); backup (PITR + Neon branch + pg_dump); exact `npx prisma migrate deploy`; rollback/recovery (PITR/branch/dump; reverse SQL; `migrate resolve`); stop conditions.
+- Migration file unchanged from committed `20261210000000_add_role_based_onboarding`. Fresh scratch local PostgreSQL replay applied ALL migrations. Local `hireflow` + `hireflow_test` only. **No Neon connection; no production migration; no prod data changes.** Pre-existing non-blocking drift listed (`FileStore.key` etc).
+- NOTE: pushed commits trigger Render `migrate deploy` per repo startCommand; verify `_prisma_migrations` + backup before authorizing Neon.
+
+### Task 6 AI service production URL — PARTIALLY VERIFIED, BLOCKED (no invented URL)
+- `render.yaml` separate `hireflow-ai` Docker + `hireflow-api` Node; Flask `/health`; `X-Internal-Api-Key`; `AI_SERVICE_URL` propagation; timeout; retry; 503/504/502/422/401 mapping; invalid response; production rejects localhost `AI_SERVICE_URL`; localhost scans; no secrets to frontend.
+- API live checks RUN against verified API `https://ia-assistant-1-6gut.onrender.com`: `/health` 200, `/health/db` connected. Frontend + backend production checks local.
+- Cannot verify which `AI_SERVICE_URL` Render uses (not readable; rule) and no verified AI URL. Probe `https://hireflow-ai.onrender.com/health` returned **503 Service Suspended** HTML (not Flask JSON); cannot assert ownership/deployment. README/PROGRESS AI URL = placeholder, not deployed. **Blocked:** supply actual Render hireflow-ai URL / deploy AI service / set backend `AI_SERVICE_URL` + `INTERNAL_API_KEY` match + redeploy, then verify `/health` + real analyze + auth/timeout. No URL invented; none printed. No production deploy performed.
+
+### Task 7 Production email configuration — IMPLEMENTED + TESTED + PREPARED, real delivery BLOCKED
+- Production rejects `console`/`test`/unset `EMAIL_DRIVER`; requires `EMAIL_FROM`; `RESEND_API_KEY` for resend; `BREVO_API_KEY` for brevo; **fail fast, no secrets printed**. Backend `EMAIL_DRIVER` + `EMAIL_FROM` added to production validation; `render.yaml` EMAIL_* sync:false (+BREVO/RESEND).
+- Resend + Brevo **HTTPS** correct URL/headers/body; per-attempt 10 s `AbortController`; one retry **network errors only**; provider HTTP no retry; safe error returns; templates text+HTML bilingual EN/FR; recruiter/candidate/reset correct URLs (production frontend domain checks for `NEXT_PUBLIC_APP_URL` + `CORS_ORIGIN` + `AI_SERVICE_URL` localhost in production; prod checks in `index.ts`); reset token not logged; generated password only inside outgoing email body; no frontend key.
+- Tests `backend/src/lib/email.test.ts` (14) + rollback + onboarding; `docs/EMAIL_SETUP.md` provider config + sender verification + test + production verification; choose Resend OR Brevo. **Render order EMAIL_* first.**
+- **Real email verification NOT run; no real emails; no Render/Vercel env changes; no provider keys invented.** Required external action listed. Prepared production verification procedure.
+
+### Regression actually run (this session)
+- Backend `npx tsc --noEmit` PASS; `npx prisma validate` PASS; backend `npx vitest run` **170 passed**; ai-service `pytest` **35 passed**; frontend production build PASS; no `localhost:4000` in client chunks.
+- Route crawl (Playwright real services; anonymous + CANDIDATE + RECRUITER; public reachable; private redirects correct portal; no 404 on listed routes). Phase12b screenshots + 0px overflow preserved.
+- Baseline was backend 124 / auth+onboarding 37 / frontend +4 / ai 35 at `0c6caf8`. Nothing removed/weakened.
+
+### Remaining manual actions
+- Confirm Render redeploy reached latest commit; set backend `EMAIL_DRIVER/EMAIL_FROM/RESEND_API_KEY` (or `BREVO_API_KEY`); match AI key + actual `AI_SERVICE_URL`; verify Neon `_prisma_migrations` + authorize migration w/ backup; real-email test w/ authorization.
+

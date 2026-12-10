@@ -195,7 +195,7 @@ The old self-chosen-password register flow (`POST /api/auth/register`) is remove
 7. **Password reset:** `/forgot-password` always shows the same neutral message; open the emailed link (`/reset-password?token=...`, 30-minute expiry, single-use) and set a new password.
 8. **Apply → analyze → status (through the Vercel proxy):** recruiter lists applications, runs a **real** analyze, changes status; candidate then sees the new status and **no** AI data.
 
-Local production-mode smoke (optional): backend `NODE_ENV=production` (plus `EMAIL_DRIVER=console` locally only, `CORS_ORIGIN=http://localhost:3000`), frontend `npm run build` with `NEXT_PUBLIC_API_URL` unset **and** `BACKEND_URL=http://localhost:4000` set before `next build`, then `next start`; exercise the flows above at `http://localhost:3000` (`/api/*` proxied, cookies set via the frontend origin).
+Local production-mode smoke (optional): **frontend production build only** — `npm run build` with `NEXT_PUBLIC_API_URL` unset + `BACKEND_URL=http://localhost:4000`, then `next start`; backend can run `NODE_ENV=development` (`EMAIL_DRIVER=console`, localhost `CORS_ORIGIN`) OR `NODE_ENV=production` with `CORS_ORIGIN=http://localhost:3000`... note full production env validation rejects localhost `CORS_ORIGIN`/`AI_SERVICE_URL`, so test full production validation only against real production URLs. Exercise flows at `http://localhost:3000`.
 
 ---
 

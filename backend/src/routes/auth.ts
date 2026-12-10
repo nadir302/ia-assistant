@@ -8,10 +8,10 @@ import {
   signToken,
 } from '../lib/auth'
 import { generateTemporaryPassword } from '../lib/password'
+import { checkCandidateStartRateLimit } from '../lib/rateLimitCandidateStart'
 import {
   createPasswordResetToken,
-  validatePasswordResetToken,
-  markResetTokenUsed,
+  resetPasswordWithToken,
   cleanupExpiredResetTokens,
 } from '../lib/password'
 import { emailSender, recruiterAccessTemplate, candidateAccountTemplate, passwordResetTemplate, validateEmailConfigForStartup } from '../lib/email'
@@ -59,7 +59,7 @@ const changePasswordSchema = z.object({
 })
 
 const candidateStartSchema = z.object({
-  email: z.string().email('Invalid email address.'),
+  email: z.string().trim().email('Invalid email address.'),
 })
 
 // Rate limit keys for candidate start and recruiter request-access
@@ -250,31 +250,16 @@ router.post('/reset-password', async (req, res) => {
   const { token, password } = parse.data
 
   try {
-    const userId = await validatePasswordResetToken(prisma, token)
-    if (!userId) {
+    const passwordHash = await hashPassword(password)
+
+    // Atomic single-use consumption + password update + sibling invalidation.
+    const consumed = await resetPasswordWithToken(prisma, token, passwordHash)
+    if (!consumed) {
       res.status(400).json({
         error: { code: 'INVALID_TOKEN', message: 'Invalid or expired reset token.' },
       })
       return
     }
-
-    const passwordHash = await hashPassword(password)
-
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        password: passwordHash,
-        passwordIsTemporary: false,
-      },
-    })
-
-    await markResetTokenUsed(prisma, token)
-
-    // Invalidate any other unused reset tokens for this user
-    await prisma.passwordResetToken.updateMany({
-      where: { userId, used: false },
-      data: { used: true },
-    })
 
     res.json({ message: 'Password reset successful.' })
   } catch (err) {
@@ -361,6 +346,17 @@ router.post('/candidate/start', async (req, res) => {
   }
 
   const { email } = parse.data
+
+  // Per-email hourly rate limit (3/hr), checked atomically before any awaits.
+  if (!checkCandidateStartRateLimit(email)) {
+    res.status(429).json({
+      error: {
+        code: 'TOO_MANY_REQUESTS',
+        message: 'Too many requests, please try again later.',
+      },
+    })
+    return
+  }
 
   try {
     const existingUser = await prisma.user.findUnique({ where: { email } })
