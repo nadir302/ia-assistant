@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ChangePasswordForm } from '@/components/auth/change-password-form'
 import { Upload, FileText, Trash2, Star, Download, X } from 'lucide-react'
 
 const profileSchema = z.object({
@@ -309,6 +310,18 @@ export default function CandidateProfilePage() {
               <iframe src={previewUrl} className="w-full h-[500px] bg-white" title="CV preview" />
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card id="change-password">
+        <CardHeader>
+          <CardTitle className="text-base">Change password</CardTitle>
+          <CardDescription>Use this if you are signing in with a generated temporary password.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="max-w-md">
+            <ChangePasswordForm />
+          </div>
         </CardContent>
       </Card>
 

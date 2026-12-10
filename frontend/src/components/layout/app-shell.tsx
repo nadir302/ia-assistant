@@ -125,7 +125,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">{children}</div>
+          <div className="mx-auto max-w-7xl">
+            {user?.passwordIsTemporary && (
+              <div role="status" className="mb-6 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                <span>You are using a generated password, change it</span>
+                <Link
+                  href={user.role === 'RECRUITER' ? '/dashboard/company#change-password' : '/dashboard/profile#change-password'}
+                  className="shrink-0 font-medium text-amber-900 underline-offset-4 hover:underline"
+                >
+                  Change password
+                </Link>
+              </div>
+            )}
+            {children}
+          </div>
         </main>
       </div>
     </div>

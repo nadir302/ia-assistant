@@ -53,6 +53,15 @@ HireFlow sends emails for recruiter access requests, candidate account creation,
 - **Dev/test:** `EMAIL_DRIVER=console` (prints to stdout) or `EMAIL_DRIVER=test` (in-memory capture)
 - **Production:** `EMAIL_DRIVER=resend` or `EMAIL_DRIVER=brevo` with the corresponding API key
 
+### Render order — EMAIL_* first (read before first deploy)
+
+1. **Backend `EMAIL_*` env vars first.** On the `hireflow-api` Render service set `EMAIL_DRIVER` (`resend` or `brevo`), `EMAIL_FROM`, and `RESEND_API_KEY` / `BREVO_API_KEY` **before** the first production start/redeploy. Production boot (`validateEmailConfigForStartup` + `validateProductionEnv` in `backend/src/index.ts`) fails fast — without printing secrets — when `EMAIL_DRIVER`/`EMAIL_FROM` are missing, the driver is `console`/`test`, or the matching API key is absent. The backend will not boot until these are set.
+2. Create/deploy the AI service (`hireflow-ai`, Docker) and note its URL.
+3. Set the remaining backend env vars (`DATABASE_URL` pooled, `DIRECT_URL` direct, `JWT_SECRET`, `INTERNAL_API_KEY`, `AI_SERVICE_URL` = AI service URL, `CORS_ORIGIN`, `NODE_ENV=production`, `STORAGE_DRIVER=postgres`) and deploy; check `/health` and `/health/db`.
+4. Deploy Vercel with `BACKEND_URL` = backend URL and `NEXT_PUBLIC_API_URL` empty (proxy).
+5. Set backend `CORS_ORIGIN` to the exact Vercel URL (no trailing slash), e.g. `https://hireflow-frontend-rho.vercel.app`, and redeploy the backend.
+6. Seed demo data only when ready (requires `SEED_DEMO=1` / `--demo`, Neon `DATABASE_URL` in that terminal session only).
+
 ### Build and start
 
 Render detects `backend/package.json`.
@@ -173,23 +182,27 @@ Switch by setting `STORAGE_DRIVER=postgres` in the backend env. No code changes 
 
 ---
 
-## 6. Local production verification
+## 6. Live verification — new role-based flows (replace old register/login tests)
 
-To verify the production cookie/proxy flow locally without deploying:
+The old self-chosen-password register flow (`POST /api/auth/register`) is removed. Verify with the new flows on the live URLs (use `curl.exe`; first Render request may take up to ~90 s on free tier — retry; run `scripts/warmup.ps1` first):
 
-1. Start the backend with `NODE_ENV=production` and all required prod env vars.
-2. Build and start the frontend in production mode:
-   ```
-   cd frontend && npm run build && NEXT_PUBLIC_API_URL= BACKEND_URL=http://localhost:4000 npm run start
-   ```
-3. The frontend serves at http://localhost:3000; `/api/*` is proxied to http://localhost:4000.
-4. Test login, apply, analyze, and status change through http://localhost:3000 (cookies set via the proxy).
+1. **Health:** `GET <API_URL>/health`, `GET <API_URL>/health/db`, `GET <AI_URL>/health` (AI URL only once the `hireflow-ai` service is actually deployed — do not assume it).
+2. **Proxy:** `GET <FRONTEND_URL>/api/auth/me` without a cookie returns JSON `401` from the backend (not HTML/404).
+3. **Public jobs (logged out):** open `<FRONTEND_URL>/jobs` and a job detail — both return 200 without login; drafts/closed stay hidden. Click **Apply now** logged out → lands on `/candidates/continue?next=%2Fjobs%2F<id>%2Fapply`.
+4. **Candidate email-first:** on `/candidates/register` or `/candidates/continue`, submit only an email → you receive a temporary password by email → step 2 password → continue the apply flow (CV, message, review, submit).
+5. **Recruiter request-access:** on `/recruiters/register` submit company name, company email, ICE (exactly 15 digits), contact name → neutral confirmation; login details arrive by email (check spam). Sign in at `/recruiters/login` with the emailed temporary password; the dashboard shows the non-blocking banner and the change-password form (candidate: Profile page; recruiter: Company page).
+6. **Wrong portal:** candidate credentials on `/recruiters/login` (and vice versa) return `403 WRONG_PORTAL` with **no** `Set-Cookie`. Wrong password returns the generic `401`.
+7. **Password reset:** `/forgot-password` always shows the same neutral message; open the emailed link (`/reset-password?token=...`, 30-minute expiry, single-use) and set a new password.
+8. **Apply → analyze → status (through the Vercel proxy):** recruiter lists applications, runs a **real** analyze, changes status; candidate then sees the new status and **no** AI data.
+
+Local production-mode smoke (optional): backend `NODE_ENV=production` (plus `EMAIL_DRIVER=console` locally only, `CORS_ORIGIN=http://localhost:3000`), frontend `npm run build` with `NEXT_PUBLIC_API_URL` unset **and** `BACKEND_URL=http://localhost:4000` set before `next build`, then `next start`; exercise the flows above at `http://localhost:3000` (`/api/*` proxied, cookies set via the frontend origin).
 
 ---
 
 ## 7. Checklist before deploying
 
-- [ ] `DATABASE_URL`, `JWT_SECRET`, `INTERNAL_API_KEY`, `AI_SERVICE_URL`, `CORS_ORIGIN` set in backend
+- [ ] `EMAIL_DRIVER` (`resend`/`brevo`), `EMAIL_FROM`, and `RESEND_API_KEY`/`BREVO_API_KEY` set on the backend **first** (production boot fails fast without them)
+- [ ] `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `INTERNAL_API_KEY`, `AI_SERVICE_URL`, `CORS_ORIGIN` set in backend
 - [ ] `INTERNAL_API_KEY` matches between backend and AI service
 - [ ] `NEXT_PUBLIC_API_URL` empty (prod proxy) or set to backend URL (dev)
 - [ ] `BACKEND_URL` set in frontend

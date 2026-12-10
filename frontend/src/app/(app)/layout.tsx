@@ -1,9 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
+import { Briefcase } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { AppShell } from '@/components/layout/app-shell'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
 function isPublicPath(pathname: string): boolean {
@@ -57,7 +60,33 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    // Public access: render children without AppShell
+    if (isPublicPath(pathname)) {
+      return (
+        <div className="min-h-screen bg-[#F8FAFC]">
+          <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+              <Link href="/" className="flex items-center gap-2">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white">
+                  <Briefcase className="h-5 w-5" />
+                </div>
+                <span className="text-xl font-semibold tracking-tight text-slate-900">HireFlow</span>
+              </Link>
+              <nav className="flex items-center gap-3">
+                <Link href="/jobs" className="hidden text-sm font-medium text-slate-600 hover:text-slate-900 sm:inline-flex">Jobs</Link>
+                <Link href="/candidates/login" className="inline-flex">
+                  <Button variant="ghost">Sign in</Button>
+                </Link>
+                <Link href="/recruiters/register">
+                  <Button>Hire talent</Button>
+                </Link>
+              </nav>
+            </div>
+          </header>
+          <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        </div>
+      )
+    }
+    // Private path: redirect effect above sends the user to the right portal
     return <>{children}</>
   }
 

@@ -540,12 +540,21 @@ Ports 3000/4000/5000: clean (no listeners) after all verification.
 ### Live deployment
 - Frontend: https://hireflow-frontend-rho.vercel.app
 - Backend API: https://ia-assistant-1-6gut.onrender.com
-- AI service: https://ia-assistant-1-6gut.onrender.com
+- AI service: https://REPLACE_WITH_AI_URL.onrender.com (placeholder — not confirmed deployed; do not assume the AI service is live)
 
 ### Environment variables to add on Render (names only)
-- Backend: EMAIL_DRIVER, EMAIL_FROM, RESEND_API_KEY (or BREVO_API_KEY)
+- Backend: EMAIL_DRIVER, EMAIL_FROM, RESEND_API_KEY (or BREVO_API_KEY) — set EMAIL_* FIRST (production boot fails fast without them)
 - No changes to existing secrets
 
 ### Verification
 - No processes left on ports 3000/4000/5000.
+
+## Correction pass — evidence, screenshots, docs (this commit)
+
+- Test-count reconciliation (evidence via `git show`/`git grep` per commit): 109 runtime tests at Phase 12A (`742aab4`) + 4 WRONG_PORTAL tests added in `78e2d25` = 113; onboarding commit `fcc3a24` removed the 4 `/api/auth/register` tests from `auth.test.ts` (26→22 its, endpoint deleted) and added 15 onboarding tests = 124. Other test files' helpers were rewritten to create users via Prisma (no its added/removed).
+- Completed spec items missing at `fcc3a24`: temporary-password banner + change-password forms (candidate Profile, recruiter Company), public jobs header ("Sign in" / "Hire talent") with page padding, logged-out Apply → `/candidates/continue?next=...` wiring on job detail, forgot-password link on login forms, `passwordIsTemporary` in frontend `AuthUser`.
+- README: duplicate AI URL fixed (placeholder, not deployed), duplicate Live deployment block removed, testing table 99→124. `render.yaml`: EMAIL_* env vars added (sync:false). `docs/DEPLOYMENT.md`: Render order (EMAIL_* first) + new-flow live verification replacing old register instructions.
+- Screenshots: Playwright (real local backend+frontend, production build with proxy) — 20 PNGs in `docs/screenshots/phase12b/` (375x812 + 1440x900 × 10 screens) + `overflow-results.json` (0px on all 18 page/viewport checks). Reviewed images; fixes above came from that review. Also applied the onboarding migration to the LOCAL `hireflow` DB (was missing `Company.ice`; Neon untouched by this pass).
+- Tests actually run this pass: backend `vitest run src/routes/auth.test.ts src/routes/onboarding.test.ts` 37/37 PASS; frontend production build PASS (no `localhost:4000` in client chunks). Full-suite 124/124 was run at `fcc3a24`.
+- Known remaining gaps (honest): no rate limiter on `POST /api/auth/candidate/start`; email-failure rollback paths exist in code but are not exercised by tests (test driver cannot fail — the former rollback test only checks the happy path); reset-token expiry/single-use via the reset endpoint is not directly tested (hash-only storage is).
 

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ChangePasswordForm } from '@/components/auth/change-password-form'
 
 const schema = z.object({
   name: z.string().min(1, 'Company name is required.'),
@@ -105,6 +106,18 @@ export default function CompanyPage() {
               </div>
             </form>
           )}
+        </CardContent>
+      </Card>
+
+      <Card id="change-password">
+        <CardHeader>
+          <CardTitle className="text-base">Change password</CardTitle>
+          <CardDescription>Use this if you are signing in with a generated temporary password.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="max-w-md">
+            <ChangePasswordForm />
+          </div>
         </CardContent>
       </Card>
     </div>

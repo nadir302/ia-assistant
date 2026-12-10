@@ -152,7 +152,7 @@ The frontend calls the backend directly in dev. In production, leave `NEXT_PUBLI
 
 - Frontend (Vercel): https://hireflow-frontend-rho.vercel.app
 - Backend API (Render): https://ia-assistant-1-6gut.onrender.com
-- AI service (Render): https://ia-assistant-1-6gut.onrender.com
+- AI service (Render): https://REPLACE_WITH_AI_URL.onrender.com  *(placeholder — not confirmed deployed; set EMAIL_* env vars first on Render backend)*
 
 Portal URLs:
 - Candidate register: https://hireflow-frontend-rho.vercel.app/candidates/register
@@ -264,7 +264,7 @@ cd frontend && npm run build      # production build
 
 | Suite | Result |
 |---|---|
-| Backend | 99 tests pass (auth, companies, jobs, candidates, applications, dashboard, security) |
+| Backend | 124 tests pass (auth, companies, jobs, candidates, applications, dashboard, security, onboarding) |
 | AI service | 35 tests pass (extraction, scoring, evidence, scoring matrix, bugfixes) |
 | Frontend | Production build passes |
 | Overflow | 0 px on all key routes (desktop + mobile) |
@@ -288,18 +288,9 @@ Security suite (`backend/src/routes/security.test.ts`, 36 tests) covers JWT vali
 
 ## Deployment
 
-See `docs/DEPLOYMENT.md` for Render (backend + AI service) and Vercel (frontend) settings, `render.yaml` example, required production env variables, and the ephemeral-disk storage strategy.
+See `docs/DEPLOYMENT.md` for Render (backend + AI service) and Vercel (frontend) settings, `render.yaml`, required production env variables, and the ephemeral-disk storage strategy.
 
-## Live deployment
-
-- Frontend (Vercel): https://hireflow-frontend-rho.vercel.app
-- Backend API (Render): https://ia-assistant-1-6gut.onrender.com
-- AI service (Render): https://ia-assistant-1-6gut.onrender.com
-- Portal URLs:
-  - Candidate register: https://hireflow-frontend-rho.vercel.app/candidates/register
-  - Candidate login: https://hireflow-frontend-rho.vercel.app/candidates/login
-  - Recruiter register: https://hireflow-frontend-rho.vercel.app/recruiters/register
-  - Recruiter login: https://hireflow-frontend-rho.vercel.app/recruiters/login
+**Render order — `EMAIL_*` first:** on the backend service set `EMAIL_DRIVER` (`resend` or `brevo`), `EMAIL_FROM`, and the matching API key **before** the first production start/redeploy. Production boot fails fast (never prints secrets) when `EMAIL_DRIVER`/`EMAIL_FROM`/key are missing or the driver is `console`/`test`, so email config must be in place before the backend can boot. See `docs/DEPLOYMENT.md`.
 
 ## Demo accounts
 
@@ -312,7 +303,7 @@ AI analyses are run live in the demo (not pre-generated). See `docs/DEMO_SCRIPT.
 
 ## Screenshots
 
-`docs/screenshots/` contains captures from each UI phase (phase4–phase10) at 375×812 and 1440×900: auth pages, design system, company/jobs, candidate profile/CV, job discovery, applications, recruiter review, AI panel (before/after real analysis), status dialogs, candidate timeline, and AI-error states.
+`docs/screenshots/` contains captures from each UI phase (phase4–phase10) at 375×812 and 1440×900: auth pages, design system, company/jobs, candidate profile/CV, job discovery, applications, recruiter review, AI panel (before/after real analysis), status dialogs, candidate timeline, and AI-error states. Role-based onboarding screens (public jobs, candidate continue, recruiter request-access, temporary-password banner, change-password, forgot/reset) are in `docs/screenshots/phase12b/`.
 
 ## Known limitations (honest)
 

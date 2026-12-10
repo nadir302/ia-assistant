@@ -1,0 +1,74 @@
+[
+  {
+    "label": "public-jobs-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "public-job-detail-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "candidate-continue-step1-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "candidate-continue-step2-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "recruiter-request-access-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "recruiter-dashboard-banner-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "change-password-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "forgot-password-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "reset-password-mobile",
+    "overflowX": 0
+  },
+  {
+    "label": "public-jobs-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "public-job-detail-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "candidate-continue-step1-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "candidate-continue-step2-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "recruiter-request-access-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "recruiter-dashboard-banner-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "change-password-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "forgot-password-desktop",
+    "overflowX": 0
+  },
+  {
+    "label": "reset-password-desktop",
+    "overflowX": 0
+  }
+]

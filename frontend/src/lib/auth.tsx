@@ -11,6 +11,7 @@ export interface AuthUser {
   role: Role
   name?: string | null
   companyName?: string | null
+  passwordIsTemporary?: boolean
   profile?: any
 }
 

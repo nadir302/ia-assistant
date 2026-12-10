@@ -169,13 +169,17 @@ export default function JobDetailPage() {
                       <Button className="w-full">Apply now</Button>
                     </Link>
                   )
+                ) : user ? (
+                  <p className="text-sm text-slate-600">Sign in as a candidate to apply for this role.</p>
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-sm text-slate-600">Sign in as a candidate to apply for this role.</p>
-                    <Link href="/candidates/login" className="block">
-                      <Button variant="outline" className="w-full">Candidate sign in</Button>
+                    <Link href={`/candidates/continue?next=${encodeURIComponent(`/jobs/${job.id}/apply`)}`} className="block">
+                      <Button className="w-full">Apply now</Button>
                     </Link>
-                    <p className="text-xs text-slate-500">New to HireFlow? <Link href="/candidates/register" className="text-primary hover:underline">Create an account</Link></p>
+                    <p className="text-xs text-slate-500">
+                      Already have a candidate account?{' '}
+                      <Link href="/candidates/login" className="text-primary hover:underline">Sign in</Link>
+                    </p>
                   </div>
                 )}
               </CardContent>
