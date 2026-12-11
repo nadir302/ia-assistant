@@ -617,3 +617,9 @@ Ports 3000/4000/5000: clean (no listeners) after all verification.
 - Docs: `README.md` env table, `docs/DEPLOYMENT.md` (env table, Render order EMAIL_* → AI → redeploy, proxy/rate-limit section, demo values), `backend/.env.example`, `render.yaml` (`TRUST_PROXY_HOPS=2`, `ENABLE_IP_DEBUG=false`; rate-limit vars documented as optional comments).
 - Tests actually run: backend `npx vitest run` **179 passed** (16 files; was 170, +9 hardening), `npx tsc --noEmit` PASS, ai-service `pytest` **35 passed**, frontend production build PASS (no `localhost:4000` in client chunks). One brittle source-grep assertion in `security.test.ts` updated to an equivalent behavioural config assertion (prod cap 5 verified via env override) — intent preserved, no test removed/weakened.
 - No Render/Vercel env vars touched, no secrets read/printed, no production data changed.
+
+## Recruiter request-access silent-failure fix (this commit)
+
+- Root causes addressed: (1) company email already used by an existing user account (e.g. a candidate account) made the transaction fail and returned a neutral 200 with no email; (2) company slug collisions did the same. Both masked the real reason from the visitor.
+- `POST /api/recruiters/request-access` now: company ICE/email duplicates stay neutral (unchanged); an email belonging to an existing user returns clear **409 EMAIL_ALREADY_EXISTS** with an explanatory message (frontend toast shows it + new hint on the form: use an email not already registered); slugs are uniquified (`acme-corp`, `acme-corp-2`, …) with retry on slug races; P2002 email races are distinguished by re-checking for a competing company; server logs only error code + target fields on create failure (never values/passwords).
+- Tests: onboarding 17/17 (added: candidate-email conflict → 409/no company/no email; slug collision → uniquified slug + email sent). Full backend 181/181, frontend build PASS. No Render/Vercel env changes, no real emails sent.

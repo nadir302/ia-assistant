@@ -146,51 +146,106 @@ router.post('/request-access', async (req, res) => {
       return
     }
 
+    // An email can only belong to ONE account (candidate OR recruiter).
+    // If a user already exists with this email (e.g. a candidate account),
+    // creating the recruiter would fail silently — tell the visitor clearly.
+    const existingUser = await prisma.user.findUnique({
+      where: { email: companyEmail },
+      select: { id: true },
+    })
+    if (existingUser) {
+      res.status(409).json({
+        error: {
+          code: 'EMAIL_ALREADY_EXISTS',
+          message: 'An account already exists with this email. Use a different company email, or sign in through your existing portal.',
+          fields: { companyEmail: 'An account already exists with this email.' },
+        },
+      })
+      return
+    }
+
     const temporaryPassword = generateTemporaryPassword()
     const passwordHash = await hashPassword(temporaryPassword)
 
-    const companySlug = companyName
+    const baseSlug = companyName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'company'
 
-    let userId: string
-    try {
-      const result = await prisma.$transaction(async (tx) => {
-        const company = await tx.company.create({
-          data: {
-            name: companyName,
-            slug: companySlug,
-            ice,
-            email: companyEmail,
-          },
-        })
-        const user = await tx.user.create({
-          data: {
-            email: companyEmail,
-            password: passwordHash,
-            role: UserRole.RECRUITER,
-            passwordIsTemporary: true,
-          },
-        })
-        await tx.recruiterProfile.create({
-          data: {
-            userId: user.id,
-            companyId: company.id,
-            name: contactName,
-          },
-        })
-        return { userId: user.id }
-      })
-      userId = result.userId
-    } catch (err) {
-      // Unique constraint race condition: treat as duplicate, neutral response
+    const uniquifySlug = async (): Promise<string> => {
+      let slug = baseSlug
+      let n = 2
+      while (await prisma.company.findUnique({ where: { slug }, select: { id: true } })) {
+        slug = `${baseSlug}-${n}`
+        n += 1
+      }
+      return slug
+    }
+
+    const neutralReceived = () =>
       res.status(200).json({
         status: 'REQUEST_RECEIVED',
         message: 'If the details are valid, login details were sent to the company email.',
       })
-      return
+
+    let userId: string | null = null
+    for (let attempt = 0; attempt < 5 && !userId; attempt++) {
+      try {
+        const companySlug = await uniquifySlug()
+        const result = await prisma.$transaction(async (tx) => {
+          const company = await tx.company.create({
+            data: {
+              name: companyName,
+              slug: companySlug,
+              ice,
+              email: companyEmail,
+            },
+          })
+          const user = await tx.user.create({
+            data: {
+              email: companyEmail,
+              password: passwordHash,
+              role: UserRole.RECRUITER,
+              passwordIsTemporary: true,
+            },
+          })
+          await tx.recruiterProfile.create({
+            data: {
+              userId: user.id,
+              companyId: company.id,
+              name: contactName,
+            },
+          })
+          return { userId: user.id }
+        })
+        userId = result.userId
+      } catch (err: any) {
+        const target: string[] = Array.isArray(err?.meta?.target) ? err.meta.target : []
+        // Server-side diagnostic only (code + field names, never values/passwords)
+        console.error('Request access create failed:', err?.code ?? 'unknown', target.join(','))
+        if (err?.code === 'P2002' && target.includes('slug') && attempt < 4) {
+          continue // slug race: retry with a fresh uniquified slug
+        }
+        if (err?.code === 'P2002' && target.includes('email')) {
+          // Race: a competing company was created -> neutral; otherwise the
+          // email belongs to an existing user account -> clear 409.
+          const racedCompany = await prisma.company.findUnique({ where: { email: companyEmail }, select: { id: true } }).catch(() => null)
+          if (racedCompany) { neutralReceived(); return }
+          res.status(409).json({
+            error: {
+              code: 'EMAIL_ALREADY_EXISTS',
+              message: 'An account already exists with this email. Use a different company email, or sign in through your existing portal.',
+              fields: { companyEmail: 'An account already exists with this email.' },
+            },
+          })
+          return
+        }
+        // ICE race / other conflicts: neutral by design
+        neutralReceived()
+        return
+      }
     }
+    if (!userId) { neutralReceived(); return }
 
     // Send the temporary password by email
     try {

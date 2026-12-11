@@ -253,6 +253,65 @@ describe('Recruiter request-access', () => {
     expect(res.status).toBe(200)
     expect(res.body.status).toBe('REQUEST_RECEIVED')
   })
+
+  it('email already used by a candidate account returns clear 409, creates nothing, sends no email', async () => {
+    const app = createApp()
+    const prisma = getPrisma()
+    const takenEmail = 'taken.by.candidate@example.com'
+    const candidateUser = await prisma.user.create({
+      data: { email: takenEmail, password: await hashPassword('x'), role: UserRole.CANDIDATE },
+    })
+    await prisma.candidateProfile.create({ data: { userId: candidateUser.id, name: 'Taken' } })
+
+    const res = await request(app)
+      .post('/api/recruiters/request-access')
+      .send({
+        companyName: 'Conflict Corp',
+        companyEmail: takenEmail,
+        ice: '555555555555555',
+        contactName: 'Jane Doe',
+      })
+
+    expect(res.status).toBe(409)
+    expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS')
+    expect(res.body.error.message).toContain('already exists')
+    expect(res.body.error.fields.companyEmail).toBeTruthy()
+
+    // No company created, no email sent, candidate account untouched
+    expect(await prisma.company.findUnique({ where: { ice: '555555555555555' } })).toBeNull()
+    expect(getCapturedEmails().length).toBe(0)
+    expect((await prisma.user.findUnique({ where: { email: takenEmail } }))!.role).toBe(UserRole.CANDIDATE)
+  })
+
+  it('company slug collision does not block creation: slug is uniquified and email is sent', async () => {
+    const app = createApp()
+    const prisma = getPrisma()
+    // Pre-existing company occupying the derived slug, with different email/ICE
+    await prisma.company.create({
+      data: { name: 'Acme Corp', slug: 'acme-corp', ice: '111111111111111', email: 'first@acme.com' },
+    })
+
+    const res = await request(app)
+      .post('/api/recruiters/request-access')
+      .send({
+        companyName: 'Acme Corp',
+        companyEmail: 'hr@acme-new.com',
+        ice: '222222222222222',
+        contactName: 'Jane Doe',
+      })
+
+    expect(res.status).toBe(200)
+    expect(res.body.status).toBe('REQUEST_RECEIVED')
+
+    const company = await prisma.company.findUnique({ where: { ice: '222222222222222' } })
+    expect(company).not.toBeNull()
+    expect(company!.slug).not.toBe('acme-corp')
+    expect(company!.slug).toMatch(/^acme-corp/)
+
+    const emails = getCapturedEmails()
+    expect(emails.length).toBe(1)
+    expect(emails[0].to).toBe('hr@acme-new.com')
+  })
 })
 
 describe('Candidate email-first start', () => {

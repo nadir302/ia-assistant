@@ -86,6 +86,9 @@ export default function RecruiterRequestAccessPage() {
           </p>
         </div>
 
+        <p className="text-xs text-slate-500 leading-relaxed">
+          Use a company email that is not already registered on HireFlow (an email can only belong to one account — candidate or recruiter).
+        </p>
         <p className="text-sm text-slate-500">
           We&apos;ll send login details to your company email. No password needed now.
         </p>
