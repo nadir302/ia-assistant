@@ -183,6 +183,14 @@ Portal URLs:
 | `EMAIL_FROM` | `noreply@hireflow.demo` | sender address for emails |
 | `RESEND_API_KEY` | - | required when `EMAIL_DRIVER=resend` |
 | `BREVO_API_KEY` | - | required when `EMAIL_DRIVER=brevo` |
+| `TRUST_PROXY_HOPS` | `2` | trusted proxy hops (Vercel → Render); verify via debug endpoint |
+| `ENABLE_IP_DEBUG` | `false` | `true` only temporarily enables `GET /api/debug/ip`; never leave on |
+| `AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS` | `5` / `900000` | login per IP (prod defaults; dev/test `100`/`60000`) |
+| `ANALYZE_RATE_LIMIT_MAX` / `ANALYZE_RATE_LIMIT_WINDOW_MS` | `10` / `900000` | analyze per IP (prod; dev/test `50`/`60000`) |
+| `CANDIDATE_START_RATE_LIMIT_MAX` / `..._WINDOW_MS` | `3` / `3600000` | candidate/start per normalized email |
+| `RECRUITER_REQUEST_ACCESS_RATE_LIMIT_MAX_PER_IP` / `..._MAX_PER_EMAIL` / `..._WINDOW_MS` | `5` / `5` / `3600000` | recruiter request-access per IP + per email |
+
+All 429 responses include `Retry-After` (header + `retryAfter` in body). **Render order:** `EMAIL_*` first → AI service (`hireflow-ai`) → backend remaining env (`AI_SERVICE_URL` etc.) → redeploy → Vercel → `CORS_ORIGIN` → redeploy.
 
 ### Frontend (`frontend/.env.local`)
 

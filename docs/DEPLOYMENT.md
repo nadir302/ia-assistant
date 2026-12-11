@@ -45,6 +45,14 @@ Never commit real secrets. Use `.env` locally and platform secret stores in prod
 | `EMAIL_FROM` | Yes | Sender email address for outgoing emails |
 | `RESEND_API_KEY` | Yes (if resend) | Resend API key |
 | `BREVO_API_KEY` | Yes (if brevo) | Brevo API key |
+| `TRUST_PROXY_HOPS` | No | Default `2` (Vercel rewrite → Render proxy). Verify via debug endpoint below |
+| `ENABLE_IP_DEBUG` | No | Default `false`. `true` only temporarily enables `GET /api/debug/ip` |
+| `AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS` | No | Login per IP. Defaults prod `5`/`900000`, dev/test `100`/`60000` |
+| `ANALYZE_RATE_LIMIT_MAX` / `ANALYZE_RATE_LIMIT_WINDOW_MS` | No | Analyze per IP. Defaults prod `10`/`900000`, dev/test `50`/`60000` |
+| `CANDIDATE_START_RATE_LIMIT_MAX` / `..._WINDOW_MS` | No | Candidate start per normalized email. Defaults `3`/`3600000` |
+| `RECRUITER_REQUEST_ACCESS_RATE_LIMIT_MAX_PER_IP` / `..._MAX_PER_EMAIL` / `..._WINDOW_MS` | No | Recruiter request-access. Defaults `5`/`5`/`3600000` |
+
+All 429 responses set `Retry-After` (header, seconds) and include `retryAfter` in the error body. `express-rate-limit` changes (`AUTH_*`, `ANALYZE_*`) need a restart/redeploy; candidate/recruiter limits read env on every check.
 
 ### Email configuration
 
@@ -55,12 +63,53 @@ HireFlow sends emails for recruiter access requests, candidate account creation,
 
 ### Render order — EMAIL_* first (read before first deploy)
 
-1. **Backend `EMAIL_*` env vars first.** On the `hireflow-api` Render service set `EMAIL_DRIVER` (`resend` or `brevo`), `EMAIL_FROM`, and `RESEND_API_KEY` / `BREVO_API_KEY` **before** the first production start/redeploy. Production boot (`validateEmailConfigForStartup` + `validateProductionEnv` in `backend/src/index.ts`) fails fast — without printing secrets — when `EMAIL_DRIVER`/`EMAIL_FROM` are missing, the driver is `console`/`test`, or the matching API key is absent. The backend will not boot until these are set.
-2. Create/deploy the AI service (`hireflow-ai`, Docker) and note its URL.
-3. Set the remaining backend env vars (`DATABASE_URL` pooled, `DIRECT_URL` direct, `JWT_SECRET`, `INTERNAL_API_KEY`, `AI_SERVICE_URL` = AI service URL, `CORS_ORIGIN`, `NODE_ENV=production`, `STORAGE_DRIVER=postgres`) and deploy; check `/health` and `/health/db`.
+1. **Backend `EMAIL_*` env vars first.** On the `hireflow-api` Render service set `EMAIL_DRIVER` (`resend` or `brevo`), `EMAIL_FROM`, and `RESEND_API_KEY` / `BREVO_API_KEY` **before** the first production start/redeploy. Production boot (`validateEmailConfigForStartup` + `validateProductionEnv` in `backend/src/index.ts`) fails fast — the boot log names exactly which variables are missing (names only, never values) — when those are missing, the driver is `console`/`test`, or the matching API key is absent. The backend will not boot until these are set.
+2. **Then the AI service.** Create/deploy `hireflow-ai` (Docker, rootDir `ai-service`) and note its real URL. Do not assume `https://hireflow-ai.onrender.com` is deployed (it probes as suspended until you deploy/unsuspend it).
+3. **Then redeploy the backend** with the remaining env vars (`DATABASE_URL` pooled, `DIRECT_URL` direct, `JWT_SECRET`, `INTERNAL_API_KEY`, `AI_SERVICE_URL` = real AI service URL, `CORS_ORIGIN`, `NODE_ENV=production`, `STORAGE_DRIVER=postgres`, `TRUST_PROXY_HOPS=2`); check `/health` and `/health/db`.
 4. Deploy Vercel with `BACKEND_URL` = backend URL and `NEXT_PUBLIC_API_URL` empty (proxy).
-5. Set backend `CORS_ORIGIN` to the exact Vercel URL (no trailing slash), e.g. `https://hireflow-frontend-rho.vercel.app`, and redeploy the backend.
+5. Set backend `CORS_ORIGIN` to the exact Vercel URL (no trailing slash), e.g. `https://hireflow-frontend-rho.vercel.app`, and **redeploy the backend** again.
 6. Seed demo data only when ready (requires `SEED_DEMO=1` / `--demo`, Neon `DATABASE_URL` in that terminal session only).
+
+### Proxy IP identity + rate limits (verify before demo day)
+
+Requests reach Express through **Vercel's rewrite, then Render's proxy**, so
+`req.ip` depends on `TRUST_PROXY_HOPS` (default `2`). If hops are wrong, every
+visitor can share one counter (or a spoofed entry can be trusted).
+
+**Verify on the live site (two networks):**
+
+1. Render backend → Environment: set `ENABLE_IP_DEBUG=true`, save/redeploy.
+2. From network A: `curl.exe https://<API_URL>/api/debug/ip` →
+   `{"ip":"<your-real-ip>","xForwardedForEntries":2}`.
+3. From a different network B (phone hotspot / VPN off): repeat. The `ip`
+   values **must differ** and each should look like your real public IP (not a
+   shared proxy/Vercel/Render IP). `xForwardedForEntries` is normally 2
+   (client + Vercel). Set `TRUST_PROXY_HOPS` to that count if it differs, redeploy.
+4. **Turn it off immediately after:** set `ENABLE_IP_DEBUG=false`, redeploy,
+   confirm `GET /api/debug/ip` returns 404. Never leave it enabled in production.
+
+While disabled (default), `GET /api/debug/ip` returns 404 and reveals nothing.
+The endpoint returns only `ip` + entry **count** — never raw `X-Forwarded-For`
+values.
+
+**429s:** login, analyze, candidate-start and recruiter request-access all
+return HTTP 429 with a `Retry-After` header (seconds) and `retryAfter` in the
+error body. All limits are env-configurable (see table above).
+
+**Recommended demo-day values (shared office/NAT network, temporary):**
+all viewers may share one public IP, so per-IP limits can lock the room out:
+
+```text
+TRUST_PROXY_HOPS=2
+AUTH_RATE_LIMIT_MAX=50
+ANALYZE_RATE_LIMIT_MAX=50
+RECRUITER_REQUEST_ACCESS_RATE_LIMIT_MAX_PER_IP=50
+# keep per-email limits tight:
+CANDIDATE_START_RATE_LIMIT_MAX=3
+RECRUITER_REQUEST_ACCESS_RATE_LIMIT_MAX_PER_EMAIL=5
+```
+
+Revert to defaults after the demo (restart required for `AUTH_*`/`ANALYZE_*`).
 
 ### Build and start
 

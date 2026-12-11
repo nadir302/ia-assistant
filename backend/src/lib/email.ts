@@ -231,18 +231,27 @@ export function validateEmailConfigForStartup(): void {
 
   if (env === 'production') {
     if (driver === 'console' || driver === 'test') {
+      throw new Error('EMAIL_DRIVER is set to a development-only driver and is not allowed in production. Use resend or brevo.')
+    }
+    if (driver && driver !== 'resend' && driver !== 'brevo') {
+      throw new Error('EMAIL_DRIVER is invalid in production (use resend or brevo).')
+    }
+
+    const missing: string[] = []
+    if (!driver) missing.push('EMAIL_DRIVER')
+    if (driver === 'resend' && !process.env.RESEND_API_KEY) missing.push('RESEND_API_KEY')
+    if (driver === 'brevo' && !process.env.BREVO_API_KEY) missing.push('BREVO_API_KEY')
+    if (!from) missing.push('EMAIL_FROM')
+
+    if (missing.length) {
+      const details: string[] = []
+      if (missing.includes('EMAIL_DRIVER')) details.push('EMAIL_DRIVER is missing')
+      if (missing.includes('RESEND_API_KEY')) details.push('RESEND_API_KEY is missing')
+      if (missing.includes('BREVO_API_KEY')) details.push('BREVO_API_KEY is missing')
+      if (missing.includes('EMAIL_FROM')) details.push('EMAIL_FROM is required in production')
       throw new Error(
-        `EMAIL_DRIVER="${driver}" is not allowed in production. Use resend or brevo.`
+        `Missing required production env vars: ${missing.join(', ')}. ${details.join('; ')}. Set them before starting the backend.`
       )
-    }
-    if (driver === 'resend' && !process.env.RESEND_API_KEY) {
-      throw new Error('EMAIL_DRIVER=resend but RESEND_API_KEY is missing.')
-    }
-    if (driver === 'brevo' && !process.env.BREVO_API_KEY) {
-      throw new Error('EMAIL_DRIVER=brevo but BREVO_API_KEY is missing.')
-    }
-    if (!from) {
-      throw new Error('EMAIL_FROM is required in production.')
     }
   }
 }

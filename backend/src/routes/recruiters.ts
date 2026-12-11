@@ -5,6 +5,7 @@ import { hashPassword } from '../lib/auth'
 import { generateTemporaryPassword } from '../lib/password'
 import { emailSender, recruiterAccessTemplate, validateEmailConfigForStartup } from '../lib/email'
 import { prisma } from '../lib/prisma'
+import { getClientIp, getRecruiterRateLimit } from '../lib/rateLimitConfig'
 
 const router = Router()
 
@@ -34,7 +35,7 @@ function isFreeEmailDomain(email: string): boolean {
 }
 
 function getRateLimitKey(req: any, suffix: string): string {
-  return `${req.ip ?? 'unknown'}:${suffix}`
+  return `${getClientIp(req)}:${suffix}`
 }
 
 // In-memory rate limit counters (per IP and per email) for request-access.
@@ -42,8 +43,8 @@ function getRateLimitKey(req: any, suffix: string): string {
 const requestAccessIpCounters = new Map<string, { count: number; resetAt: number }>()
 const requestAccessEmailCounters = new Map<string, { count: number; resetAt: number }>()
 
-const REQUEST_ACCESS_WINDOW_MS = 60 * 60 * 1000 // 1 hour
-const REQUEST_ACCESS_MAX = 5
+export const REQUEST_ACCESS_WINDOW_MS = 60 * 60 * 1000 // 1 hour (default; see rateLimitConfig)
+export const REQUEST_ACCESS_MAX = 5 // default per dimension (IP and email separately)
 
 /** Reset rate limit counters (test only). */
 export function resetRequestAccessRateLimits(): void {
@@ -52,27 +53,28 @@ export function resetRequestAccessRateLimits(): void {
 }
 
 export function checkRateLimit(req: any, email: string, now: number = Date.now()): { ok: boolean; retryAfter?: number } {
+  const { windowMs, maxPerIp, maxPerEmail } = getRecruiterRateLimit()
 
   const ipKey = getRateLimitKey(req, 'ip')
   const ipEntry = requestAccessIpCounters.get(ipKey)
   if (ipEntry && now < ipEntry.resetAt) {
-    if (ipEntry.count >= REQUEST_ACCESS_MAX) {
-      return { ok: false, retryAfter: Math.ceil((ipEntry.resetAt - now) / 1000) }
+    if (ipEntry.count >= maxPerIp) {
+      return { ok: false, retryAfter: Math.max(1, Math.ceil((ipEntry.resetAt - now) / 1000)) }
     }
     ipEntry.count += 1
   } else {
-    requestAccessIpCounters.set(ipKey, { count: 1, resetAt: now + REQUEST_ACCESS_WINDOW_MS })
+    requestAccessIpCounters.set(ipKey, { count: 1, resetAt: now + windowMs })
   }
 
   const emailKey = email.trim().toLowerCase()
   const emailEntry = requestAccessEmailCounters.get(emailKey)
   if (emailEntry && now < emailEntry.resetAt) {
-    if (emailEntry.count >= REQUEST_ACCESS_MAX) {
-      return { ok: false, retryAfter: Math.ceil((emailEntry.resetAt - now) / 1000) }
+    if (emailEntry.count >= maxPerEmail) {
+      return { ok: false, retryAfter: Math.max(1, Math.ceil((emailEntry.resetAt - now) / 1000)) }
     }
     emailEntry.count += 1
   } else {
-    requestAccessEmailCounters.set(emailKey, { count: 1, resetAt: now + REQUEST_ACCESS_WINDOW_MS })
+    requestAccessEmailCounters.set(emailKey, { count: 1, resetAt: now + windowMs })
   }
 
   return { ok: true }
@@ -110,10 +112,14 @@ router.post('/request-access', async (req, res) => {
   // Rate limit per IP and per email
   const rateLimit = checkRateLimit(req, companyEmail)
   if (!rateLimit.ok) {
+    if (rateLimit.retryAfter !== undefined) {
+      res.setHeader('Retry-After', String(rateLimit.retryAfter))
+    }
     res.status(429).json({
       error: {
         code: 'TOO_MANY_REQUESTS',
         message: 'Too many requests, please try again later.',
+        retryAfter: rateLimit.retryAfter,
       },
     })
     return

@@ -746,12 +746,22 @@ describe('Phase 11 - Security', () => {
       expect(src).toContain('analyzeRateLimiter')
     })
 
-    it('authRateLimiter is configured (max 5 in production)', () => {
+    it('authRateLimiter is configured (max 5 in production)', async () => {
       expect(authRateLimiter).toBeDefined()
-      // In production config max should be <= 5; here test env uses relaxed max.
-      // The production branch is validated by reading the source.
+      // Defaults now live in lib/rateLimitConfig (getAuthRateLimit): test env
+      // is relaxed (100), production default is 5, env-overridable.
+      const { getAuthRateLimit } = await import('../lib/rateLimitConfig')
+      expect(getAuthRateLimit().max).toBe(100) // test env relaxed default
+      const prev = process.env.AUTH_RATE_LIMIT_MAX
+      process.env.AUTH_RATE_LIMIT_MAX = '5'
+      try {
+        expect(getAuthRateLimit().max).toBe(5) // production-like cap
+      } finally {
+        if (prev === undefined) delete process.env.AUTH_RATE_LIMIT_MAX
+        else process.env.AUTH_RATE_LIMIT_MAX = prev
+      }
       const src = fs.readFileSync(require('path').join(__dirname, '../middleware/rateLimiter.ts'), 'utf8')
-      expect(src).toContain('max: isDevOrTest ? 100 : 5')
+      expect(src).toContain('getAuthRateLimit')
     })
   })
 

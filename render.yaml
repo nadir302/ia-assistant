@@ -47,3 +47,14 @@ services:
         sync: false
       - key: AI_SERVICE_TIMEOUT_MS
         value: "30000"
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: ENABLE_IP_DEBUG
+        value: "false"
+      # Optional rate-limit overrides (defaults apply when unset):
+      # AUTH_RATE_LIMIT_MAX / AUTH_RATE_LIMIT_WINDOW_MS,
+      # ANALYZE_RATE_LIMIT_MAX / ANALYZE_RATE_LIMIT_WINDOW_MS,
+      # CANDIDATE_START_RATE_LIMIT_MAX / CANDIDATE_START_RATE_LIMIT_WINDOW_MS,
+      # RECRUITER_REQUEST_ACCESS_RATE_LIMIT_MAX_PER_IP /
+      # RECRUITER_REQUEST_ACCESS_RATE_LIMIT_MAX_PER_EMAIL /
+      # RECRUITER_REQUEST_ACCESS_RATE_LIMIT_WINDOW_MS

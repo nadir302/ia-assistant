@@ -45,6 +45,8 @@ import { recruitersRouter } from './routes/recruiters'
 import { authRateLimiter } from './middleware/rateLimiter'
 import { validateAiConfigForStartup } from './lib/aiConfig'
 import { validateEmailConfigForStartup } from './lib/email'
+import { getTrustProxyHops, isIpDebugEnabled } from './lib/rateLimitConfig'
+import { debugRouter } from './routes/debug'
 
 validateAiConfigForStartup()
 validateEmailConfigForStartup()
@@ -53,8 +55,9 @@ validateProductionEnv()
 const app = express()
 const PORT = process.env.PORT || 4000
 
-// Trust proxy (needed for secure cookies behind load balancers)
-app.set('trust proxy', 1)
+// Trust proxy hops (needed for secure cookies + real client IP behind
+// Vercel rewrite -> Render proxy). Default 2; override TRUST_PROXY_HOPS.
+app.set('trust proxy', getTrustProxyHops())
 
 // Security headers
 app.use(helmet())
@@ -70,6 +73,11 @@ app.use(
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
+
+// Diagnostic IP endpoint: ONLY when ENABLE_IP_DEBUG=true (default off).
+if (isIpDebugEnabled()) {
+  app.use('/api/debug', debugRouter)
+}
 
 // Routes
 app.use('/health', healthRouter)

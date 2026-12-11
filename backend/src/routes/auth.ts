@@ -347,12 +347,17 @@ router.post('/candidate/start', async (req, res) => {
 
   const { email } = parse.data
 
-  // Per-email hourly rate limit (3/hr), checked atomically before any awaits.
-  if (!checkCandidateStartRateLimit(email)) {
+  // Per-email hourly rate limit (default 3/hr), checked atomically before any awaits.
+  const candidateRateLimit = checkCandidateStartRateLimit(email)
+  if (!candidateRateLimit.ok) {
+    if (candidateRateLimit.retryAfter !== undefined) {
+      res.setHeader('Retry-After', String(candidateRateLimit.retryAfter))
+    }
     res.status(429).json({
       error: {
         code: 'TOO_MANY_REQUESTS',
         message: 'Too many requests, please try again later.',
+        retryAfter: candidateRateLimit.retryAfter,
       },
     })
     return
