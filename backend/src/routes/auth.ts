@@ -14,8 +14,9 @@ import {
   resetPasswordWithToken,
   cleanupExpiredResetTokens,
 } from '../lib/password'
-import { emailSender, recruiterAccessTemplate, candidateAccountTemplate, passwordResetTemplate, validateEmailConfigForStartup } from '../lib/email'
+import { emailSender, candidateAccountTemplate, passwordResetTemplate, logEmailFailure } from '../lib/email'
 import { prisma } from '../lib/prisma'
+import { resolvePortalUrl } from '../lib/publicUrl'
 
 const router = Router()
 
@@ -187,7 +188,7 @@ router.post('/forgot-password', async (req, res) => {
         })
         const name = candidate?.name ?? recruiter?.name ?? 'there'
 
-        const portalUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.CORS_ORIGIN || 'https://hireflow-frontend-rho.vercel.app'
+        const portalUrl = resolvePortalUrl()
         const resetUrl = `${portalUrl}/reset-password?token=${token}`
 
         const emailMsg = passwordResetTemplate({
@@ -199,6 +200,7 @@ router.post('/forgot-password', async (req, res) => {
 
         const sendResult = await emailSender().send(emailMsg)
         if (!sendResult.ok) {
+          logEmailFailure('password reset', sendResult.error)
           // Email failure: invalidate the token we just created
           await prisma.passwordResetToken.updateMany({
             where: { userId: user.id, used: false },
@@ -210,7 +212,8 @@ router.post('/forgot-password', async (req, res) => {
           return
         }
       } catch (err) {
-        // If token creation or email send fails, neutral response
+        // If token creation or email send fails, neutral response.
+        logEmailFailure('password reset', err)
         res.status(200).json({ status: 'OK' })
         return
       }
@@ -400,7 +403,7 @@ router.post('/candidate/start', async (req, res) => {
 
       // Send the temporary password by email
       try {
-        const portalUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.CORS_ORIGIN || 'https://hireflow-frontend-rho.vercel.app'
+        const portalUrl = resolvePortalUrl()
         const emailMsg = candidateAccountTemplate({
           name: email.split('@')[0],
           email,
@@ -411,6 +414,7 @@ router.post('/candidate/start', async (req, res) => {
 
         const sendResult = await emailSender().send(emailMsg)
         if (!sendResult.ok) {
+          logEmailFailure('candidate account', sendResult.error)
           // Email failure: delete the just-created account
           await prisma.user.delete({ where: { id: userId } })
           await prisma.candidateProfile.deleteMany({ where: { userId } })
@@ -420,6 +424,7 @@ router.post('/candidate/start', async (req, res) => {
           return
         }
       } catch (err) {
+        logEmailFailure('candidate account', err)
         // Email send threw: delete the account
         try {
           await prisma.user.delete({ where: { id: userId } })

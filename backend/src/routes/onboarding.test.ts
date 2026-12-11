@@ -312,6 +312,41 @@ describe('Recruiter request-access', () => {
     expect(emails.length).toBe(1)
     expect(emails[0].to).toBe('hr@acme-new.com')
   })
+
+  it('deployed with a localhost CORS_ORIGIN still emails a public portal link (never localhost)', async () => {
+    const prev = {
+      render: process.env.RENDER,
+      cors: process.env.CORS_ORIGIN,
+      appUrl: process.env.NEXT_PUBLIC_APP_URL,
+    }
+    process.env.RENDER = 'true'
+    delete process.env.NEXT_PUBLIC_APP_URL
+    process.env.CORS_ORIGIN = 'http://localhost:3000'
+
+    try {
+      const app = createApp()
+      const res = await request(app)
+        .post('/api/recruiters/request-access')
+        .send({
+          companyName: 'Deployed Links Ltd',
+          companyEmail: 'hr@deployed-links.test',
+          ice: '333333333333333',
+          contactName: 'Link Tester',
+        })
+
+      expect(res.status).toBe(200)
+      const email = getCapturedEmails()[0]
+      expect(email.text).toContain('https://hireflow-frontend-rho.vercel.app/recruiters/login')
+      expect(email.text).not.toContain('localhost:3000')
+    } finally {
+      if (prev.render === undefined) delete process.env.RENDER
+      else process.env.RENDER = prev.render
+      if (prev.cors === undefined) delete process.env.CORS_ORIGIN
+      else process.env.CORS_ORIGIN = prev.cors
+      if (prev.appUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+      else process.env.NEXT_PUBLIC_APP_URL = prev.appUrl
+    }
+  })
 })
 
 describe('Candidate email-first start', () => {

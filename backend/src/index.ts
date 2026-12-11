@@ -44,11 +44,14 @@ import { dashboardRouter } from './routes/dashboard'
 import { recruitersRouter } from './routes/recruiters'
 import { authRateLimiter } from './middleware/rateLimiter'
 import { validateAiConfigForStartup } from './lib/aiConfig'
-import { validateEmailConfigForStartup } from './lib/email'
+import { logEmailStartupDiagnostics, validateEmailConfigForStartup } from './lib/email'
 import { getTrustProxyHops, isIpDebugEnabled } from './lib/rateLimitConfig'
 import { debugRouter } from './routes/debug'
 
 validateAiConfigForStartup()
+// Log the effective email setup first: if validation fails, the log still
+// shows which driver is active (no secrets, sender domain only).
+logEmailStartupDiagnostics()
 validateEmailConfigForStartup()
 validateProductionEnv()
 

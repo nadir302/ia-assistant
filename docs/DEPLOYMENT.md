@@ -36,7 +36,8 @@ Never commit real secrets. Use `.env` locally and platform secret stores in prod
 | `AI_SERVICE_URL` | Yes | e.g. `https://hireflow-ai.onrender.com` |
 | `AI_SERVICE_TIMEOUT_MS` | No | Default 30000 |
 | `CORS_ORIGIN` | Yes | e.g. `https://hireflow.vercel.app` |
-| `NODE_ENV` | Yes | Set to `production` |
+| `NEXT_PUBLIC_APP_URL` | No | Public frontend URL used in email links (recommended; localhost ignored when deployed) |
+| `NODE_ENV` | Yes | Set to `production` (master switch: validation, rate limits, email driver) |
 | `PORT` | No | Default 4000 |
 | `STORAGE_DRIVER` | No | `disk` (default) or `postgres` |
 | `COOKIE_DOMAIN` | No | Set to frontend domain in prod (e.g. `hireflow.vercel.app`) |
@@ -60,6 +61,58 @@ HireFlow sends emails for recruiter access requests, candidate account creation,
 
 - **Dev/test:** `EMAIL_DRIVER=console` (prints to stdout) or `EMAIL_DRIVER=test` (in-memory capture)
 - **Production:** `EMAIL_DRIVER=resend` or `EMAIL_DRIVER=brevo` with the corresponding API key
+
+`EMAIL_FROM` may be a plain address (`noreply@your-domain.com`) or include a display name (`HireFlow <noreply@your-domain.com>`); the Brevo driver parses it automatically.
+
+### "The form says success but no email arrives" (diagnose in 60 seconds)
+
+This almost always means the backend is running in **development mode with the
+`console` driver**: the API returns `200` because the message was "sent" to the
+log, but nothing is delivered. Check it in order:
+
+1. **Is the backend really in production mode?** The CORS header reveals it:
+
+   ```powershell
+   curl.exe -s -D - -o NUL -H "Origin: https://your-frontend.vercel.app" https://<API_URL>/api/does-not-exist
+   ```
+
+   `access-control-allow-origin` must equal your real frontend URL. If it shows
+   `http://localhost:3000`, then `CORS_ORIGIN` is still the local value and
+   `NODE_ENV` is **not** `production` (production validation would have refused
+   to boot). In that mode `validateEmailConfigForStartup()` is a no-op and an
+   unset `EMAIL_DRIVER` silently falls back to `console`.
+2. **Render → Logs:** look for the line printed at boot:
+
+   ```text
+   [email] startup: NODE_ENV=production driver=resend fromDomain=your-domain.com apiKey=set deployed=true
+   ```
+
+   - `driver=console` on Render → **cause found**: emails only go to the log.
+     A loud `WARNING: development email driver on a deployed service` is printed too.
+   - `driver=test` → same problem.
+   - `driver=resend|brevo` + `apiKey=set` → the provider was called. A rejection
+     now appears as `[email] <context> send failed (driver=...): <provider error>`
+     (sanitized: addresses masked, no keys). Typical reasons: sender domain not
+     verified, Resend sandbox `onboarding@resend.dev` (only sends to the account
+     owner), Brevo sender not validated, wrong provider key.
+3. **Fix on Render (backend service only), then redeploy:**
+
+   ```text
+   NODE_ENV=production
+   CORS_ORIGIN=https://your-frontend.vercel.app
+   NEXT_PUBLIC_APP_URL=https://your-frontend.vercel.app   # links inside emails
+   EMAIL_DRIVER=resend                                    # or brevo
+   EMAIL_FROM=noreply@your-verified-domain.com
+   RESEND_API_KEY=...                                     # or BREVO_API_KEY
+   ```
+
+   Boot must log `driver=resend|brevo` + `deployed=true`; the CORS probe above
+   must echo the Vercel URL. If 200 + provider says `delivered`, check spam.
+
+4. **Links in emails:** they are built with `resolvePortalUrl()`
+   (`NEXT_PUBLIC_APP_URL` → `CORS_ORIGIN` → public demo URL). Localhost URLs are
+   ignored on deployed services, so a stale `CORS_ORIGIN` can no longer produce
+   `http://localhost:3000/...` links.
 
 ### Render order — EMAIL_* first (read before first deploy)
 
@@ -128,6 +181,9 @@ The `start` script runs `prisma migrate deploy` on every start so the database s
 ### Production env validation
 
 On startup in `NODE_ENV=production`, the backend validates that all required variables are present and that secrets meet minimum length. It fails fast with clear messages and never prints secrets. See `backend/src/index.ts` (`validateProductionEnv`) and `backend/src/lib/aiConfig.ts` (`validateAiConfigForStartup`).
+
+**`NODE_ENV=production` is the master switch.** Without it, email/provider validation is skipped, rate limits use the relaxed dev values, and a missing `EMAIL_DRIVER` falls back to `console` (emails go to the log, never delivered). Always set it on Render. The boot log prints one line:
+`[email] startup: NODE_ENV=... driver=... fromDomain=... apiKey=set|MISSING deployed=true|false` (never secrets, never the full sender address).
 
 ### Render Blueprint
 

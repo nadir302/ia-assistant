@@ -3,9 +3,10 @@ import { z } from 'zod'
 import { UserRole } from '@prisma/client'
 import { hashPassword } from '../lib/auth'
 import { generateTemporaryPassword } from '../lib/password'
-import { emailSender, recruiterAccessTemplate, validateEmailConfigForStartup } from '../lib/email'
+import { emailSender, logEmailFailure, recruiterAccessTemplate, validateEmailConfigForStartup } from '../lib/email'
 import { prisma } from '../lib/prisma'
 import { getClientIp, getRecruiterRateLimit } from '../lib/rateLimitConfig'
+import { resolvePortalUrl } from '../lib/publicUrl'
 
 const router = Router()
 
@@ -249,7 +250,7 @@ router.post('/request-access', async (req, res) => {
 
     // Send the temporary password by email
     try {
-      const portalUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.CORS_ORIGIN || 'https://hireflow-frontend-rho.vercel.app'
+      const portalUrl = resolvePortalUrl()
       const emailMsg = recruiterAccessTemplate({
         name: contactName,
         company: companyName,
@@ -262,6 +263,7 @@ router.post('/request-access', async (req, res) => {
 
       const sendResult = await emailSender().send(emailMsg)
       if (!sendResult.ok) {
+        logEmailFailure('recruiter request-access', sendResult.error)
         // Email failure: roll back - delete the user and company
         await prisma.user.delete({ where: { id: userId } }).catch(() => { /* ignore */ })
         await prisma.recruiterProfile.deleteMany({ where: { userId } }).catch(() => { /* ignore */ })
@@ -272,6 +274,7 @@ router.post('/request-access', async (req, res) => {
         return
       }
     } catch (err) {
+      logEmailFailure('recruiter request-access', err)
       // Email send threw: roll back
       try {
         await prisma.user.delete({ where: { id: userId } }).catch(() => { /* ignore */ })

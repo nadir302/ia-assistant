@@ -162,6 +162,9 @@ describe('Email failure rollback (recruiter request-access)', () => {
     ].map((args) => args.map((a) => String(a)).join(' ')).join('\n')
     expect(logs).not.toContain(generatedTempPassword!)
     expect(logs).not.toMatch(/Temporary password:\s*\S+/)
+    // Provider reason is now logged (sanitized) so production failures are diagnosable
+    expect(logs).toContain('[email] recruiter request-access send failed')
+    expect(logs).toContain('provider HTTP 500')
 
     logSpy.mockRestore(); errSpy.mockRestore(); warnSpy.mockRestore()
 

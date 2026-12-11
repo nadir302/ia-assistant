@@ -1,4 +1,5 @@
 import crypto from 'crypto'
+import { isDeployedEnv } from './publicUrl'
 
 /** Email message sent through any driver. */
 export interface EmailMessage {
@@ -18,6 +19,89 @@ export interface EmailSendResult {
 /** Every email driver must implement this interface. */
 export interface EmailSender {
   send(message: EmailMessage): Promise<EmailSendResult>
+}
+
+/** --------------------------------------------------------------------------
+ *  Diagnostics helpers (never print secrets or full email addresses).
+ *-------------------------------------------------------------------------- */
+
+/**
+ * Parse `EMAIL_FROM`, which may be a plain address (`a@b.com`) or include a
+ * display name (`HireFlow <a@b.com>`). Provider APIs differ: Resend accepts
+ * the full string, Brevo needs the address separately (a display name in the
+ * email field makes Brevo reject the message with HTTP 400).
+ */
+export function parseFromAddress(raw: string): { name?: string; email: string } {
+  const value = (raw || '').trim()
+  const match = value.match(/^(?:"?([^"<>]*)"?\s*)?<([^<>\s]+@[^<>\s]+)>$/)
+  if (match) {
+    const name = (match[1] || '').trim().replace(/^"|"$/g, '').trim()
+    return name ? { name, email: match[2].trim() } : { email: match[2].trim() }
+  }
+  return { email: value }
+}
+
+/** Mask an address for logs: `nadir@example.com` -> `n***@example.com`. */
+export function redactEmail(email: string): string {
+  const at = email.lastIndexOf('@')
+  if (at <= 0) return '***'
+  const local = email.slice(0, at)
+  const domain = email.slice(at + 1)
+  return `${local[0]}***@${domain}`
+}
+
+/** Collapse whitespace, mask email addresses, and bound provider error text. */
+export function sanitizeEmailError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '')
+  const collapsed = raw.replace(/\s+/g, ' ').trim()
+  const masked = collapsed.replace(
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+    (match) => redactEmail(match)
+  )
+  return masked.length > 300 ? `${masked.slice(0, 300)}...` : masked
+}
+
+/** Log a send failure with the provider reason (sanitized, never the key). */
+export function logEmailFailure(
+  context: string,
+  error: unknown,
+  driver: string = (process.env.EMAIL_DRIVER || 'console').toLowerCase()
+): void {
+  // eslint-disable-next-line no-console
+  console.error(`[email] ${context} send failed (driver=${driver}): ${sanitizeEmailError(error)}`)
+}
+
+/**
+ * Startup diagnostic: one line naming the active driver, the sender domain
+ * and whether the matching API key is present. Values are never printed.
+ * Loudly warns when a deployed service still uses a development driver,
+ * because then the API reports success while nothing is delivered.
+ */
+export function logEmailStartupDiagnostics(env: NodeJS.ProcessEnv = process.env): void {
+  const driver = (env.EMAIL_DRIVER || 'console').toLowerCase()
+  const from = env.EMAIL_FROM || ''
+  const domain = from ? parseFromAddress(from).email.replace(/^.*@/, '') : '(unset)'
+  const keyState =
+    driver === 'resend' ? (env.RESEND_API_KEY ? 'set' : 'MISSING')
+      : driver === 'brevo' ? (env.BREVO_API_KEY ? 'set' : 'MISSING')
+        : 'n/a'
+  const deployed = isDeployedEnv(env)
+
+  // eslint-disable-next-line no-console
+  console.log(
+    `[email] startup: NODE_ENV=${env.NODE_ENV || '(unset)'} driver=${driver} fromDomain=${domain || '(unset)'} apiKey=${keyState} deployed=${deployed}`
+  )
+
+  if (deployed && (driver === 'console' || driver === 'test')) {
+    // eslint-disable-next-line no-console
+    console.error(
+      '[email] WARNING: development email driver on a deployed service. Messages are printed to the server logs and are NOT delivered. Set EMAIL_DRIVER=resend|brevo, EMAIL_FROM and the matching API key, then redeploy.'
+    )
+  }
+  if (deployed && !from) {
+    // eslint-disable-next-line no-console
+    console.error('[email] WARNING: EMAIL_FROM is unset; outbound email cannot be delivered.')
+  }
 }
 
 /** --------------------------------------------------------------------------
@@ -147,6 +231,7 @@ class BrevoEmailSender implements EmailSender {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 10_000)
       try {
+        const sender = parseFromAddress(this.from)
         const res = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: {
@@ -154,7 +239,7 @@ class BrevoEmailSender implements EmailSender {
             'api-key': this.apiKey,
           },
           body: JSON.stringify({
-            sender: { name: 'HireFlow', email: this.from },
+            sender: { name: sender.name ?? 'HireFlow', email: sender.email },
             to: [{ email: message.to }],
             subject: message.subject,
             textContent: message.text,

@@ -300,6 +300,8 @@ See `docs/DEPLOYMENT.md` for Render (backend + AI service) and Vercel (frontend)
 
 **Render order — `EMAIL_*` first:** on the backend service set `EMAIL_DRIVER` (`resend` or `brevo`), `EMAIL_FROM`, and the matching API key **before** the first production start/redeploy. Production boot fails fast (never prints secrets) when `EMAIL_DRIVER`/`EMAIL_FROM`/key are missing or the driver is `console`/`test`, so email config must be in place before the backend can boot. See `docs/DEPLOYMENT.md`.
 
+**Email says "success" but nothing arrives?** Check the boot log line `[email] startup: NODE_ENV=... driver=... fromDomain=... apiKey=... deployed=...`. If `driver=console`, the backend is not in production mode (`NODE_ENV` unset) and messages only go to the Render logs — set `NODE_ENV=production`, `CORS_ORIGIN`, `EMAIL_DRIVER=resend|brevo`, `EMAIL_FROM` (verified domain) and the provider key, then redeploy. Provider rejections are now logged as `[email] ... send failed ...: <reason>` (addresses masked, keys never logged). Full checklist in `docs/DEPLOYMENT.md`.
+
 ## Demo accounts
 
 Created by `npm run seed:demo` (backend), clearly labeled, demo-only:
