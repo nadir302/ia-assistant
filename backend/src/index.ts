@@ -47,6 +47,7 @@ import { validateAiConfigForStartup } from './lib/aiConfig'
 import { logEmailStartupDiagnostics, validateEmailConfigForStartup } from './lib/email'
 import { getTrustProxyHops, isIpDebugEnabled } from './lib/rateLimitConfig'
 import { debugRouter } from './routes/debug'
+import { getCorsOrigins, isLocalhostUrl, normalizeBaseUrl, parseOriginList } from './lib/publicUrl'
 
 validateAiConfigForStartup()
 // Log the effective email setup first: if validation fails, the log still
@@ -65,10 +66,12 @@ app.set('trust proxy', getTrustProxyHops())
 // Security headers
 app.use(helmet())
 
-// CORS — strict; frontend origin only in production
+// CORS — strict allowlist. CORS_ORIGIN may be a comma-separated list; each
+// value is normalized (whitespace trimmed, trailing slashes removed). Outside
+// production, an unset CORS_ORIGIN falls back to http://localhost:3000 only.
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+    origin: getCorsOrigins(),
     credentials: true,
   })
 )
@@ -156,10 +159,23 @@ function validateProductionEnv(): void {
   if (process.env.AI_SERVICE_URL && localhostUrlPattern.test(process.env.AI_SERVICE_URL)) {
     throw new Error('AI_SERVICE_URL must not point at localhost/127.0.0.1 in production.')
   }
-  if (process.env.CORS_ORIGIN && localhostUrlPattern.test(process.env.CORS_ORIGIN)) {
+
+  // CORS_ORIGIN may be a comma-separated list; every entry must be a valid
+  // http(s) origin and none may point at localhost. Messages never echo values.
+  const corsOrigins = parseOriginList(process.env.CORS_ORIGIN)
+  if (corsOrigins.length === 0) {
+    throw new Error('CORS_ORIGIN must be a valid http(s) origin (comma-separated list allowed).')
+  }
+  if (corsOrigins.some((origin) => isLocalhostUrl(origin))) {
     throw new Error('CORS_ORIGIN must not point at localhost in production.')
   }
-  if (process.env.NEXT_PUBLIC_APP_URL && localhostUrlPattern.test(process.env.NEXT_PUBLIC_APP_URL)) {
+
+  const appUrl = normalizeBaseUrl(process.env.NEXT_PUBLIC_APP_URL)
+  if (appUrl && isLocalhostUrl(appUrl)) {
     throw new Error('NEXT_PUBLIC_APP_URL must not point at localhost in production.')
+  }
+  const frontendUrl = normalizeBaseUrl(process.env.FRONTEND_URL)
+  if (frontendUrl && isLocalhostUrl(frontendUrl)) {
+    throw new Error('FRONTEND_URL must not point at localhost in production.')
   }
 }

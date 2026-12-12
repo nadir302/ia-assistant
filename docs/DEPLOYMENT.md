@@ -168,7 +168,9 @@ Revert to defaults after the demo (restart required for `AUTH_*`/`ANALYZE_*`).
 
 Render detects `backend/package.json`.
 
-- **Build command:** `npm install && npm run build` (runs `prisma generate && tsc --build`)
+- **Build command:** `npm install --include=dev && npm run build` (runs `prisma generate && tsc --build tsconfig.build.json`)
+  - `--include=dev` is required: Render runs the build with `NODE_ENV=production`, which makes npm omit devDependencies (`typescript`, `@types/*`, `prisma` CLI) and the build would fail with missing `tsc`/Node/Express types.
+  - `tsconfig.build.json` excludes `*.test.ts` and `src/test/**`, so the production build does not need `vitest`/`supertest` and does not emit test code into `dist/`. Tests remain type-checked by `npm run typecheck` (`tsc --noEmit`) and runnable with `npm test`.
 - **Start command:** `npm run start` (runs `prisma migrate deploy && node dist/index.js`)
 
 The `start` script runs `prisma migrate deploy` on every start so the database schema is always up to date, then starts the compiled Express server.

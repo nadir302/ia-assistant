@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "build": "prisma generate && tsc --build",
+    "build": "prisma generate && tsc --build tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
     "start": "prisma migrate deploy && node dist/index.js",
     "start:dev": "prisma migrate deploy && node --env-file=.env dist/index.js",
     "prisma:migrate": "prisma migrate dev",
@@ -25,6 +26,7 @@
     "helmet": "^7.1.1",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.5.0",
+    "prisma": "^5.17.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
@@ -36,7 +38,6 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^20.14.0",
     "@types/supertest": "^7.2.1",
-    "prisma": "^5.17.0",
     "supertest": "^7.0.0",
     "tsx": "^4.17.0",
     "typescript": "^5.5.4",
