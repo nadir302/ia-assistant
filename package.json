@@ -9,8 +9,7 @@
   "scripts": {
     "dev:frontend": "npm run dev --workspace=frontend",
     "dev:backend": "npm run dev --workspace=backend",
-    "dev:ai": "npm run dev --workspace=ai-service",
-    "postinstall": "npm run postinstall --workspace=frontend 2>/dev/null || true"
+    "dev:ai": "npm run dev --workspace=ai-service"
   },
   "devDependencies": {
     "prettier": "^3.3.3",
