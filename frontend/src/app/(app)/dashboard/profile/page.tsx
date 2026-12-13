@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
-import { apiFetch } from '@/lib/utils'
+import { apiFetch, API_URL } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -120,7 +120,7 @@ export default function CandidateProfilePage() {
     try {
       const fd = new FormData()
       fd.append('file', file)
-      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000') + '/api/candidates/me/cvs', {
+      const res = await fetch(`${API_URL}/api/candidates/me/cvs`, {
         method: 'POST',
         body: fd,
         credentials: 'include',
@@ -158,7 +158,7 @@ export default function CandidateProfilePage() {
 
   const downloadCv = async (cv: CV) => {
     try {
-      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000') + `/api/candidates/me/cvs/${cv.id}/download`, { credentials: 'include' })
+      const res = await fetch(`${API_URL}/api/candidates/me/cvs/${cv.id}/download`, { credentials: 'include' })
       if (!res.ok) { const d = await res.json().catch(()=>({})); throw new Error(d?.error?.message || 'Download failed.') }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -170,7 +170,7 @@ export default function CandidateProfilePage() {
 
   const previewCv = async (cv: CV) => {
     try {
-      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000') + `/api/candidates/me/cvs/${cv.id}/download`, { credentials: 'include' })
+      const res = await fetch(`${API_URL}/api/candidates/me/cvs/${cv.id}/download`, { credentials: 'include' })
       if (!res.ok) { const d = await res.json().catch(()=>({})); throw new Error(d?.error?.message || 'Preview failed.') }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, CheckCircle2, Copy, FileText, Upload } from 'lucide-react'
-import { apiFetch } from '@/lib/utils'
+import { apiFetch, API_URL } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -98,7 +98,7 @@ export default function ApplyPage() {
     setSubmitError(null)
     try {
       let res: Response
-      const url = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000') + '/api/applications'
+      const url = `${API_URL}/api/applications`
       if (useTailored && tailoredFile) {
         const fd = new FormData()
         fd.append('jobId', job.id)
