@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
@@ -24,6 +25,13 @@ type Portal = 'candidate' | 'recruiter'
 export function LoginForm({ portal }: { portal: Portal }) {
   const router = useRouter()
   const { login } = useAuth()
+  const [registered, setRegistered] = useState(false)
+
+  // Read the flag in an effect (not useSearchParams) to keep the statically
+  // rendered login page free of a Suspense requirement.
+  useEffect(() => {
+    setRegistered(new URLSearchParams(window.location.search).get('registered') === '1')
+  }, [])
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: '', password: '' },
@@ -54,6 +62,14 @@ export function LoginForm({ portal }: { portal: Portal }) {
 
   return (
     <AuthShell title={title} subtitle={subtitle} accent={portal}>
+      {registered && (
+        <div
+          role="status"
+          className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          Account created successfully. Please sign in with your new password.
+        </div>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>

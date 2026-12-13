@@ -63,6 +63,29 @@ const candidateStartSchema = z.object({
   email: z.string().trim().email('Invalid email address.'),
 })
 
+// Candidate self-registration. The role is intentionally NOT part of the
+// payload: every account created here is a CANDIDATE. Unknown keys (e.g. a
+// client-supplied role) are stripped by Zod, so a caller can never create a
+// recruiter (or any privileged) account through this endpoint.
+const candidateRegisterSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Full name must be at least 2 characters.')
+      .max(100, 'Full name is too long.'),
+    email: z.string().trim().toLowerCase().email('Invalid email address.'),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters.')
+      .max(128, 'Password is too long.'),
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match.',
+    path: ['confirmPassword'],
+  })
+
 // Rate limit keys for candidate start and recruiter request-access
 function ipKey(req: any): string {
   return req.ip ?? req.connection?.remoteAddress ?? 'unknown'
@@ -156,6 +179,93 @@ router.post('/login', async (req, res) => {
     console.error('Login error:', err)
     res.status(500).json({
       error: { code: 'INTERNAL_SERVER_ERROR', message: 'Login failed.' },
+    })
+  }
+})
+
+// ---------- POST /api/auth/candidate/register ----------
+//
+// Candidate self-registration with a password chosen by the applicant.
+// Existing architecture is reused: bcrypt hashing (lib/auth), Prisma models
+// User + CandidateProfile, Zod validation and the standard error envelope.
+// Email verification is not implemented anywhere in HireFlow, so no email is
+// sent here: the account is immediately usable and the client redirects to
+// the candidate login page.
+router.post('/candidate/register', async (req, res) => {
+  const parse = candidateRegisterSchema.safeParse(req.body)
+  if (!parse.success) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input',
+        fields: formatZodErrors(parse.error),
+      },
+    })
+    return
+  }
+
+  const { name, email, password } = parse.data
+
+  try {
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    })
+    if (existingUser) {
+      res.status(409).json({
+        error: {
+          code: 'EMAIL_ALREADY_EXISTS',
+          message: 'An account already exists with this email.',
+          fields: { email: 'An account already exists with this email.' },
+        },
+      })
+      return
+    }
+
+    const passwordHash = await hashPassword(password)
+
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email,
+          password: passwordHash,
+          role: UserRole.CANDIDATE,
+          passwordIsTemporary: false,
+        },
+        select: { id: true, email: true, role: true },
+      })
+      await tx.candidateProfile.create({
+        data: { userId: created.id, name },
+      })
+      return created
+    })
+
+    // No session cookie: the candidate signs in on the login page with the
+    // password they just chose. The response never contains the password or
+    // its hash.
+    res.status(201).json({
+      user: { id: user.id, email: user.email, role: user.role, name },
+    })
+  } catch (err: any) {
+    const target: string[] = Array.isArray(err?.meta?.target) ? err.meta.target : []
+    // Unique-constraint race: another request created the same email between
+    // the lookup above and this insert.
+    if (err?.code === 'P2002' && target.includes('email')) {
+      res.status(409).json({
+        error: {
+          code: 'EMAIL_ALREADY_EXISTS',
+          message: 'An account already exists with this email.',
+          fields: { email: 'An account already exists with this email.' },
+        },
+      })
+      return
+    }
+    // Never log request bodies, passwords or hashes; the Prisma code is enough
+    // to diagnose an unexpected failure.
+    // eslint-disable-next-line no-console
+    console.error('Candidate register error:', err?.code ?? 'unknown')
+    res.status(500).json({
+      error: { code: 'INTERNAL_SERVER_ERROR', message: 'Registration failed.' },
     })
   }
 })

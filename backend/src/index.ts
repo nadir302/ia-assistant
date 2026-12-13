@@ -42,7 +42,7 @@ import { candidatesRouter } from './routes/candidates'
 import { applicationsRouter } from './routes/applications'
 import { dashboardRouter } from './routes/dashboard'
 import { recruitersRouter } from './routes/recruiters'
-import { authRateLimiter } from './middleware/rateLimiter'
+import { authRateLimiter, registerRateLimiter } from './middleware/rateLimiter'
 import { validateAiConfigForStartup } from './lib/aiConfig'
 import { logEmailStartupDiagnostics, validateEmailConfigForStartup } from './lib/email'
 import { getTrustProxyHops, isIpDebugEnabled } from './lib/rateLimitConfig'
@@ -88,6 +88,7 @@ if (isIpDebugEnabled()) {
 // Routes
 app.use('/health', healthRouter)
 app.use('/api/auth/login', authRateLimiter)
+app.use('/api/auth/candidate/register', registerRateLimiter)
 app.use('/api/auth', authRouter)
 app.use('/api/recruiters', recruitersRouter)
 app.use('/api/companies', companyRouter)

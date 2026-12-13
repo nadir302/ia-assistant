@@ -42,6 +42,20 @@ export const authRateLimiter = rateLimit({
 
 
 /**
+ * Rate limiter for candidate self-registration. It has its own store so that
+ * failed sign-in attempts do not consume the registration budget (and vice
+ * versa). Strict in production; relaxed in dev/test unless overridden by env.
+ */
+export const registerRateLimiter = rateLimit({
+  windowMs: getAuthRateLimit().windowMs,
+  max: getAuthRateLimit().max,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req: any) => getClientIp(req),
+  handler: tooManyRequests('Too many registration attempts, please try again later.'),
+})
+
+/**
  * Rate limiter for AI analyze endpoint (expensive operation).
  * Strict in production; relaxed in dev/test unless overridden by env.
  */
