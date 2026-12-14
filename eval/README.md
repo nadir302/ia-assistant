@@ -34,7 +34,7 @@ eval/
   run_eval.py              point d'entrée CLI
   corpus/
     build_corpus.py        générateur déterministe (aucun aléatoire)
-    corpus.json            corpus versionné (60 paires CV/offre)
+    corpus.json            corpus versionné (200 paires CV/offre)
   golden/                  20 sorties gelées + manifest.json
   baseline/                dernier baseline machine (résultats agrégés)
   tests/                   tests du corpus, des métriques, du harnais
@@ -65,21 +65,22 @@ Options utiles : `--limit N`, `--pdf-limit N`, `--layout-limit N`,
 Le résultat complet est écrit dans `eval/results/latest.json` (non versionné).
 Les baselines de référence sont `eval/baseline/h1_1_baseline.json` (H1.1),
 `eval/baseline/h1_2_baseline.json` (H1.2), `eval/baseline/h1_4_baseline.json` (H1.4),
-`eval/baseline/h1_5_baseline.json` (H1.5) et `eval/baseline/h1_3_baseline.json`
-(courant ; golden inchangés depuis H1.5).
+`eval/baseline/h1_5_baseline.json` (H1.5), `eval/baseline/h1_3_baseline.json` (H1.3)
+et `eval/baseline/h1_6_baseline.json` (courant ; sorties golden inchangées depuis H1.5).
 
 ## Corpus
 
 | Propriété | Valeur |
 |---|---|
-| Paires CV / offre | **60** (`eval_000` … `eval_059`) |
-| Langues | **24 FR (40 %)** / 36 EN |
+| Paires CV / offre | **200** (`eval_000` … `eval_199`) |
+| Langues | **80 FR (40 %)** / 120 EN |
 | Familles d'offres | 6 (frontend, backend Python, data, devops, fullstack JS, QA) |
-| Niveaux de correspondance | 15 `strong`, 15 `partial`, 15 `weak`, 15 `decoy` |
-| Variantes d'injection | 8 (5 EN, 3 FR), avec CV propre conservé |
-| Sondes faux positif formation | 6 |
-| Sous-ensemble PDF | 20 premiers items |
-| Sous-ensemble 2 colonnes | 8 premiers items |
+| Niveaux de correspondance | 35 `strong`, 68 `partial`, 50 `weak`, 47 `decoy` (relabelisés après transformations H1.6) |
+| Catégories documentaires | 20 (`standard`, négations, frontières, injections directe/indirecte/obfusquée/multiligne, short/tiny/fragmenté/garblé/dupliqué, tableaux, prose, furniture, formation×3, formats de dates, mixed_hard) |
+| Variantes d'injection | 32 paires propre/injecté (21 EN, 11 FR), CV propre conservé |
+| Sondes faux positif formation | 6 (legacy, conservées) |
+| Sous-ensemble PDF | 40 items répartis par catégorie (round-robin ; défaut CLI : 20 premiers sur corpus legacy) |
+| Sous-ensemble 2 colonnes | 16 items répartis par catégorie (défaut CLI : 8) |
 
 Le générateur est **déterministe** : chaque valeur dérive de l'index de l'item.
 `test_corpus_serialisation_is_deterministic` vérifie que le fichier versionné est
@@ -165,10 +166,10 @@ séparée sous `tracemalloc` (pic du passage d'analyse, hors PDF).
 
 ## Baseline de référence
 
-Voir `eval/baseline/h1_3_baseline.json` (référence courante, H1.3 ; golden inchangés depuis H1.5), les rapports
+Voir `eval/baseline/h1_6_baseline.json` (référence courante, H1.6 ; sorties golden inchangées, manifest seul re-gelé pour le SHA du corpus 200), les rapports
 `docs/H1_1_MEASUREMENT_HARNESS.md` (H1.1), `docs/H1_2_DOCUMENT_QUALITY.md` (H1.2),
-`docs/H1_4_SKILL_RELIABILITY.md` (H1.4), `docs/H1_5_INJECTION_RESILIENCE.md` (H1.5)
-et `docs/H1_3_EXTRACTION_LAYOUTS.md` (H1.3). Les baselines antérieurs sont conservés
+`docs/H1_4_SKILL_RELIABILITY.md` (H1.4), `docs/H1_5_INJECTION_RESILIENCE.md` (H1.5),
+`docs/H1_3_EXTRACTION_LAYOUTS.md` (H1.3) et `docs/H1_6_CORPUS_200.md` (H1.6). Les baselines antérieurs sont conservés
 comme archives. Les chiffres de référence sont figés avec
 `eval/golden/manifest.json` (empreinte SHA-256 du corpus incluse) : toute
 modification du corpus ou du moteur fait échouer `--check-golden` et les tests de

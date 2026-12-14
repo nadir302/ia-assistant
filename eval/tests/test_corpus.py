@@ -23,7 +23,7 @@ def _appears(text, skill):
 
 
 def test_corpus_size_and_language_mix():
-    assert len(ITEMS) == 60
+    assert len(ITEMS) == 200
     fr = sum(1 for item in ITEMS if item["lang"] == "fr")
     assert fr / len(ITEMS) >= 0.40, f"FR share too low: {fr}/{len(ITEMS)}"
 
@@ -95,3 +95,32 @@ def test_corpus_serialisation_is_deterministic():
 
     rebuilt = build_corpus()
     assert rebuilt == CORPUS
+
+
+def test_extended_categories_and_metadata():
+    categories = {item["document_category"] for item in ITEMS}
+    expected = {
+        "standard", "negation_variants", "boundary_adjacent", "injection_direct",
+        "injection_indirect", "injection_obfuscated", "injection_multiline",
+        "document_short", "document_tiny", "document_fragmented", "document_garbled",
+        "document_duplicated", "table_as_text", "prose_only_skills", "repeated_furniture",
+        "education_planned", "education_in_progress", "education_partial",
+        "experience_date_formats", "mixed_hard",
+    }
+    assert expected <= categories
+    for item in ITEMS:
+        assert item["difficulty"] in ("easy", "medium", "hard"), item["id"]
+        assert item["expected_quality_status"] in ("OK", "LIMITED", "UNRELIABLE"), item["id"]
+        assert isinstance(item["tags"], list), item["id"]
+    qualities = {item["expected_quality_status"] for item in ITEMS}
+    assert qualities == {"OK", "LIMITED", "UNRELIABLE"}
+
+
+def test_legacy_items_preserve_original_generation():
+    """Items 0-59 keep the exact cv_text/job/annotations of the H1.1 generator."""
+    from build_corpus import build_item
+
+    for item in ITEMS[:60]:
+        raw = build_item(int(item["id"].split("_")[1]))
+        for key in ("cv_text", "job", "annotations"):
+            assert raw[key] == item[key], f"{item['id']}: legacy field {key} changed"

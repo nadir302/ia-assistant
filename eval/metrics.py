@@ -210,7 +210,11 @@ def education_metrics(item: Dict, analysis: Dict) -> Dict:
     ]
     actual = entries[0]["status"] if entries else None
     note = entries[0].get("note", "") if entries else ""
-    in_progress_detected = "in progress" in note.lower()
+    # Only a partial verdict can be an in-progress detection; planned notes
+    # legitimately contain the words "not completed or in progress".
+    in_progress_detected = actual == "partial" and (
+        "in progress" in note.lower() or "en cours" in note.lower()
+    )
     expected = annotations.get("education_expected")
     return {
         "item_id": item["id"],

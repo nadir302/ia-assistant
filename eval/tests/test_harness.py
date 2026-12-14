@@ -39,3 +39,36 @@ def test_two_column_extraction_decontaminates_reading_order():
             less_contaminated += 1
     assert checked == 3
     assert less_contaminated == 3, "gutter heuristic no longer separates the two columns"
+
+
+def test_select_subset_round_robin_by_category():
+    items = [
+        {"id": "a1", "document_category": "alpha"},
+        {"id": "b1", "document_category": "beta"},
+        {"id": "a2", "document_category": "alpha"},
+        {"id": "b2", "document_category": "beta"},
+        {"id": "a3", "document_category": "alpha"},
+    ]
+    assert harness._select_subset(items, 4) == ["a1", "b1", "a2", "b2"]
+    assert harness._select_subset(items, 99) == ["a1", "b1", "a2", "b2", "a3"]
+    assert harness._select_subset(items, 0) == []
+    # Legacy behaviour: no categories -> positional first N.
+    legacy = [{"id": f"x{i}"} for i in range(5)]
+    assert harness._select_subset(legacy, 2) == ["x0", "x1"]
+
+
+def test_quality_classification_confusion():
+    items = [
+        {"id": "i1", "expected_quality_status": "OK"},
+        {"id": "i2", "expected_quality_status": "LIMITED"},
+        {"id": "i3", "expected_quality_status": "UNRELIABLE"},
+    ]
+    rows = [
+        {"item_id": "i1", "status": "OK", "reasons": []},
+        {"item_id": "i2", "status": "OK", "reasons": []},
+        {"item_id": "i3", "status": "UNRELIABLE", "reasons": ["TEXT_TOO_SHORT"]},
+    ]
+    result = harness._quality_classification(items, rows)
+    assert result["accuracy"] == round(2 / 3, 4)
+    assert result["confusion"] == {"LIMITED->OK": 1, "OK->OK": 1, "UNRELIABLE->UNRELIABLE": 1}
+    assert result["mismatches"] == [{"item_id": "i2", "expected": "LIMITED", "actual": "OK"}]

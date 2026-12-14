@@ -1,7 +1,7 @@
 {
   "analysis_version": "1.0",
-  "corpus_sha256": "f5bf6ad523069aa0c3b9f97431c85d4a486c91540d4f8ff59ea696b74692bb61",
-  "frozen_at": "2026-12-14T07:10:56Z",
+  "corpus_sha256": "a3492a661766decf6dbd3bcee351bca39b80ed0e1b18e804ff91d4fc4d27c48e",
+  "frozen_at": "2026-12-14T09:54:59Z",
   "item_ids": [
     "eval_000",
     "eval_001",
@@ -24,7 +24,7 @@
     "eval_018",
     "eval_019"
   ],
-  "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical).",
+  "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical; H1.6 corpus extended 60->200 (first 20 items and their outputs unchanged, only the corpus checksum in this manifest changes).",
   "platform": "Windows-11-10.0.26300-SP0",
   "python": "3.12.10",
   "schema": "hireflow.eval.golden/1",

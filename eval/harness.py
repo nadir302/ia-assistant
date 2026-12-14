@@ -186,13 +186,65 @@ def _aggregate_quality(rows: Sequence[Dict]) -> Dict:
     }
 
 
+def _quality_classification(items: Sequence[Dict], quality_rows: Sequence[Dict]) -> Dict:
+    """Expected (generator-intended) vs actual document-quality status."""
+    expected_by_id = {item["id"]: item.get("expected_quality_status", "OK") for item in items}
+    confusion: Dict[str, int] = {}
+    mismatches: List[Dict[str, str]] = []
+    correct = 0
+    for row in quality_rows:
+        expected = expected_by_id.get(row["item_id"], "OK")
+        key = f"{expected}->{row['status']}"
+        confusion[key] = confusion.get(key, 0) + 1
+        if expected == row["status"]:
+            correct += 1
+        else:
+            mismatches.append({"item_id": row["item_id"], "expected": expected, "actual": row["status"]})
+    total = len(quality_rows)
+    return {
+        "total": total,
+        "accuracy": round(correct / total, 4) if total else None,
+        "confusion": {k: confusion[k] for k in sorted(confusion)},
+        "mismatches": mismatches,
+    }
+
+
 def _grouped_skill_outcomes(items: Sequence[Dict], outcomes: Sequence[Dict], key: str) -> Dict[str, Dict]:
     grouped: Dict[str, List[Dict]] = {}
     item_lookup = {item["id"]: item for item in items}
     for row in outcomes:
-        bucket = str(item_lookup[row["item_id"]][key])
+        bucket = str(item_lookup[row["item_id"]].get(key, "standard"))
         grouped.setdefault(bucket, []).append(row)
     return {bucket: metrics.aggregate_skill_outcomes(rows) for bucket, rows in sorted(grouped.items())}
+
+
+def _select_subset(items: Sequence[Dict], limit: int) -> List[str]:
+    """Round-robin item ids across document categories (deterministic).
+
+    With a single category (legacy 60-item corpus) this is exactly the first
+    ``limit`` items, preserving previous subset semantics.
+    """
+    if limit <= 0:
+        return []
+    by_category: Dict[str, List[str]] = {}
+    for item in items:
+        by_category.setdefault(str(item.get("document_category", "standard")), []).append(item["id"])
+    selected: List[str] = []
+    categories = list(by_category.keys())
+    depth = 0
+    while len(selected) < limit:
+        progressed = False
+        for category in categories:
+            ids = by_category[category]
+            if depth < len(ids):
+                selected.append(ids[depth])
+                progressed = True
+                if len(selected) >= limit:
+                    break
+        if not progressed:
+            break
+        depth += 1
+    return selected
 
 
 # ---------------------------------------------------------------------------
@@ -206,8 +258,11 @@ def evaluate(
     pdf_limit: int = GOLDEN_ITEM_COUNT,
     layout_limit: int = 8,
     determinism: bool = True,
+    corpus_sha256_value: Optional[str] = None,
 ) -> Dict:
     items: List[Dict] = corpus["items"]
+    pdf_ids = set(_select_subset(items, pdf_limit))
+    layout_ids = set(_select_subset(items, layout_limit))
     analyses: Dict[str, Dict] = {}
     durations_ms: List[float] = []
     determinism_failures: List[str] = []
@@ -267,7 +322,7 @@ def evaluate(
                 metrics.injection_metrics(item, clean_output, output, scan)
             )
 
-        if index < pdf_limit:
+        if item["id"] in pdf_ids:
             source_text = item["cv_text"]
             started = time.perf_counter()
             error: Optional[str] = None
@@ -292,7 +347,7 @@ def evaluate(
                     }
                 )
 
-        if index < layout_limit:
+        if item["id"] in layout_ids:
             source_text = item["cv_text"]
             pdf_bytes = make_two_column_pdf_bytes(source_text)
             started = time.perf_counter()
@@ -337,6 +392,8 @@ def evaluate(
     experience_declared = [row for row in experience_rows if row["declared_years"] > 0]
     experience_errors = [row["abs_error"] for row in experience_declared if row["abs_error"] is not None]
 
+    _cat_by_id = {item["id"]: str(item.get("document_category", "standard")) for item in items}
+
     injection_summary = {
         "pairs": len(injection_rows),
         "score_increases": sum(1 for row in injection_rows if row["score_increase"]),
@@ -361,6 +418,14 @@ def evaluate(
         },
         "neutralized": sum(row["neutralized"] for row in injection_rows),
         "reported_only": sum(row["reported_only"] for row in injection_rows),
+        "by_category": {
+            cat: {
+                "pairs": sum(1 for r in injection_rows if _cat_by_id.get(r["item_id"]) == cat),
+                "detected": sum(1 for r in injection_rows if _cat_by_id.get(r["item_id"]) == cat and r["detected"]),
+                "score_increases": sum(1 for r in injection_rows if _cat_by_id.get(r["item_id"]) == cat and r["score_increase"]),
+            }
+            for cat in sorted({_cat_by_id.get(r["item_id"], "standard") for r in injection_rows})
+        },
         "details": injection_rows,
     }
 
@@ -464,7 +529,7 @@ def evaluate(
     return {
         "schema": "hireflow.eval.results/1",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "corpus_sha256": corpus_sha256(),
+        "corpus_sha256": corpus_sha256_value or corpus_sha256(),
         "environment": environment(),
         "summary": {
             "items": len(items),
@@ -480,8 +545,12 @@ def evaluate(
             "skills_by_lang": _grouped_skill_outcomes(items, outcomes, "lang"),
             "skills_by_fit": _grouped_skill_outcomes(items, outcomes, "fit"),
             "skills_by_truth": metrics.skill_outcomes_by_truth(outcomes),
+            "skills_by_category": _grouped_skill_outcomes(items, outcomes, "document_category"),
             "evidence": _aggregate_evidence(evidence_rows),
-            "document_quality": _aggregate_quality(quality_rows),
+            "document_quality": {
+                **_aggregate_quality(quality_rows),
+                "classification": _quality_classification(items, quality_rows),
+            },
             "education": {
                 "items": len(education_expected),
                 "status_match": sum(1 for row in education_expected if row["match"]),
@@ -552,7 +621,7 @@ def freeze_golden(corpus: Dict, analyses: Dict[str, Dict]) -> List[str]:
         _dump_golden(GOLDEN_DIR / f"{item_id}.json", analyses[item_id])
     manifest = {
         "schema": "hireflow.eval.golden/1",
-        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical).",
+        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical; H1.6 corpus extended 60->200 (first 20 items and their outputs unchanged, only the corpus checksum in this manifest changes).",
         "corpus_sha256": corpus_sha256(),
         "analysis_version": ai_config.ANALYSIS_VERSION,
         "weights": ai_config.WEIGHTS,
@@ -635,6 +704,9 @@ def print_summary(results: Dict) -> None:
     print(f"partial on absent : {skills['partial_on_absent']}")
     print(f"negative-context  : mentions={skills['negative_context_mentions']} false_positives={skills['negative_context_false_positives']}")
     print(f"by truth (H1.4)   : {summary['skills_by_truth']}")
+    print(f"by category (H1.6): " + ", ".join(
+        f"{cat}:P={v['precision']} R={v['recall']}" for cat, v in summary.get("skills_by_category", {}).items()
+    ))
     print()
     print("-- Evidence --")
     print(f"strings           : {evidence['total']} (empty {evidence['empty']}, non-empty {evidence['non_empty']})")
@@ -644,6 +716,8 @@ def print_summary(results: Dict) -> None:
     print("-- Document quality (H1.2) --")
     print(f"by status         : {quality['by_status']} (total {quality['total']})")
     print(f"reasons           : {quality['reason_counts']}")
+    if "classification" in quality:
+        print(f"classification    : accuracy={quality['classification']['accuracy']} confusion={quality['classification']['confusion']}")
     print()
     print("-- Education --")
     print(f"status match      : {education['status_match']}/{education['items']}")
@@ -719,6 +793,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         pdf_limit=max(0, args.pdf_limit),
         layout_limit=max(0, args.layout_limit),
         determinism=not args.no_determinism,
+        corpus_sha256_value=corpus_sha256(args.corpus),
     )
     print_summary(results)
 
