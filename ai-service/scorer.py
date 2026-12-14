@@ -6,6 +6,7 @@ from analyzer.schemas import (
     JobInput, PartialMatch, ScoreBreakdown, SkillMatch, UnverifiedRequirement,
 )
 from analyzer.normalizer import normalize_skill_name, find_related_same_group
+from analyzer.quality import assess_document_quality
 from analyzer.matcher import (
     scan_injection, find_skill_evidence, detect_years_of_experience,
     infer_required_years, extract_education_evidence,
@@ -16,8 +17,11 @@ def _clamp(n: int, lo: int = 0, hi: int = 100) -> int:
     return max(lo, min(hi, n))
 
 
-def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
+def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None) -> AnalysisResult:
     original_text = cv_text
+    # Document quality is assessed on the raw extracted text, before any
+    # sanitization, so extraction defects are visible even if scoring proceeds.
+    document_quality = assess_document_quality(original_text, num_pages=num_pages)
     injection = scan_injection(cv_text)
     text = injection.sanitized_text
 
@@ -334,6 +338,18 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
         limitations.append(
             "Instruction-like content was detected in the CV text and ignored for scoring (prompt-injection safety)."
         )
+    if document_quality.status == "LIMITED":
+        limitations.append(
+            "Document quality is LIMITED ("
+            + ", ".join(document_quality.reasons)
+            + "): the extracted text may be incomplete or noisy; interpret this analysis with caution."
+        )
+    elif document_quality.status == "UNRELIABLE":
+        limitations.append(
+            "Document quality is UNRELIABLE ("
+            + ", ".join(document_quality.reasons)
+            + "): the extracted text is not reliable enough for a dependable analysis."
+        )
     if not strengths:
         strengths.append("Limited matching evidence was found in the extracted CV text.")
 
@@ -348,6 +364,8 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
         summary_parts.append(f"{len(unverified_requirements)} item(s) unverified.")
     if injection.had_injection:
         summary_parts.append("Instruction-like CV content was ignored.")
+    if document_quality.status != "OK":
+        summary_parts.append(f"Document quality: {document_quality.status}.")
     qualification_summary = " ".join(summary_parts)
 
     # Deduplicate evidence items by text and ensure every evidence is a real substring of original CV text
@@ -378,4 +396,5 @@ def analyze_cv_text(cv_text: str, job: JobInput) -> AnalysisResult:
         score_breakdown=breakdown,
         evidence=dedup_ev,
         analysis_version=ANALYSIS_VERSION,
+        document_quality=document_quality,
     )

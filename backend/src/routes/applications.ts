@@ -440,6 +440,19 @@ const aiAnalysisSchema = z.object({
   score_breakdown: scoreBreakdownSchema,
   evidence: z.array(z.object({ text: z.string(), section: z.string() })),
   analysis_version: z.string(),
+  // H1.2 additive: persisted inside the AIAnalysis.analysis Json. Optional so
+  // older AI deployments (without the field) keep validating.
+  document_quality: z.object({
+    status: z.enum(['OK', 'LIMITED', 'UNRELIABLE']),
+    reasons: z.array(z.string()),
+    total_chars: z.number().int().nonnegative(),
+    word_count: z.number().int().nonnegative(),
+    pages: z.number().int().positive().nullable(),
+    chars_per_page: z.number().nonnegative().nullable(),
+    replacement_ratio: z.number().min(0).max(1),
+    duplication_ratio: z.number().min(0).max(1),
+    avg_line_chars: z.number().nonnegative(),
+  }).optional(),
 })
 
 type AiAnalysis = z.infer<typeof aiAnalysisSchema>

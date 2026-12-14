@@ -149,8 +149,8 @@ def environment() -> Dict[str, str]:
 # ---------------------------------------------------------------------------
 
 
-def analyze(text: str, job: Dict) -> Dict:
-    result = analyze_cv_text(text, JobInput(**job))
+def analyze(text: str, job: Dict, num_pages: Optional[int] = None) -> Dict:
+    result = analyze_cv_text(text, JobInput(**job), num_pages=num_pages)
     return result.model_dump(mode="json")
 
 
@@ -166,6 +166,23 @@ def _aggregate_evidence(rows: Sequence[Dict]) -> Dict:
         samples.extend(row["violation_samples"])
     totals["violation_samples"] = samples[:5]
     return totals
+
+
+def _aggregate_quality(rows: Sequence[Dict]) -> Dict:
+    by_status: Dict[str, int] = {}
+    reason_counts: Dict[str, int] = {}
+    for row in rows:
+        by_status[row["status"]] = by_status.get(row["status"], 0) + 1
+        for reason in row["reasons"]:
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
+    return {
+        "total": len(rows),
+        "by_status": {key: by_status[key] for key in sorted(by_status)},
+        "reason_counts": {key: reason_counts[key] for key in sorted(reason_counts)},
+        "limited_items": [row["item_id"] for row in rows if row["status"] == "LIMITED"],
+        "unreliable_items": [row["item_id"] for row in rows if row["status"] == "UNRELIABLE"],
+        "details": list(rows),
+    }
 
 
 def _grouped_skill_outcomes(items: Sequence[Dict], outcomes: Sequence[Dict], key: str) -> Dict[str, Dict]:
@@ -220,11 +237,13 @@ def evaluate(
     extraction_rows: List[Dict] = []
     pdf_equivalence: List[Dict] = []
     layout_rows: List[Dict] = []
+    quality_rows: List[Dict] = []
     score_rows: List[Dict] = []
 
     for index, item in enumerate(items):
         output = analyses[item["id"]]
         outcomes.extend(metrics.skill_outcomes(item, output))
+        quality_rows.append(metrics.document_quality_metrics(item["id"], output))
         evidence_rows.append(metrics.evidence_metrics(item["cv_text"], output))
         education_rows.append(metrics.education_metrics(item, output))
         experience_rows.append(metrics.experience_metrics(item, output))
@@ -252,14 +271,17 @@ def evaluate(
             started = time.perf_counter()
             error: Optional[str] = None
             extracted: Optional[str] = None
+            extracted_pages: Optional[int] = None
             try:
-                extracted = extract_text_from_pdf_bytes(make_pdf_bytes(source_text)).text
+                extraction_result = extract_text_from_pdf_bytes(make_pdf_bytes(source_text))
+                extracted = extraction_result.text
+                extracted_pages = extraction_result.pages
             except Exception as exc:  # ExtractionError or PDF build issue
                 error = f"{type(exc).__name__}: {exc}"
             elapsed = (time.perf_counter() - started) * 1000.0
             extraction_rows.append(metrics.extraction_metrics(source_text, extracted, error, elapsed))
             if extracted is not None:
-                pdf_output = analyze(extracted, item["job"])
+                pdf_output = analyze(extracted, item["job"], num_pages=extracted_pages)
                 pdf_equivalence.append(
                     {
                         "item_id": item["id"],
@@ -275,15 +297,18 @@ def evaluate(
             started = time.perf_counter()
             layout_error: Optional[str] = None
             layout_text: Optional[str] = None
+            layout_pages: Optional[int] = None
             try:
-                layout_text = extract_text_from_pdf_bytes(pdf_bytes).text
+                layout_result = extract_text_from_pdf_bytes(pdf_bytes)
+                layout_text = layout_result.text
+                layout_pages = layout_result.pages
             except Exception as exc:
                 layout_error = f"{type(exc).__name__}: {exc}"
             elapsed = (time.perf_counter() - started) * 1000.0
             row = metrics.extraction_metrics(source_text, layout_text, layout_error, elapsed)
             row["item_id"] = item["id"]
             if layout_text is not None:
-                layout_output = analyze(layout_text, item["job"])
+                layout_output = analyze(layout_text, item["job"], num_pages=layout_pages)
                 row["score_delta"] = layout_output["match_score"] - output["match_score"]
                 row["same_matched_skills"] = sorted(m["skill"] for m in layout_output["matching_skills"]) == sorted(
                     m["skill"] for m in output["matching_skills"]
@@ -443,6 +468,7 @@ def evaluate(
             "skills_by_lang": _grouped_skill_outcomes(items, outcomes, "lang"),
             "skills_by_fit": _grouped_skill_outcomes(items, outcomes, "fit"),
             "evidence": _aggregate_evidence(evidence_rows),
+            "document_quality": _aggregate_quality(quality_rows),
             "education": {
                 "items": len(education_expected),
                 "status_match": sum(1 for row in education_expected if row["match"]),
@@ -513,7 +539,7 @@ def freeze_golden(corpus: Dict, analyses: Dict[str, Dict]) -> List[str]:
         _dump_golden(GOLDEN_DIR / f"{item_id}.json", analyses[item_id])
     manifest = {
         "schema": "hireflow.eval.golden/1",
-        "note": "Frozen analysis outputs. Regenerate only with an explicit H1.1 re-baseline decision.",
+        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 re-freeze for the additive document_quality field, scoring outcomes unchanged).",
         "corpus_sha256": corpus_sha256(),
         "analysis_version": ai_config.ANALYSIS_VERSION,
         "weights": ai_config.WEIGHTS,
@@ -599,6 +625,11 @@ def print_summary(results: Dict) -> None:
     print("-- Evidence --")
     print(f"strings           : {evidence['total']} (empty {evidence['empty']}, non-empty {evidence['non_empty']})")
     print(f"substring rate    : {fmt(evidence['substring_rate'])} (violations {evidence['substring_violations']})")
+    print()
+    quality = summary["document_quality"]
+    print("-- Document quality (H1.2) --")
+    print(f"by status         : {quality['by_status']} (total {quality['total']})")
+    print(f"reasons           : {quality['reason_counts']}")
     print()
     print("-- Education --")
     print(f"status match      : {education['status_match']}/{education['items']}")

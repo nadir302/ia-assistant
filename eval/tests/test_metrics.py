@@ -152,3 +152,26 @@ def test_cross_column_rate_detects_interleaving():
 
     merged_text = "Alex Martin NovaTech\nCompetences Formation\nReact, TypeScript Universite de Paris"
     assert metrics.cross_column_rate(merged_text, left, right) == 1.0
+
+
+def test_document_quality_metrics_extracts_status_and_reasons():
+    analysis = {
+        "document_quality": {
+            "status": "LIMITED",
+            "reasons": ["SHORT_TEXT"],
+            "total_chars": 120,
+            "chars_per_page": None,
+        }
+    }
+    result = metrics.document_quality_metrics("eval_x", analysis)
+    assert result == {
+        "item_id": "eval_x",
+        "status": "LIMITED",
+        "reasons": ["SHORT_TEXT"],
+        "total_chars": 120,
+        "chars_per_page": None,
+    }
+
+    missing = metrics.document_quality_metrics("eval_y", {})
+    assert missing["status"] == "missing"
+    assert missing["reasons"] == []

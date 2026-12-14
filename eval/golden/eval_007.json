@@ -1,5 +1,16 @@
 {
   "analysis_version": "1.0",
+  "document_quality": {
+    "avg_line_chars": 25.4,
+    "chars_per_page": null,
+    "duplication_ratio": 0.0,
+    "pages": null,
+    "reasons": [],
+    "replacement_ratio": 0.0,
+    "status": "OK",
+    "total_chars": 407,
+    "word_count": 61
+  },
   "education_analysis": [
     {
       "evidence": "Culinary Arts Diploma",

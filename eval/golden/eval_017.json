@@ -1,5 +1,16 @@
 {
   "analysis_version": "1.0",
+  "document_quality": {
+    "avg_line_chars": 29.0,
+    "chars_per_page": null,
+    "duplication_ratio": 0.0,
+    "pages": null,
+    "reasons": [],
+    "replacement_ratio": 0.0,
+    "status": "OK",
+    "total_chars": 464,
+    "word_count": 67
+  },
   "education_analysis": [
     {
       "evidence": "Bachelor of Science in Computer Science",

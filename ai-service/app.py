@@ -92,7 +92,21 @@ def analyze():
         status = 422 if e.code in ("NO_TEXT_EXTRACTED", "UNREADABLE_PDF") else 400
         return jsonify({"error": {"code": e.code, "message": e.message}}), status
 
-    result = analyze_cv_text(extraction.text, job)
+    result = analyze_cv_text(extraction.text, job, num_pages=extraction.pages)
+
+    # H1.2: refuse instead of scoring text that cannot support a dependable
+    # analysis. The backend transmits 422 codes/messages unchanged.
+    quality = result.document_quality
+    if quality is not None and quality.status == "UNRELIABLE":
+        reasons = ", ".join(quality.reasons) or "UNKNOWN"
+        return jsonify({
+            "error": {
+                "code": "DOCUMENT_UNRELIABLE",
+                "message": f"The extracted CV text is not reliable enough to analyze ({reasons}).",
+                "document_quality": quality.model_dump(mode="json"),
+            }
+        }), 422
+
     payload = result.model_dump()
     return jsonify(payload), 200
 

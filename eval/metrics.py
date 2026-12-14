@@ -315,3 +315,15 @@ def timing_stats(durations_ms: Sequence[float]) -> Dict[str, Optional[float]]:
         "max": max(durations_ms) if durations_ms else None,
         "total": round(sum(durations_ms), 2),
     }
+
+
+def document_quality_metrics(item_id: str, analysis: Dict) -> Dict:
+    """H1.2 document-quality outcome for one analysis (missing = pre-H1.2 output)."""
+    quality = analysis.get("document_quality") or {}
+    return {
+        "item_id": item_id,
+        "status": quality.get("status") or "missing",
+        "reasons": list(quality.get("reasons") or []),
+        "total_chars": quality.get("total_chars"),
+        "chars_per_page": quality.get("chars_per_page"),
+    }

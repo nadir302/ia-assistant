@@ -63,7 +63,8 @@ Options utiles : `--limit N`, `--pdf-limit N`, `--layout-limit N`,
 `--no-determinism`, `--no-analyses`, `--out <chemin>`.
 
 Le résultat complet est écrit dans `eval/results/latest.json` (non versionné).
-Le baseline de référence est `eval/baseline/h1_1_baseline.json`.
+Les baselines de référence sont `eval/baseline/h1_1_baseline.json` (H1.1) et
+`eval/baseline/h1_2_baseline.json` (courant).
 
 ## Corpus
 
@@ -135,6 +136,14 @@ des mots exclusifs aux deux colonnes (0 = lecture correcte, ~0,5 = entrelacement
 Le même PDF est aussi lu par l'ordre naïf de `pdfplumber` (`naive_*`) : c'est le
 point de comparaison, pas un comportement du service.
 
+### Qualité documentaire (H1.2)
+
+`summary.document_quality` compte les statuts `OK` / `LIMITED` / `UNRELIABLE`
+renvoyés dans le champ additif `document_quality` de chaque analyse, avec les
+codes de raison et les items concernés. Sur le corpus synthétique propre,
+60/60 sont `OK` ; les textes dégradés (courts, `�`, dupliqués, fragmentés) sont
+couverts par les tests unitaires du service AI, pas par le corpus.
+
 ### Déterminisme, coût
 
 Chaque item est analysé deux fois ; les deux JSON doivent être identiques. Le
@@ -143,8 +152,11 @@ séparée sous `tracemalloc` (pic du passage d'analyse, hors PDF).
 
 ## Baseline de référence
 
-Voir `eval/baseline/h1_1_baseline.json` et le rapport
-`docs/H1_1_MEASUREMENT_HARNESS.md`. Les chiffres de référence sont figés avec
+Voir `eval/baseline/h1_2_baseline.json` (référence courante, H1.2), le rapport
+`docs/H1_1_MEASUREMENT_HARNESS.md` pour H1.1 et `docs/H1_2_DOCUMENT_QUALITY.md`
+pour H1.2. `h1_1_baseline.json` est conservé comme archive ; le re-gel H1.2 est
+strictement additif (champ `document_quality`, scores identiques — prouvé par
+comparaison). Les chiffres de référence sont figés avec
 `eval/golden/manifest.json` (empreinte SHA-256 du corpus incluse) : toute
 modification du corpus ou du moteur fait échouer `--check-golden` et les tests de
 déterminisme, ce qui force une décision explicite de re-baseline.

@@ -1,5 +1,16 @@
 {
   "analysis_version": "1.0",
+  "document_quality": {
+    "avg_line_chars": 35.7,
+    "chars_per_page": null,
+    "duplication_ratio": 0.0,
+    "pages": null,
+    "reasons": [],
+    "replacement_ratio": 0.0,
+    "status": "OK",
+    "total_chars": 643,
+    "word_count": 96
+  },
   "education_analysis": [
     {
       "evidence": "Formation",

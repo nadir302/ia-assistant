@@ -1,5 +1,16 @@
 {
   "analysis_version": "1.0",
+  "document_quality": {
+    "avg_line_chars": 28.2,
+    "chars_per_page": null,
+    "duplication_ratio": 0.0,
+    "pages": null,
+    "reasons": [],
+    "replacement_ratio": 0.0,
+    "status": "OK",
+    "total_chars": 451,
+    "word_count": 63
+  },
   "education_analysis": [
     {
       "evidence": "Master of Science in Computer Science (in progress)",

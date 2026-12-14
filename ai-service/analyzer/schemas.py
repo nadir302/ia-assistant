@@ -48,6 +48,29 @@ class ExperienceAnalysis(BaseModel):
     note: str
 
 
+class DocumentQuality(BaseModel):
+    """Measurable quality signals for the extracted CV text (H1.2, additive)."""
+
+    status: Literal["OK", "LIMITED", "UNRELIABLE"]
+    reasons: List[Literal[
+        "TEXT_TOO_SHORT",
+        "HIGH_REPLACEMENT_RATIO",
+        "HIGH_DUPLICATION",
+        "SHORT_TEXT",
+        "REPLACEMENT_CHARS_PRESENT",
+        "MODERATE_DUPLICATION",
+        "LOW_CHARS_PER_PAGE",
+        "FRAGMENTED_TEXT",
+    ]] = Field(default_factory=list)
+    total_chars: int = Field(ge=0)
+    word_count: int = Field(ge=0)
+    pages: Optional[int] = Field(default=None, ge=1)
+    chars_per_page: Optional[float] = Field(default=None, ge=0)
+    replacement_ratio: float = Field(ge=0, le=1)
+    duplication_ratio: float = Field(ge=0, le=1)
+    avg_line_chars: float = Field(ge=0)
+
+
 class ScoreBreakdown(BaseModel):
     required_skills: Optional[int] = Field(default=None, ge=0, le=100)
     experience: Optional[int] = Field(default=None, ge=0, le=100)
@@ -67,3 +90,5 @@ class AnalysisResult(BaseModel):
     score_breakdown: ScoreBreakdown
     evidence: List[EvidenceItem] = Field(default_factory=list)
     analysis_version: str
+    # Additive in H1.2; always populated by scorer.analyze_cv_text.
+    document_quality: Optional[DocumentQuality] = None
