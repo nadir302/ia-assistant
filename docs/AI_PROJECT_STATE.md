@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1.1 terminée** (mesure) ; **H1.2 terminée** (qualité documentaire) ; **H1.4 terminée** (compétences/preuves) ; **H1.5 terminée** (injections) ; **H1.3 terminée** (extraction) ; **H1.6 terminée** (corpus 200) ; **H1 complète — H2 en attente d'autorisation** |
+| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; **validation externe contrôlée terminée** (documentation, 2026-12-14) ; **H2 non autorisée** — recommandation : rétablir l'auth Backend→AI et valider sur CV réels anonymisés avant tout scoring |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
@@ -500,6 +500,7 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 7. H1.5 : injections structurées FR/EN (`docs/H1_5_INJECTION_RESILIENCE.md`). Détection FR 3/3, Δ score 0, sections identiques à H1.4.
 8. H1.3 : extraction (`docs/H1_3_EXTRACTION_LAYOUTS.md`). Tableaux/sidebar/en-têtes/doublons corrigés sur fixtures ; corpus et golden inchangés vs H1.5.
 9. H1.6 : corpus 200 + validation bilingue (`docs/H1_6_CORPUS_200.md`). Métriques FR/EN/catégories sur moteur inchangé, non-régression 60 cas identique, étude spaCy FR (non-adoption recommandée, décision réservée).
+10. Validation externe contrôlée (`docs/EXTERNAL_VALIDATION_REPORT.md`) : anomalies eval_123/eval_133 reproduites et expliquées, 3 FN tiny FR et 6 expériences non détectées documentés, 3 écarts layout (wrap de dates) analysés, protocole CV réels anonymisés préparé (non exécuté), intégration Backend→AI revérifiée en lecture seule (health 200×2 ; égalité des clés toujours UNVERIFIED, blocage H1.0-F inchangé). Aucun code modifié.
 
 ### En attente d'autorisation explicite
 
@@ -530,4 +531,4 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 - **H1.3 a fiabilisé l'extraction sans toucher au reste** : tableaux réglés et sans bordures en lignes cohérentes (années restaurées), sidebar en colonnes pures, en-têtes/pieds répétés retirés, doublons collapsés ; corpus et golden **strictement inchangés** vs H1.5 (vérifié sans re-gel).
 - **H1.6 a étendu la mesure sans toucher au moteur** : corpus 200 cas (40 % FR, 20 catégories), précision 1,0 / rappel 0,9928 / F1 0,9964 globaux (EN 1,0 ; FR 0,9908 — 3 FN `tiny`), négation FP 0/149, formation 200/200, injection 32/32 Δ 0, non-régression 60 cas identique, golden inchangés hors manifest. Étude spaCy FR : non-adoption recommandée (décision réservée).
 
-**État global : H1 TERMINÉE (H1.1 → H1.6) — H2 EN ATTENTE D'AUTORISATION.** Aucune modification de formule de score n'est proposée avant autorisation explicite. **STOP — aucune phase H2 ne doit commencer sans autorisation explicite.**
+**État global : H1 TERMINÉE + VALIDATION EXTERNE CONTRÔLÉE TERMINÉE — H2 NON AUTORISÉE.** Recommandation documentée : rétablir l'authentification Backend→AI (blocage H1.0-F toujours actif) et passer un échantillon de CV réels anonymisés au protocole avant toute modification de scoring. **STOP — aucune modification du scoring et aucun démarrage de H2 sans autorisation explicite.**
