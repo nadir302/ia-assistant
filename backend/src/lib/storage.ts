@@ -11,6 +11,17 @@ export interface FileStorage {
 }
 
 /**
+ * Legacy-compatibility shim (full-implementation pass): pre-existing files may
+ * live in the *other* backend (absolute disk paths written under the disk
+ * driver, DB keys written under the postgres driver). Reads/exists/remove
+ * therefore try the primary backend first, then the other one, instead of
+ * failing on a driver switch. Writes always use the configured driver.
+ */
+function isDiskPath(p: string): boolean {
+  return p.startsWith('/') || /^[A-Za-z]:[\\/]/.test(p)
+}
+
+/**
  * Disk-backed storage (default for local development). Files live under
  * backend/uploads/<dir>. Not safe for ephemeral-disk platforms.
  */
@@ -23,13 +34,19 @@ class LocalFileStorage implements FileStorage {
     return { filePath, fileName }
   }
   async read(filePath: string) {
-    return fs.readFileSync(filePath)
+    if (fs.existsSync(filePath)) return fs.readFileSync(filePath)
+    const record = await prisma.fileStore.findUnique({ where: { key: filePath }, select: { bytes: true } })
+    if (!record) throw new Error(`File not found in storage: ${filePath}`)
+    return Buffer.from(record.bytes)
   }
   async exists(filePath: string) {
-    return fs.existsSync(filePath)
+    if (fs.existsSync(filePath)) return true
+    const record = await prisma.fileStore.findUnique({ where: { key: filePath }, select: { id: true } })
+    return !!record
   }
   async remove(filePath: string) {
     try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath) } catch { /* ignore */ }
+    try { await prisma.fileStore.deleteMany({ where: { key: filePath } }) } catch { /* ignore */ }
   }
 }
 
@@ -59,15 +76,18 @@ class PostgresFileStorage implements FileStorage {
   }
   async read(filePath: string) {
     const record = await prisma.fileStore.findUnique({ where: { key: filePath }, select: { bytes: true } })
-    if (!record) throw new Error(`File not found in storage: ${filePath}`)
-    return Buffer.from(record.bytes)
+    if (record) return Buffer.from(record.bytes)
+    if (isDiskPath(filePath) && fs.existsSync(filePath)) return fs.readFileSync(filePath)
+    throw new Error(`File not found in storage: ${filePath}`)
   }
   async exists(filePath: string) {
     const record = await prisma.fileStore.findUnique({ where: { key: filePath }, select: { id: true } })
-    return !!record
+    if (record) return true
+    return isDiskPath(filePath) && fs.existsSync(filePath)
   }
   async remove(filePath: string) {
     await prisma.fileStore.deleteMany({ where: { key: filePath } })
+    try { if (isDiskPath(filePath) && fs.existsSync(filePath)) fs.unlinkSync(filePath) } catch { /* ignore */ }
   }
 }
 

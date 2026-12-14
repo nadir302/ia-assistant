@@ -59,15 +59,28 @@
     {"canonical": "nlp", "aliases": ["natural language processing", "traitement du langage naturel"]},
     {"canonical": "communication", "aliases": ["communication skills"]},
     {"canonical": "leadership", "aliases": ["team leadership"]},
-    {"canonical": "project management", "aliases": ["pm"]}
+    {"canonical": "project management", "aliases": ["pm"]},
+    {"canonical": "fastapi", "aliases": ["fast api"]},
+    {"canonical": "react native", "aliases": ["reactnative", "react-native"]},
+    {"canonical": "svelte", "aliases": ["sveltejs"]},
+    {"canonical": "flutter", "aliases": ["dart flutter"]},
+    {"canonical": "kotlin", "aliases": ["kotlin android"]},
+    {"canonical": "swift", "aliases": ["swift ios"]},
+    {"canonical": "scala", "aliases": []},
+    {"canonical": "kafka", "aliases": ["apache kafka"]},
+    {"canonical": "tableau", "aliases": ["tableau software"]},
+    {"canonical": "power bi", "aliases": ["powerbi", "power-bi"]}
   ],
   "related_groups": [
     {"name": "sql_databases", "members": ["postgresql", "mysql", "sqlite", "sql"]},
     {"name": "nosql_databases", "members": ["mongodb", "redis"]},
-    {"name": "frontend_frameworks", "members": ["react", "vue", "angular"]},
+    {"name": "frontend_frameworks", "members": ["react", "vue", "angular", "svelte", "react native"]},
     {"name": "backend_js", "members": ["node.js", "express", "nestjs"]},
-    {"name": "python_web", "members": ["django", "flask"]},
+    {"name": "python_web", "members": ["django", "flask", "fastapi"]},
     {"name": "cloud", "members": ["aws", "gcp", "azure"]},
-    {"name": "languages", "members": ["javascript", "typescript", "python", "java", "c#", "c++", "go", "php", "ruby", "rust"]}
+    {"name": "languages", "members": ["javascript", "typescript", "python", "java", "c#", "c++", "go", "php", "ruby", "rust", "scala"]},
+    {"name": "mobile", "members": ["flutter", "kotlin", "swift"]},
+    {"name": "bi_tools", "members": ["tableau", "power bi"]},
+    {"name": "streaming", "members": ["kafka"]}
   ]
 }

@@ -77,6 +77,20 @@ class DocumentQuality(BaseModel):
     avg_line_chars: float = Field(ge=0)
 
 
+class RequirementReport(BaseModel):
+    """Per-requirement verdict (full-implementation pass, additive)."""
+
+    requirement: str
+    category: Literal["skill", "experience", "education"]
+    status: Literal["matched", "partial", "unverified"]
+    evidence: str = ""
+    confidence: Optional[Literal["high", "medium", "low"]] = None
+    kind: Optional[Literal["declared", "project", "experience"]] = None
+    section: Optional[str] = None
+    found: Optional[str] = None
+    explanation: str = ""
+
+
 class ScoreBreakdown(BaseModel):
     required_skills: Optional[int] = Field(default=None, ge=0, le=100)
     experience: Optional[int] = Field(default=None, ge=0, le=100)
@@ -106,3 +120,9 @@ class AnalysisResult(BaseModel):
     # coverage status. None when no component is applicable.
     score_coverage: Optional[float] = Field(default=None, ge=0, le=1)
     component_coverage: Optional[Dict[str, Literal["measured", "unverified", "unspecified"]]] = None
+    # Full-implementation pass (additive): language detection + per-requirement
+    # report + gaps + interview questions. Deterministic, evidence-based only.
+    detected_language: str = "unknown"
+    requirements_report: List[RequirementReport] = Field(default_factory=list)
+    gaps: List[str] = Field(default_factory=list)
+    interview_questions: List[str] = Field(default_factory=list)

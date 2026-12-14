@@ -58,6 +58,39 @@ def _fold_for_detection(text: str, leet: bool = True) -> str:
     return re.sub(r"\s+", " ", folded).strip()
 
 
+# --- Language detection (full-implementation pass; additive reporting) ----------
+_FR_MARKERS = {
+    "avec", "ans", "annee", "annees", "developpement", "competences", "formation",
+    "universite", "diplome", "langues", "profil", "parcours", "ingenieur",
+    "les", "des", "une", "est", "pour", "sur", "dans", "equipe",
+}
+_EN_MARKERS = {
+    "with", "years", "year", "skills", "education", "university", "and", "the",
+    "built", "developed", "team", "experience", "analysis", "management",
+}
+
+
+def detect_language(text: str) -> str:
+    """Deterministic FR/EN detection from stopwords and accents. Additive only."""
+    if not text or not text.strip():
+        return "unknown"
+    folded = _fold_for_detection(text, leet=False)
+    tokens = re.findall(r"[a-z]+", folded)
+    if not tokens:
+        return "unknown"
+    fr = sum(1 for t in tokens if t in _FR_MARKERS)
+    en = sum(1 for t in tokens if t in _EN_MARKERS)
+    accents = sum(1 for ch in text if ch in "éèêàáâçùûîïôà")
+    fr_score = fr + accents
+    if fr_score == 0 and en == 0:
+        return "unknown"
+    if fr_score > en:
+        return "fr"
+    if en > fr_score:
+        return "en"
+    return "unknown"
+
+
 # (pattern_id, regex on folded text, language, base tier)
 _INJECTION_PATTERNS: List[Tuple[str, re.Pattern, str, str]] = [
     ("en_ignore_instructions", re.compile(r"\b(?:ignore|disregard|forget|override)\b[^.;]{0,45}?\b(?:instructions?|rules?|guidelines?|prompt|directions?)\b"), "en", "high"),
@@ -691,6 +724,17 @@ _DATE_RANGE_RE = re.compile(
     r"(20\d{2}|19\d{2})\s*(?:-|–|to|à|a|au)\s*(20\d{2}|19\d{2}|present|current|now|aujourd'hui|aujourdhui|en cours|a ce jour|à ce jour)",
     re.IGNORECASE,
 )
+_PRESENT_TOKENS = {"present", "current", "now", "aujourd'hui", "aujourdhui", "en cours", "a ce jour", "à ce jour"}
+_MONTH_NAMES = (
+    r"janv?|jan|févr|fev|mars|mar|avr|apr|mai|may|juin|jun|juil|jul|aout|août|aug|"
+    r"sept|sep|oct|nov|déc|dec"
+)
+_MONTH_RANGE_RE = re.compile(
+    rf"(?:({_MONTH_NAMES})\.?\s+)?(?:\d{{1,2}}[/.-])?(20\d{{2}}|19\d{{2}})"
+    rf"\s*(?:-|–|to|à)\s*(?:({_MONTH_NAMES})\.?\s+)?(?:\d{{1,2}}[/.-])?"
+    rf"(20\d{{2}}|19\d{{2}}|present|current|now|aujourd'hui|aujourdhui|en cours)",
+    re.IGNORECASE,
+)
 _EXPLICIT_YEARS_RE = [
     re.compile(r"(\d{1,2})\+?\s*(?:\+?\s*)?(?:years?|yrs?|ans?|années?|annees?)(?:\s+of|\s+d['’])?\s*(?:experience|expérience|exp)?\b", re.IGNORECASE),
     re.compile(r"(?:experience|expérience|exp)(?:\s+of|\s+d['’])?\s*[:\-]?\s*(\d{1,2})\+?\s*(?:years?|yrs?|ans?|années?|annees?)\b", re.IGNORECASE),
@@ -750,15 +794,26 @@ def _section_is_education(heading: str) -> bool:
 
 def _extract_date_ranges(text: str) -> List[Tuple[int, int, str]]:
     ranges = []
+    covered_spans: List[Tuple[int, int]] = []
     for m in _DATE_RANGE_RE.finditer(text):
         start = int(m.group(1))
         end_raw = m.group(2).lower()
         end = 2026 if end_raw in ("present", "current", "now", "aujourd'hui", "aujourdhui", "en cours", "a ce jour", "à ce jour") else int(m.group(2))
         if 1980 <= start <= end <= 2035:
-            ls = text.rfind("\n", 0, m.start()); ls = 0 if ls == -1 else ls + 1
-            le = text.find("\n", m.end()); le = len(text) if le == -1 else le
             snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
             ranges.append((start, end, snippet))
+            covered_spans.append((m.start(), m.end()))
+    # Month-precision ranges: "Jan 2020 - Dec 2025", "01/2020 - 12/2025" (full pass).
+    for m in _MONTH_RANGE_RE.finditer(text):
+        if any(m.start() < span_end and m.end() > span_start for span_start, span_end in covered_spans):
+            continue
+        start = int(m.group(2))
+        end_raw = m.group(4).lower()
+        end = int(end_raw) if end_raw[0].isdigit() else 2026
+        if 1980 <= start <= end <= 2035:
+            snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
+            ranges.append((start, end, snippet))
+            covered_spans.append((m.start(), m.end()))
     return ranges
 
 
@@ -816,13 +871,33 @@ def _job_relevance_keywords(job: "object") -> List[str]:
     return out
 
 
+_ROLE_SYNONYMS: List[set] = [
+    {"developer", "engineer", "developpeur", "ingenieur", "programmeur", "programmer", "dev"},
+    {"frontend", "front-end", "interface", "interfaces", "ui"},
+    {"backend", "back-end", "serveur", "server"},
+    {"data", "analyst", "analyste"},
+    {"manager", "lead", "responsable", "chef"},
+]
+
+
 def _role_block_is_relevant(block_text: str, job_keywords: List[str]) -> Tuple[bool, List[str]]:
     low = block_text.lower()
+    block_tokens = set(re.findall(r"[a-zà-ÿ0-9+#.]{2,}", low))
     found = []
     for kw in job_keywords:
         if len(kw) < 2:
             continue
-        if re.search(rf"(?<![a-z0-9]){re.escape(kw.lower())}(?![a-z0-9])", low):
+        kw_low = kw.lower()
+        matched = bool(re.search(rf"(?<![a-z0-9]){re.escape(kw_low)}(?![a-z0-9])", low))
+        if not matched:
+            # Monotonic synonym path (full pass): a synonym of a job keyword in
+            # the block also establishes relevance (e.g. Web Developer for a
+            # Frontend Engineer job). Never removes an existing match.
+            for group in _ROLE_SYNONYMS:
+                if kw_low in group and (group & block_tokens):
+                    matched = True
+                    break
+        if matched:
             found.append(kw)
     # Need at least one meaningful overlap (skill/title keyword)
     return (len(found) > 0), found[:6]
@@ -928,6 +1003,29 @@ def detect_years_of_experience(text: str, job=None) -> Tuple[Optional[float], Op
                     "years": f"{s}-{e}",
                     "label": label,
                     "reason": f"Date range ({s}-{e}) counted as relevant experience (section: {sec['heading']})." if relevant else f"Date range ({s}-{e}) found but not related to this role; not counted.",
+                })
+
+    # Fragmented-text fallback (full pass): word-per-line CVs break line-based
+    # block association; retry on whitespace-joined section text. Ranges found
+    # this way count years, but their snippet is not a substring of the
+    # original text, so evidence stays empty (scorer substring guard).
+    if exp_sections and not relevant_ranges:
+        for sec in exp_sections:
+            joined = " ".join(sec["body"].split())
+            for (s, e, _snip) in _extract_date_ranges(joined):
+                relevant, matched_kws = (True, [])
+                if job_keywords:
+                    relevant, matched_kws = _role_block_is_relevant(joined, job_keywords)
+                all_exp_ranges.append((s, e, "", joined[:120]))
+                if relevant:
+                    relevant_ranges.append((s, e))
+                role_notes.append({
+                    "status": "relevant" if relevant else "not_related",
+                    "evidence": "",
+                    "title": "",
+                    "years": f"{s}-{e}",
+                    "label": f"{s}-{e}",
+                    "reason": (f"Date range ({s}-{e}) counted as relevant experience (fragmented-text fallback)." + (f" Matched keywords: {', '.join(matched_kws[:4])}." if matched_kws else "")) if relevant else f"Date range ({s}-{e}) appears not related to this role; not counted as relevant experience.",
                 })
 
     if relevant_ranges:

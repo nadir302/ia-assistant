@@ -50,9 +50,13 @@ type Analysis = {
   experience_analysis: { required_level: string; detected_years: number | null; status: string; evidence: string; note: string }[]
   strengths: string[]
   limitations: string[]
-  score_breakdown: { required_skills: number | null; experience: number | null; education: number | null }
+  score_breakdown: { required_skills: number | null; experience: number | null; education: number | null; preferred_bonus?: number }
   evidence: { text: string; section: string }[]
   analysis_version: string
+  score_coverage?: number | null
+  detected_language?: string
+  gaps?: string[]
+  interview_questions?: string[]
   createdAt?: string
 }
 
@@ -551,6 +555,26 @@ function RecruiterView({ id }: { id: string }) {
                       </ul>
                     </div>
                   </div>
+
+                  {typeof analysis.score_coverage === 'number' && (
+                    <p className="text-sm text-slate-600">Score coverage: {Math.round(analysis.score_coverage * 100)}% of applicable criteria verified{analysis.detected_language ? ` · CV detected language: ${analysis.detected_language}` : ''}</p>
+                  )}
+                  {Array.isArray(analysis.gaps) && analysis.gaps.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Gaps to verify</p>
+                      <ul className="mt-2 space-y-1 text-sm text-slate-700 list-disc pl-5">
+                        {analysis.gaps.map((g, i) => <li key={i}>{g}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {Array.isArray(analysis.interview_questions) && analysis.interview_questions.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Suggested interview questions</p>
+                      <ul className="mt-2 space-y-1 text-sm text-slate-700 list-disc pl-5">
+                        {analysis.interview_questions.map((q, i) => <li key={i}>{q}</li>)}
+                      </ul>
+                    </div>
+                  )}
 
                   <p className="text-xs text-slate-500">Analysis version: {analysis.analysis_version}{analysis.createdAt ? ` · ${new Date(analysis.createdAt).toLocaleString()}` : ''}</p>
                 </>

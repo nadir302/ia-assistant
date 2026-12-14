@@ -3,13 +3,13 @@ from typing import Dict, List, Optional
 from config import WEIGHTS, PREFERRED_BONUS_MAX, PREFERRED_BONUS_PER_MATCH, ANALYSIS_VERSION
 from analyzer.schemas import (
     AnalysisResult, EducationAnalysis, EvidenceItem, ExperienceAnalysis,
-    JobInput, PartialMatch, ScoreBreakdown, SkillMatch, UnverifiedRequirement,
+    JobInput, PartialMatch, RequirementReport, ScoreBreakdown, SkillMatch, UnverifiedRequirement,
 )
 from analyzer.normalizer import normalize_skill_name, find_related_same_group
 from analyzer.quality import assess_document_quality
 from analyzer.matcher import (
     scan_injection, find_skill_evidence, skill_is_explicitly_negated,
-    detect_years_of_experience,
+    detect_years_of_experience, detect_language,
     infer_required_years, extract_education_evidence, detect_education_line_status,
 )
 
@@ -43,6 +43,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             seen.add(s); req_skills_norm.append(s)
 
     matched_req = 0
+    requirements_report: List[RequirementReport] = []
     for skill in req_skills_norm:
         ev_result = find_skill_evidence(text, skill)
         if ev_result:
@@ -50,6 +51,11 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             matched_req += 1
             matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
             evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind))
+            requirements_report.append(RequirementReport(
+                requirement=skill, category="skill", status="matched", evidence=ev,
+                confidence=confidence, kind=kind, section=section,
+                explanation=f"Evidence found for '{skill}'.",
+            ))
         else:
             # Explicitly negated everywhere (H1.4): unverified, and the
             # related-skill fallback must not resurrect it as a partial match.
@@ -83,15 +89,28 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                     ),
                 ))
                 evidence_items.append(EvidenceItem(text=related_ev, section=related_section, skill=related_found, kind=related_kind))
+                requirements_report.append(RequirementReport(
+                    requirement=skill, category="skill", status="partial", evidence=related_ev,
+                    kind=related_kind, section=related_section, found=related_found,
+                    explanation=f"Related evidence '{related_found}' found, but it is not equivalent to '{skill}'.",
+                ))
             elif explicitly_negated:
                 unverified_requirements.append(UnverifiedRequirement(
                     requirement=skill,
                     reason=f"The CV explicitly states no experience with '{skill}'; treated as unverified, not confirmed absent.",
                 ))
+                requirements_report.append(RequirementReport(
+                    requirement=skill, category="skill", status="unverified",
+                    explanation=f"The CV explicitly states no experience with '{skill}'.",
+                ))
             else:
                 unverified_requirements.append(UnverifiedRequirement(
                     requirement=skill,
                     reason=f"No clear evidence of '{skill}' was found in the CV text (unverified, not confirmed absent).",
+                ))
+                requirements_report.append(RequirementReport(
+                    requirement=skill, category="skill", status="unverified",
+                    explanation=f"No clear evidence of '{skill}' was found in the CV text.",
                 ))
 
     if req_skills_norm:
@@ -438,6 +457,63 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     education_analysis = [EducationAnalysis(**{**e.model_dump(), 'evidence': e.evidence if e.evidence in original_text else ''}) for e in education_analysis]
     experience_analysis = [ExperienceAnalysis(**{**e.model_dump(), 'evidence': e.evidence if e.evidence in original_text else ''}) for e in experience_analysis]
 
+    # --- Per-requirement report, gaps, interview questions (full pass) ---
+    detected_language = detect_language(original_text)
+    if (job.experience_level or "").strip():
+        if any(e.status == "matched" for e in experience_analysis):
+            exp_status = "matched"
+        elif any(e.status == "partial" for e in experience_analysis):
+            exp_status = "partial"
+        else:
+            exp_status = "unverified"
+        exp_entry = next((e for e in experience_analysis if e.status == exp_status), experience_analysis[0] if experience_analysis else None)
+        requirements_report.append(RequirementReport(
+            requirement=f"Experience ({job.experience_level})", category="experience", status=exp_status,  # type: ignore[arg-type]
+            evidence=(exp_entry.evidence if exp_entry else "") or "",
+            explanation=(exp_entry.note if exp_entry else ""),
+        ))
+    if edu_req:
+        edu_entry = education_analysis[0] if education_analysis else None
+        requirements_report.append(RequirementReport(
+            requirement=f"Education ({edu_req})", category="education",
+            status=(edu_entry.status if edu_entry else "unverified"),  # type: ignore[arg-type]
+            evidence=(edu_entry.evidence if edu_entry else "") or "",
+            explanation=(edu_entry.note if edu_entry else ""),
+        ))
+
+    gaps: List[str] = []
+    interview_questions: List[str] = []
+    _fr = detected_language == "fr"
+    for entry in requirements_report:
+        if entry.status == "matched":
+            continue
+        if entry.category == "skill":
+            if entry.status == "partial":
+                gaps.append(f"Only related evidence for '{entry.requirement}' (found '{entry.found}').")
+                interview_questions.append(
+                    f"Pouvez-vous décrire votre expérience avec {entry.requirement} ?" if _fr
+                    else f"Can you describe your experience with {entry.requirement}?"
+                )
+            else:
+                gaps.append(f"No verified evidence for required skill '{entry.requirement}'.")
+                interview_questions.append(
+                    f"Pouvez-vous décrire un projet où vous avez utilisé {entry.requirement} ?" if _fr
+                    else f"Can you describe a project where you used {entry.requirement}?"
+                )
+        elif entry.category == "experience":
+            gaps.append("No verified relevant experience for the stated level.")
+            interview_questions.append(
+                "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?" if _fr
+                else "Can you walk me through your most relevant role and its duration?"
+            )
+        elif entry.category == "education":
+            gaps.append(f"Education requirement '{entry.requirement}' not verified.")
+            interview_questions.append(
+                f"Pouvez-vous nous en dire plus sur votre formation ({entry.requirement}) ?" if _fr
+                else f"Can you tell us more about your studies ({entry.requirement})?"
+            )
+    interview_questions = interview_questions[:8]
+
     return AnalysisResult(
         match_score=final_score,
         qualification_summary=qualification_summary,
@@ -454,4 +530,8 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         document_quality=document_quality,
         score_coverage=score_coverage,
         component_coverage=component_coverage,  # type: ignore[arg-type]
+        detected_language=detected_language,
+        requirements_report=requirements_report,
+        gaps=gaps,
+        interview_questions=interview_questions,
     )

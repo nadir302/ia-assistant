@@ -2,7 +2,6 @@ import { Router } from 'express'
 import { z } from 'zod'
 import multer from 'multer'
 import path from 'path'
-import fs from 'fs'
 import crypto from 'crypto'
 import { Prisma, ApplicationStatus } from '@prisma/client'
 import { prisma } from '../lib/prisma'
@@ -155,10 +154,10 @@ router.post('/', authenticate, requireRole('CANDIDATE'), (req: AuthRequest, res)
           return res.status(400).json({ error: { code: 'INVALID_CV', message: 'Selected CV was not found.', fields: { cvId: 'Select a valid CV from your profile.' } } })
         }
         resolvedCvId = cv.id
-        if (!fs.existsSync(cv.filePath)) {
+        if (!(await storage.exists(cv.filePath))) {
           return res.status(400).json({ error: { code: 'CV_FILE_MISSING', message: 'The selected CV file is missing. Please upload it again.' } })
         }
-        cvBuffer = fs.readFileSync(cv.filePath)
+        cvBuffer = await storage.read(cv.filePath)
         cvOriginalName = cv.originalName
       }
 
@@ -469,6 +468,21 @@ const aiAnalysisSchema = z.object({
     experience: z.string().optional(),
     education: z.string().optional(),
   }).nullable().optional(),
+  // Full-implementation pass (additive, optional)
+  detected_language: z.string().optional(),
+  requirements_report: z.array(z.object({
+    requirement: z.string(),
+    category: z.string(),
+    status: z.string(),
+    evidence: z.string().optional(),
+    confidence: z.string().nullable().optional(),
+    kind: z.string().nullable().optional(),
+    section: z.string().nullable().optional(),
+    found: z.string().nullable().optional(),
+    explanation: z.string().optional(),
+  })).optional(),
+  gaps: z.array(z.string()).optional(),
+  interview_questions: z.array(z.string()).optional(),
 })
 
 type AiAnalysis = z.infer<typeof aiAnalysisSchema>
@@ -613,13 +627,14 @@ router.get('/:id/cv', authenticate, requireRole('CANDIDATE', 'RECRUITER'), async
     if (!recruiter || app.job.companyId !== recruiter.companyId) return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Forbidden.' } })
   }
 
-  if (!app.cvSnapshot || !fs.existsSync(app.cvSnapshot)) {
+  if (!app.cvSnapshot || !(await storage.exists(app.cvSnapshot))) {
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Snapshot file not found.' } })
   }
   const name = (app.cvSnapshotName || 'cv.pdf').replace(/[^a-zA-Z0-9._-]/g, '_')
   res.setHeader('Content-Type', 'application/pdf')
   res.setHeader('Content-Disposition', `inline; filename="${name}"`)
-  fs.createReadStream(app.cvSnapshot).pipe(res)
+  const buffer = await storage.read(app.cvSnapshot)
+  res.send(buffer)
 })
 
 export { router as applicationsRouter }

@@ -1,16 +1,11 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import multer from 'multer'
-import path from 'path'
-import fs from 'fs'
-import crypto from 'crypto'
 import { prisma } from '../lib/prisma'
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
+import { storage, cvUploadDir } from '../lib/storage'
 
 const router = Router()
-
-const uploadDir = path.join(process.cwd(), 'uploads', 'cvs')
-fs.mkdirSync(uploadDir, { recursive: true })
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -95,9 +90,7 @@ router.post('/me/cvs', authenticate, requireRole('CANDIDATE'), (req: AuthRequest
         return res.status(400).json({ error: { code: 'INVALID_FILE_TYPE', message: 'Invalid PDF file.', fields: { file: 'The uploaded file is not a valid PDF.' } } })
       }
 
-      const safeName = `${crypto.randomUUID()}.pdf`
-      const filePath = path.join(uploadDir, safeName)
-      fs.writeFileSync(filePath, file.buffer)
+      const saved = await storage.save(file.buffer, cvUploadDir, '.pdf')
 
       // If first CV, make default
       const existingCount = await prisma.cV.count({ where: { candidateId: profile.id } })
@@ -106,9 +99,9 @@ router.post('/me/cvs', authenticate, requireRole('CANDIDATE'), (req: AuthRequest
       const cv = await prisma.cV.create({
         data: {
           candidateId: profile.id,
-          fileName: safeName,
+          fileName: saved.fileName,
           originalName: file.originalname || 'cv.pdf',
-          filePath,
+          filePath: saved.filePath,
           mimeType: 'application/pdf',
           size: file.size,
           isDefault,
@@ -150,8 +143,8 @@ router.delete('/me/cvs/:id', authenticate, requireRole('CANDIDATE'), async (req:
     return res.status(409).json({ error: { code: 'CV_IN_USE', message: 'This CV is attached to an application and cannot be deleted.' } })
   }
   await prisma.cV.delete({ where: { id: cv.id } })
-  // remove file from disk
-  try { if (cv.filePath && fs.existsSync(cv.filePath)) fs.unlinkSync(cv.filePath) } catch { /* ignore */ }
+  // remove file from storage (driver-aware; legacy disk files handled by fallback)
+  try { await storage.remove(cv.filePath) } catch { /* ignore */ }
   // if deleted default, promote most recent
   if (cv.isDefault) {
     const next = await prisma.cV.findFirst({ where: { candidateId: profile.id }, orderBy: { createdAt: 'desc' } })
@@ -179,10 +172,11 @@ router.get('/me/cvs/:id/download', authenticate, requireRole('CANDIDATE', 'RECRU
     if (!app) return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'You do not have access to this CV.' } })
   }
 
-  if (!fs.existsSync(cv.filePath)) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'File not found.' } })
+  if (!(await storage.exists(cv.filePath))) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'File not found.' } })
   res.setHeader('Content-Type', 'application/pdf')
   res.setHeader('Content-Disposition', `inline; filename="${cv.originalName.replace(/[^a-zA-Z0-9._-]/g, '_')}"`)
-  fs.createReadStream(cv.filePath).pipe(res)
+  const buffer = await storage.read(cv.filePath)
+  res.send(buffer)
 })
 
 export { router as candidatesRouter }
