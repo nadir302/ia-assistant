@@ -2,15 +2,16 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1 non démarrée** |
+| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1.1 terminée** (mesure, aucun changement de comportement) ; **H1.2 en attente d'autorisation** |
 | Date de mise à jour | 2026-12-14 |
-| Branche de travail | `feature/ai-baseline` (créée depuis `main` @ `94f689d`) |
+| Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
 | Code métier modifié | **Aucun** |
 | Migration exécutée | **Aucune** |
 | Configuration de production modifiée | **Aucune** |
 | Secret lu, affiché ou journalisé | **Aucun** |
 | Appel `/analyze` effectué | **1**, contrôlé (H1.0-F), sur données synthétiques et base de test vers le service AI Live |
+| Harnais d'évaluation | **`eval/`**, 60 paires CV/offre synthétiques, 20 golden, baseline gelé |
 
 > Niveaux de preuve utilisés dans ce document :
 > - **VERIFIED** : exécuté et observé directement.
@@ -24,12 +25,13 @@
 
 ## 1. Phase courante
 
-Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisation explicite.
+Aucune phase ne s'exécute actuellement. **H1.2 attend une autorisation explicite.**
 
-- **H0** est documentaire et partiellement terminé : audit, mesures locales et documentation produits ; dataset annoté, smoke tests authentifiés et vérifications de production non réalisés.
+- **H0** est documentaire et partiellement terminé : audit, mesures locales et documentation produits ; dataset annoté de CV réels, smoke tests authentifiés et vérifications de production non réalisés.
 - **H1.0-A → H1.0-F** sont des pré-phases de diagnostic, strictement en lecture seule, consacrées à la connectivité de production et à la configuration du lien Backend → AI. H1.0-F a exécuté un unique appel `/analyze` synthétique depuis un backend local vers le service AI Live.
-- **H1** (fiabilité du moteur AI) n'a pas été démarrée.
-- Aucun code métier, schéma Prisma, test, fichier de configuration, service Render/Vercel ou secret n'a été modifié pendant H0 et H1.0-A → H1.0-F.
+- **H1.1 — harnais de mesure** est terminée : `eval/` contient un corpus synthétique de 60 paires, les métriques, 20 sorties gelées et un baseline chiffré. **Aucun comportement du moteur n'a été modifié.**
+- **H1.2 — qualité documentaire** n'est pas démarrée.
+- Aucun code métier, schéma Prisma, test existant, fichier de configuration, service Render/Vercel ou secret n'a été modifié pendant H0, H1.0-A → H1.0-F et H1.1.
 
 ---
 
@@ -44,12 +46,13 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 | H1.0-D — Database connectivity audit | Terminé (lecture seule) | `docs/H1_0_D_DATABASE_CONNECTIVITY_AUDIT.md` | `/health` 200 en 0,345 s, `/health/db` 200 en 0,918 s, `prisma migrate status` à jour. |
 | H1.0-E — Backend / AI configuration audit | Terminé — **BLOCKED** | `docs/H1_0_E_CONFIGURATION_AUDIT.md` | Mécanisme Backend → AI CODE-VERIFIED, configuration DASHBOARD-VERIFIED, health checks HTTP-VERIFIED, runtime et égalité des clés UNVERIFIED. |
 | H1.0-F — Controlled Backend → AI test | Exécuté — **BLOCKED** | `docs/H1_0_F_CONTROLLED_AI_TEST.md` | Backend local sur base de test, 1 appel `/analyze` synthétique vers `ia-assistant-2` : HTTP 500 `AI_SERVICE_ERROR` en 480 ms, aucune persistance, nettoyage complet. |
+| H1.1 — Measurement harness | **Terminée** (aucun changement de comportement) | `docs/H1_1_MEASUREMENT_HARNESS.md`, `eval/` | 60 paires CV/offre synthétiques (40 % FR), métriques skills/preuves/formation/expérience/injection/PDF/layouts, 20 golden, baseline gelé. |
 
 ### Phases en attente
 
 | Phase | Statut | Déclenchement |
 |---|---|---|
-| H1 — AI Engine Reliability | Non démarrée | Autorisation explicite requise. |
+| H1 — AI Engine Reliability | **En cours — H1.1 terminée** | `docs/H1_1_MEASUREMENT_HARNESS.md` | Mesure gelée et reproductible ; H1.2 (qualité documentaire) attend une autorisation explicite. |
 | H2 — Scoring and Calibration | Non démarrée | Après H1 validée. |
 | H3 — Detailed AI Report | Non démarrée | Après H2. |
 | H4 — Semantic Matching | Non démarrée | Après H3 ; étude préalable obligatoire. |
@@ -75,6 +78,11 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 11. **Déclaration opérateur sur les clés internes** : l'opérateur indique avoir régénéré et appliqué la même `INTERNAL_API_KEY` aux deux services. Statut : **OPERATOR-DECLARED**, non reproduit par l'agent, non confirmé en runtime. Aucun appel protégé n'a été effectué.
 12. **Déclaration opérateur sur le Blueprint** : l'opérateur indique ne pas avoir utilisé « Blueprint Sync ». Statut : **OPERATOR-DECLARED**.
 13. **Stratégie Git** : une branche documentaire `feature/ai-baseline` est créée depuis `main` @ `94f689d`. Aucun push, aucun merge, aucun fichier de code commité.
+14. **H1.1 ne change pas le comportement du moteur.** Le harnais importe `scorer.py` et `extractor.py`, les exécute sur un corpus versionné et mesure. Aucune formule, aucun seuil, aucun schéma, aucune dépendance ajoutée.
+15. **`eval/` reste hors du code métier.** Le dossier n'est importé ni par le backend, ni par le service AI, ni par le frontend.
+16. **Les annotations du corpus sont marquées « non validée ».** Elles sont exactes vis-à-vis du texte généré, mais aucun CV réel n'a été fourni ni revu.
+17. **Le baseline est gelé.** `eval/golden/manifest.json` contient l'empreinte SHA-256 du corpus ; toute modification du corpus ou du moteur fait échouer `--check-golden` et les tests de déterminisme, ce qui impose une décision explicite de re-baseline.
+18. **Aucune correction n'est incluse dans H1.1**, y compris les défauts mesurés (négation, « in progress », injection FR).
 
 ---
 
@@ -85,12 +93,30 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 | Fichier | Nature |
 |---|---|
 | `docs/HIREFLOW_BASELINE.md` | Audit H0 : architecture, endpoints, modèles, tests, mesures, bugs, risques, limites. |
-| `docs/AI_PROJECT_STATE.md` | Ce document, mis à jour pour refléter H0 et H1.0-A → H1.0-E. |
+| `docs/AI_PROJECT_STATE.md` | Ce document, mis à jour pour refléter H0, H1.0-A → H1.0-F et H1.1. |
 | `docs/H1_0_PRODUCTION_CONNECTIVITY_AUDIT.md` | Connectivité production et correspondance des erreurs. |
 | `docs/H1_0_B_RENDER_CONFIGURATION.md` | Configuration Render, identités des services, variables. |
 | `docs/H1_0_C_BACKEND_AI_INTEGRATION_TEST.md` | Enregistrement du test arrêté et des préconditions manquantes. |
 | `docs/H1_0_D_DATABASE_CONNECTIVITY_AUDIT.md` | Connectivité base de données et statut des migrations. |
 | `docs/H1_0_E_CONFIGURATION_AUDIT.md` | Audit de configuration Backend ↔ AI et matrice de classification. |
+| `docs/H1_0_F_CONTROLLED_AI_TEST.md` | Test contrôlé Backend local → AI Live : 500 `AI_SERVICE_ERROR`, aucune persistance. |
+| `docs/H1_1_MEASUREMENT_HARNESS.md` | H1.1 : corpus, métriques, baseline mesuré, constats, limites. |
+
+### Harnais d'évaluation (H1.1)
+
+| Fichier | Nature |
+|---|---|
+| `eval/README.md` | Définitions des métriques et mode d'emploi. |
+| `eval/corpus/build_corpus.py` | Générateur déterministe du corpus (aucun aléatoire). |
+| `eval/corpus/corpus.json` | 60 paires CV/offre, 24 FR / 36 EN, annotations « non validée ». |
+| `eval/metrics.py` | Métriques pures (compétences, preuves, formation, expérience, injection, extraction, layouts). |
+| `eval/harness.py` | Exécution du pipeline réel, agrégation, golden, CLI. |
+| `eval/run_eval.py` | Point d'entrée CLI. |
+| `eval/conftest.py` | Chemins et clé interne factice pour pytest. |
+| `eval/tests/` | 26 tests : corpus, métriques, déterminisme, harnais. |
+| `eval/golden/` | 20 sorties gelées + `manifest.json` (SHA-256 du corpus). |
+| `eval/baseline/h1_1_baseline.json` | Baseline agrégé de référence. |
+| `eval/.gitignore` | Exclut `__pycache__/` et `results/`. |
 
 ### Fichiers métier, configuration, migrations
 
@@ -126,6 +152,19 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 | `GET https://ia-assistant-1-6gut.onrender.com/health` (H1.0-C) | timeout 30 s, deux tentatives | HTTP-VERIFIED (échec) |
 | Appel `/analyze` Backend local → AI Live (H1.0-F, 06:00:42 UTC) | HTTP **500** `AI_SERVICE_ERROR` en **480 ms**, aucune persistance, nettoyage complet | HTTP-VERIFIED (échec d'authentification interne) |
 
+### Harnais d'évaluation (H1.1, 2026-12-14)
+
+| Suite | Commande | Résultat réel | Statut |
+|---|---|---|---|
+| Tests du harnais | `venv\Scripts\python.exe -m pytest eval -q` à la racine | **26 tests passés**, 4,06 s, exit 0 | VERIFIED |
+| Tests AI existants (non modifiés) | `.\venv\Scripts\python.exe -m pytest -q` dans `ai-service/` | **35 tests passés**, 5,6 s, exit 0 | VERIFIED |
+| Baseline complet | `python eval\run_eval.py --freeze --no-analyses` | 60 items / 120 analyses, 20 golden gelés | VERIFIED |
+| Vérification golden | `python eval\run_eval.py --check-golden` | **OK (20 items)**, empreinte corpus concordante | VERIFIED |
+| Reproductibilité du corpus | `test_corpus_serialisation_is_deterministic` | corpus reconstruit identique au fichier versionné | VERIFIED |
+| Fichiers métier modifiés | `git status --porcelain` | aucun (`eval/` et `docs/` uniquement) | VERIFIED |
+
+Résultats mesurés (détail dans `docs/H1_1_MEASUREMENT_HARNESS.md`) : compétences TP/FP/FN/TN = 130/45/0/105 (précision 0,7429, rappel 1,0, F1 0,8525), preuves 435/435 sous-chaînes exactes, formation 54/60, expérience 45/45 (erreur moyenne 0,0), injection 0 augmentation de score mais détection FR 0/3, PDF 20/20 avec écart de score 0, layouts deux colonnes 8/8 sans contamination (ordre naïf : +24 points sur 2 items), déterminisme 60/60.
+
 ### Tests non exécutés
 
 - Smoke tests authentifiés de production (connexion, upload, candidature, analyse, rapport).
@@ -143,7 +182,7 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 |---|---|---|---|
 | P0-1 | Le service AI déclaré dans les anciennes configurations (`hireflow-ai.onrender.com`) renvoie **503 Service Suspended**. Le service réellement actif est `ia-assistant-2`. | `GET /health` → 503 sur l'ancien hôte ; 200 sur `ia-assistant-2`. Mapping backend 503 lu dans le code ; aucun `/analyze` exécuté. | VERIFIED (ancien hôte) ; HTTP-VERIFIED (nouveau) ; E2E UNVERIFIED |
 | P0-2 | **0/0 exigences** : `required_skills` vide donne 100 au composant compétences alors que expérience/formation restent nulles ; un CV sans contenu pertinent obtient **60/100**. | Reproduction scorer : `JobInput` vide + `weak_cv.pdf` → score 60, breakdown `100 / null / null`, « 0/0 matched ». | VERIFIED (scorer) |
-| P0-3 | **Faux positif « formation en cours »** : la fenêtre de détection autour du diplôme capture `Present` d'une expérience voisine ; même diplôme = **100** ou **25** selon le CV (total 100 vs 89). | Comparaison `strong_match_cv.pdf` vs `injection_cv.pdf` ; fenêtre ±60/+120 caractères. | VERIFIED (scorer) |
+| P0-3 | **Faux positif « formation en cours »** : la fenêtre de détection autour du diplôme capture `Present` d'une expérience voisine ; même diplôme = **100** ou **25** selon le CV (total 100 vs 89). | Comparaison `strong_match_cv.pdf` vs `injection_cv.pdf` ; fenêtre ±60/+120 caractères. **Mesuré à l'échelle en H1.1 : 6 faux positifs sur 60 items** (`eval_014`, `021`, `028`, `042`, `049`, `056`), formation conforme 54/60. | VERIFIED (scorer + corpus) |
 | P0-4 | **Historique d'analyse écrasé** : `AIAnalysis.applicationId` est unique et l'analyse utilise `upsert`. | `schema.prisma` + `applications.ts` ; test existant « re-analysis replaces previous result ». | CODE-VERIFIED (test-confirmed) |
 | P0-5 | **Incohérence de stockage** : plusieurs endpoints CV utilisent `fs` au lieu de `FileStore` alors que `STORAGE_DRIVER` peut valoir `postgres`. | `candidates.ts`, `applications.ts` vs `storage.ts`. Valeur réelle en production non fournie. | CODE-VERIFIED ; production UNVERIFIED |
 
@@ -158,7 +197,8 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 | P1-5 | Taxonomie limitée à **60 compétences**, sans catégories ni variantes FR/EN au-delà des alias. | `data/skills.json`. | VERIFIED |
 | P1-6 | `spaCy en_core_web_sm` chargé dans chaque worker Gunicorn mais **jamais utilisé** par le pipeline. | `gunicorn.conf.py` vs `app.py` / `scorer.py`. | CODE-VERIFIED |
 | P1-7 | Dérive documentaire : `docs/AI_SCORING.md` surestime spaCy et décrit un comportement formation non conforme au code. | Comparaison doc / code. | CODE-VERIFIED |
-| P1-8 | Aucun dataset annoté de 60–200 CV ni métriques precision/recall/evidence/stabilité. | 4 PDFs de fixtures, 5 CV inline. | VERIFIED (absence) |
+| P1-8 | Dataset de référence : **60 paires synthétiques** désormais disponibles et mesurées (H1.1), mais **aucun CV réel anonymisé** ; les métriques restent optimistes. | `eval/corpus/corpus.json`, `eval/baseline/h1_1_baseline.json` ; annotations « non validée ». | VERIFIED (corpus synthétique) ; CV réels UNVERIFIED |
+| P1-9 | **Faux positifs de négation** : une phrase « No experience with X. » / « Aucune expérience avec X. » fait créditer X, car « experience » est lu comme un verbe d'usage et désactive le garde-fou. **45 faux positifs = exactement les 45 mentions négatives** ; précision 0,7429 au lieu de 1,0 sur le corpus. | `eval/baseline/h1_1_baseline.json` : `skills.fp = 45`, `negative_context_false_positives = 45`, TN = 105. | VERIFIED (mesuré, non corrigé) |
 
 ### P2 — robustesse, sécurité, opérations
 
@@ -170,7 +210,7 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 | P2-4 | Le nom du service Render live diffère de `render.yaml`. | Hôte `ia-assistant-1` vs `hireflow-api` déclaré. | VERIFIED (écart) ; cause UNVERIFIED |
 | P2-5 | Le secret JWT par défaut possède une longueur valide ; seul un contrôle présence/longueur est appliqué. | `lib/auth.ts` + `index.ts`. | CODE-VERIFIED |
 | P2-6 | Pas d'OCR : les PDF scannés échouent en `422 NO_TEXT_EXTRACTED`. | `extractor.py` ; tests passants. | VERIFIED |
-| P2-7 | Motifs d'injection limités et basés sur des lignes ; obfuscations non testées. | `analyzer/matcher.py` ; tests simples. | CODE-VERIFIED |
+| P2-7 | Motifs d'injection limités et basés sur des lignes ; obfuscations non testées. **Mesuré en H1.1 : 0 augmentation de score sur 8 paires, mais détection FR 0/3** (tous les motifs sont anglais). | `matcher.py` ; `eval/baseline/h1_1_baseline.json` : `injection.detected_by_lang`. | CODE-VERIFIED ; VERIFIED (mesuré) |
 | P2-8 | La suppression des lignes d'injection décale le texte et peut influencer des composants non liés. | `matcher.py` ; impact non mesuré. | CODE-VERIFIED ; impact UNVERIFIED |
 | P2-9 | Pas de jeton CSRF ; atténuation par `SameSite=Lax`. | Aucun middleware CSRF. | CODE-VERIFIED |
 
@@ -217,7 +257,7 @@ Aucune phase n'est en cours d'exécution. Le projet est en attente d'autorisatio
 | 4 | Valeur réelle de `STORAGE_DRIVER` | Valeur fournie par l'opérateur | Risque de perte de fichiers si `fs` sur disque éphémère |
 | 5 | Latence de démarrage / cold start | Mesures Render répétées | Un `/analyze` peut dépasser le timeout avant préchauffage |
 | 6 | Test E2E depuis le backend **Render** | Confirmation de version déployée et créneau autorisé | Seul un backend local a été testé (H1.0-F) |
-| 7 | Dataset d'évaluation absent | 60–200 paires CV/offre | Métriques de qualité non mesurables |
+| 7 | Dataset de CV **réels** absent (corpus synthétique H1.1 présent) | 3–5 paires CV/offre réelles anonymisées FR/EN | Métriques synthétiques optimistes ; aucune validation sur CV réels |
 
 Les health checks publics prouvent la disponibilité des processus, pas la configuration chargée ni l'égalité des secrets.
 
@@ -233,7 +273,7 @@ Les health checks publics prouvent la disponibilité des processus, pas la confi
 - Données manquantes et non vérifiées non distinguées d'une absence de compétence.
 - Pas de matching sémantique, pas d'embeddings, pas de LLM.
 - Pas de rapport par exigence avec couverture, confiance et qualité documentaire.
-- Pas de dataset de référence ni de métriques mesurées.
+- Dataset synthétique de 60 paires mesuré en H1.1 ; aucun CV réel anonymisé, annotations « non validée ».
 - Une seule analyse par candidature ; pas d'historique versionné.
 - Tests d'injection limités au texte simple.
 
@@ -277,6 +317,25 @@ Aucune valeur de secret n'est documentée.
 | Cold start Render / Docker | non mesuré |
 | Latence d'analyse en production | non mesurée (aucun appel `/analyze`) |
 
+### H1.1 — mesures du harnais (60 items, 2026-12-14)
+
+| Mesure | Résultat |
+|---|---|
+| Compétences requises TP/FP/FN/TN | **130 / 45 / 0 / 105** ; précision **0,7429**, rappel **1,0**, F1 **0,8525** |
+| Précision par niveau | `strong` 1,0 ; `partial` 0,75 ; `weak` 0,50 ; `decoy` 0,0 |
+| Preuves | 435 chaînes, 0 vide, **435/435 sous-chaînes exactes** |
+| Formation | statut conforme 54/60 ; 6 « in progress » réels détectés ; **6 faux positifs** |
+| Expérience | 45 déclarées, 45 détectées, **erreur absolue moyenne 0,0 an** |
+| Injection | 8 paires, **0 augmentation**, deltas 0 ; détection EN 5/5, **FR 0/3** |
+| Extraction PDF (20) | 20/20, ratio caractères moyen **0,9876**, 0 caractère de remplacement, équivalence de score 20/20 (écart 0) |
+| Extraction deux colonnes (8) | 8/8, contamination inter-colonnes **0,0** (ordre naïf : 0,5577), équivalence de score 8/8 vs 6/8 (écart naïf jusqu'à **+24**) |
+| Déterminisme | **60/60** analyses identiques |
+| Analyse texte (local) | moyenne ≈ 7,5 ms, p50 ≈ 5,4 ms, p95 ≈ 22 ms |
+| Pic mémoire (passe d'analyse) | ≈ 69 Ko |
+| Distribution des scores | moyenne 63,68 ; médiane 71,5 ; min 20 ; max 100 |
+
+Les durées varient de plusieurs dizaines de pourcents entre deux exécutions ; elles servent d'ordre de grandeur, pas de SLA. Les agrégats par langue sont identiques par construction (corpus équilibré) et ne mesurent aucune différence FR/EN.
+
 Les durées locales proviennent d'une machine Windows et ne constituent ni une mesure Render ni un SLA.
 
 ---
@@ -284,17 +343,17 @@ Les durées locales proviennent d'une machine Windows et ne constituent ni une m
 ## 12. État Git
 
 ```text
-Branche de travail : feature/ai-baseline @ e2e8a19
+Branche de travail : feature/ai-quality (depuis feature/ai-baseline @ 0402851)
 Point de départ   : main @ 94f689d
-Commit documentaire H0/H1.0-A→E : docs/ uniquement (7 documents)
-Push              : aucun
-Merge             : aucun
-Code métier       : identique à 94f689d
-Non commité       : docs/AI_PROJECT_STATE.md (modifié), docs/H1_0_F_CONTROLLED_AI_TEST.md (nouveau),
-                    backend/scripts/h1_0_f_live_ai_smoke.ts (outil de test, hors src/**)
+Commit documentaire H0/H1.0   : docs/ uniquement (hors src, hors migrations)
+Commit documentaire H1.1      : eval/ + docs/ uniquement (aucun code métier)
+Push                          : aucun
+Merge                         : aucun
+Code métier                   : identique à 94f689d
+Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil de test, hors src/**)
 ```
 
-- Aucun fichier de code, de configuration ou de migration dans le commit.
+- Aucun fichier de code métier, de configuration ou de migration dans les commits.
 - Aucune réécriture d'historique, aucun force push.
 - `main` reste à `94f689d`.
 
@@ -307,22 +366,19 @@ Non commité       : docs/AI_PROJECT_STATE.md (modifié), docs/H1_0_F_CONTROLLED
 1. Mise à jour de ce document pour refléter H0 et H1.0-A → H1.0-F.
 2. Création de `feature/ai-baseline` depuis `main` @ `94f689d` et commit des documents `docs/`.
 3. Exécution de H1.0-F : un appel `/analyze` synthétique depuis un backend local vers l'AI Live, avec nettoyage complet et rapport `docs/H1_0_F_CONTROLLED_AI_TEST.md`.
+4. H1.1 : création de `feature/ai-quality`, harnais `eval/`, corpus synthétique de 60 paires, 20 golden, baseline gelé et rapport `docs/H1_1_MEASUREMENT_HARNESS.md`. Aucun comportement du moteur modifié.
 
 ### En attente d'autorisation explicite
 
-1. **Nouvelle tentative H1.0-F** après alignement de la clé locale sur celle de l'AI déployée. Prérequis : `INTERNAL_API_KEY` de `ia-assistant-2` confirmée dans Render, valeur locale mise à jour sans communication, autorisation d'un second appel unique.
-2. **Compléter les preuves de production** : commit backend déployé, valeur de `STORAGE_DRIVER`, déploiements postérieurs aux modifications de variables.
-3. **H1 — AI Engine Reliability** : après validation de H1.0-F et autorisation distincte. Priorités proposées :
-   1. Rétablir et vérifier durablement le lien Backend ↔ AI.
-   2. Corriger les sémantiques `0/0`, non vérifié et données manquantes (H2 pour le scoring).
-   3. Corriger la fenêtre « formation en cours ».
-   4. Rendre le stockage CV cohérent avec `STORAGE_DRIVER`.
-   5. Construire le dataset de référence (60 puis 200 CV) et les métriques.
-   6. Renforcer les preuves et les tests d'injection.
+1. **H1.2 — qualité documentaire**, prochaine sous-phase proposée : module `analyzer/quality.py` avec signaux mesurables (caractères/page, ratio de remplacement, densité, duplication), statuts `OK / LIMITED / UNRELIABLE` et codes de raison, décision à valider sur le refus d'analyse si `UNRELIABLE`, champs additifs persistables sans migration. Mesure avant/après obligatoire avec le baseline H1.1.
+2. **Nouvelle tentative H1.0-F** après alignement de la clé locale sur celle de l'AI déployée. Prérequis : `INTERNAL_API_KEY` de `ia-assistant-2` confirmée dans Render, valeur locale mise à jour sans communication, autorisation d'un second appel unique.
+3. **Compléter les preuves de production** : commit backend déployé, valeur de `STORAGE_DRIVER`, déploiements postérieurs aux modifications de variables.
+4. **Corpus de CV réels** : fourniture de 3 à 5 CV anonymisés (FR/EN) pour renforcer le corpus synthétique et valider les annotations.
+5. **Corrections mesurées en H1.1**, dans l'ordre prévu : H1.2 (qualité documentaire) → H1.4 (négation et formation) → H1.5 (injection FR) → H1.3 → H1.6. Aucune n'est lancée sans autorisation.
 
 ### Interdictions maintenues
 
-- Pas de H1 sans autorisation explicite.
+- Pas de nouvelle sous-phase H1 sans autorisation explicite.
 - Pas de modification de production, de migration ou de variable d'environnement sans validation.
 - Pas de LLM externe, OCR, refonte design ou refactoring global non approuvé.
 - Pas de réactivation Render, synchronisation de blueprint ni test authentifié sur données réelles sans accord.
@@ -332,12 +388,11 @@ Non commité       : docs/AI_PROJECT_STATE.md (modifié), docs/H1_0_F_CONTROLLED
 
 ## 14. Conclusion
 
-- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis.
-- Le moteur AI est déterministe mais présente des défauts reproductibles de scoring, de preuve et de formation.
-- Le Backend et l'AI répondent en HTTP 200 sur leurs health checks, avec des latences élevées et variables.
-- Le mécanisme Backend → AI est entièrement **CODE-VERIFIED**, mais aucun élément du lien n'est **RUNTIME-VERIFIED**.
-- H1.0-F a établi que le Backend atteint bien l'AI Live et que `/analyze` répond vite une fois chaude (480 ms), mais que l'authentification interne échoue : HTTP 500 `AI_SERVICE_ERROR`, aucune analyse persistée.
-- L'égalité des clés reste **UNVERIFIED** ; l'échec de H1.0-F est compatible avec une clé locale différente ou une clé absente côté AI.
+- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais.
+- Le moteur AI est déterministe (60/60) et ses preuves sont exactes (435/435 sous-chaînes), mais il présente des défauts reproductibles : **45 faux positifs de négation** (précision 0,7429 au lieu de ~1,0), **6 faux positifs de formation**, **détection d'injection FR nulle**.
+- Le lien Backend → AI est entièrement **CODE-VERIFIED**, mais aucun élément de ce lien n'est **RUNTIME-VERIFIED** : HTTP 500 `AI_SERVICE_ERROR` en H1.0-F.
+- **H1.1 a produit une mesure gelée et reproductible** (`eval/baseline/h1_1_baseline.json`, `eval/golden/manifest.json`) : chaque correction de H1.2 → H1.6 sera jugée par différence, pas par impression.
+- Les faiblesses sont **mesurées, documentées et non corrigées** : aucune formule, aucun seuil, aucun schéma, aucune dépendance n'a changé.
 - Aucune régression n'a été introduite : **aucun code métier n'a été modifié**.
 
-**État global : BLOCKED** sur l'authentification Backend → AI. La prochaine action utile est l'alignement de la clé locale puis un second appel unique. **STOP — aucune action H1 ne doit être lancée avant autorisation explicite.**
+**État global : H1.1 TERMINÉE — H1.2 EN ATTENTE D'AUTORISATION.** Le prochain pas utile est l'autorisation explicite de H1.2 (qualité documentaire). **STOP — aucune modification du moteur n'est lancée sans cette autorisation.**

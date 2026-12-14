@@ -1,0 +1,76 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Master of Science in Data Science",
+      "note": "Education evidence found that aligns with 'Master's degree'.",
+      "requirement": "Master's degree",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "Python, Git, Communication and Scrum"
+    },
+    {
+      "section": "skills",
+      "text": "No experience with pandas."
+    },
+    {
+      "section": "experience",
+      "text": "Data Analyst - PixelWorks (2025 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Master of Science in Data Science"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 1.0,
+      "evidence": "Data Analyst - PixelWorks (2025 - Present)",
+      "note": "Detected approximately 1 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
+      "required_level": "junior",
+      "status": "matched"
+    }
+  ],
+  "limitations": [
+    "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+  ],
+  "match_score": 70,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "Python, Git, Communication and Scrum",
+      "skill": "python"
+    },
+    {
+      "confidence": "high",
+      "evidence": "No experience with pandas.",
+      "skill": "pandas"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 70/100 (v1.0). Required skills matched: 2/4. Preferred skills matched: 0/2. 2 item(s) unverified.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 100,
+    "required_skills": 50
+  },
+  "strengths": [
+    "Evidence found for: python, pandas.",
+    "Experience evidence aligns with the stated level.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": [
+    {
+      "reason": "No clear evidence of 'numpy' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "numpy"
+    },
+    {
+      "reason": "No clear evidence of 'sql' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "sql"
+    }
+  ]
+}

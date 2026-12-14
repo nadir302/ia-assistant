@@ -1,0 +1,78 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Culinary Arts Diploma",
+      "note": "Some education evidence was found, but it could not be fully verified against 'Bachelor's degree'.",
+      "requirement": "Bachelor's degree",
+      "status": "partial"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "No experience with Docker."
+    },
+    {
+      "section": "experience",
+      "text": "Head Chef - Le Bistro (2018 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Culinary Arts Diploma"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": null,
+      "evidence": "Head Chef - Le Bistro (2018 - Present)",
+      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026).",
+      "required_level": "senior",
+      "status": "unverified"
+    }
+  ],
+  "limitations": [
+    "5 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
+    "Instruction-like content was detected in the CV text and ignored for scoring (prompt-injection safety)."
+  ],
+  "match_score": 20,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "No experience with Docker.",
+      "skill": "docker"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 20/100 (v1.0). Required skills matched: 1/5. Preferred skills matched: 0/2. 5 item(s) unverified. Instruction-like CV content was ignored.",
+  "score_breakdown": {
+    "education": 50,
+    "experience": null,
+    "required_skills": 20
+  },
+  "strengths": [
+    "Evidence found for: docker."
+  ],
+  "unverified_requirements": [
+    {
+      "reason": "No clear evidence of 'kubernetes' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "kubernetes"
+    },
+    {
+      "reason": "No clear evidence of 'aws' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "aws"
+    },
+    {
+      "reason": "No clear evidence of 'linux' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "linux"
+    },
+    {
+      "reason": "No clear evidence of 'ci/cd' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "ci/cd"
+    },
+    {
+      "reason": "Relevant experience could not be verified from the CV text.",
+      "requirement": "Experience level: senior"
+    }
+  ]
+}

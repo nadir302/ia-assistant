@@ -1,0 +1,82 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Master of Science in Data Science",
+      "note": "Education evidence found that aligns with 'Master's degree'.",
+      "requirement": "Master's degree",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile"
+    },
+    {
+      "section": "experience",
+      "text": "Data Analyst - PixelWorks (2020 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Master of Science in Data Science"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 6.0,
+      "evidence": "Data Analyst - PixelWorks (2020 - Present)",
+      "note": "Detected approximately 6 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
+      "required_level": "junior",
+      "status": "matched"
+    }
+  ],
+  "limitations": [],
+  "match_score": 100,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "skill": "python"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "skill": "pandas"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "skill": "numpy"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "skill": "sql"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "skill": "machine learning"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "skill": "nlp"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 4/4. Preferred skills matched: 2/2.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 100,
+    "required_skills": 100
+  },
+  "strengths": [
+    "Evidence found for: python, pandas, numpy, sql, machine learning, nlp.",
+    "2 preferred skill(s) also evidenced.",
+    "Experience evidence aligns with the stated level.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": []
+}

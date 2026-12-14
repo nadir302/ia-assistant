@@ -1,0 +1,36 @@
+{
+  "analysis_version": "1.0",
+  "corpus_sha256": "f5bf6ad523069aa0c3b9f97431c85d4a486c91540d4f8ff59ea696b74692bb61",
+  "frozen_at": "2026-12-14T06:36:48Z",
+  "item_ids": [
+    "eval_000",
+    "eval_001",
+    "eval_002",
+    "eval_003",
+    "eval_004",
+    "eval_005",
+    "eval_006",
+    "eval_007",
+    "eval_008",
+    "eval_009",
+    "eval_010",
+    "eval_011",
+    "eval_012",
+    "eval_013",
+    "eval_014",
+    "eval_015",
+    "eval_016",
+    "eval_017",
+    "eval_018",
+    "eval_019"
+  ],
+  "note": "Frozen analysis outputs. Regenerate only with an explicit H1.1 re-baseline decision.",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "schema": "hireflow.eval.golden/1",
+  "weights": {
+    "education": 0.15,
+    "experience": 0.25,
+    "required_skills": 0.6
+  }
+}

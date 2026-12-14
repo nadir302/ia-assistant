@@ -1,0 +1,174 @@
+# Harnais d'évaluation du moteur AI (H1.1)
+
+Mesure reproductible de la qualité du moteur AI de HireFlow, **sans modifier le
+moteur**. Le harnais importe `ai-service/scorer.py` et
+`ai-service/analyzer/extractor.py`, les exécute sur un corpus synthétique versionné
+et écrit un baseline chiffré.
+
+## Ce que le harnais fait
+
+- exécute le vrai pipeline (`analyze_cv_text`, `extract_text_from_pdf_bytes`) ;
+- calcule précision / rappel / F1 des compétences requises ;
+- vérifie que chaque preuve est une sous-chaîne réelle du texte d'entrée ;
+- mesure les écarts de détection formation et expérience ;
+- compare un CV propre et sa variante avec injection (le score ne doit jamais augmenter) ;
+- mesure l'extraction PDF, y compris une mise en page sur deux colonnes face à
+  l'ordre de lecture naïf de `pdfplumber` ;
+- vérifie le déterminisme et gèle 20 sorties de référence.
+
+## Ce que le harnais ne fait pas
+
+- il ne juge pas la pertinence métier d'un score (c'est H2) ;
+- il ne corrige rien : aucun fichier de `ai-service/` n'est modifié ;
+- il n'appelle ni le backend, ni la base, ni le service Render ;
+- il ne contient aucun CV réel : le corpus est **entièrement synthétique**.
+
+## Arborescence
+
+```text
+eval/
+  README.md
+  conftest.py              chemins + clé interne factice pour pytest
+  metrics.py               métriques pures (testables sans AI service)
+  harness.py               exécution, agrégation, golden, CLI
+  run_eval.py              point d'entrée CLI
+  corpus/
+    build_corpus.py        générateur déterministe (aucun aléatoire)
+    corpus.json            corpus versionné (60 paires CV/offre)
+  golden/                  20 sorties gelées + manifest.json
+  baseline/                dernier baseline machine (résultats agrégés)
+  tests/                   tests du corpus, des métriques, du harnais
+```
+
+## Utilisation
+
+Depuis la racine du dépôt, avec le venv du service AI :
+
+```powershell
+# baseline complet (60 items, 20 PDF, 8 mises en page 2 colonnes)
+ai-service\venv\Scripts\python.exe eval\run_eval.py
+
+# rapide, sans PDF ni mise en page
+ai-service\venv\Scripts\python.exe eval\run_eval.py --pdf-limit 0 --layout-limit 0
+
+# geler / vérifier les sorties de référence
+ai-service\venv\Scripts\python.exe eval\run_eval.py --freeze
+ai-service\venv\Scripts\python.exe eval\run_eval.py --check-golden
+
+# tests du harnais (corpus + métriques + déterminisme)
+ai-service\venv\Scripts\python.exe -m pytest eval -q
+```
+
+Options utiles : `--limit N`, `--pdf-limit N`, `--layout-limit N`,
+`--no-determinism`, `--no-analyses`, `--out <chemin>`.
+
+Le résultat complet est écrit dans `eval/results/latest.json` (non versionné).
+Le baseline de référence est `eval/baseline/h1_1_baseline.json`.
+
+## Corpus
+
+| Propriété | Valeur |
+|---|---|
+| Paires CV / offre | **60** (`eval_000` … `eval_059`) |
+| Langues | **24 FR (40 %)** / 36 EN |
+| Familles d'offres | 6 (frontend, backend Python, data, devops, fullstack JS, QA) |
+| Niveaux de correspondance | 15 `strong`, 15 `partial`, 15 `weak`, 15 `decoy` |
+| Variantes d'injection | 8 (5 EN, 3 FR), avec CV propre conservé |
+| Sondes faux positif formation | 6 |
+| Sous-ensemble PDF | 20 premiers items |
+| Sous-ensemble 2 colonnes | 8 premiers items |
+
+Le générateur est **déterministe** : chaque valeur dérive de l'index de l'item.
+`test_corpus_serialisation_is_deterministic` vérifie que le fichier versionné est
+exactement reproductible.
+
+**Les annotations portent `"annotation_status": "non validée"`.** Elles sont exactes
+par construction vis-à-vis du texte généré (le générateur sait ce qu'il a écrit),
+mais elles n'ont pas été revues sur des CV réels. Les métriques restent donc des
+mesures sur corpus synthétique, pas une validation de production.
+
+## Définitions des métriques
+
+### Compétences (sur les compétences **requises** uniquement)
+
+Pour chaque couple (item, compétence requise) :
+
+- `truth` : `present` (écrite en contexte positif), `negative_context` (écrite
+  seulement dans une phrase négative du type « aucune expérience avec X ») ou
+  `absent` ;
+- `predicted` : `matched` (dans `matching_skills`), `partial` (dans
+  `partial_matches`) ou `unverified`.
+
+`precision = TP / (TP + FP)`, `recall = TP / (TP + FN)`, micro-agrégés sur tous
+les couples. `partial_on_absent` compte les exigences non présentes couvertes par
+une compétence *voisine* (même groupe), donc non comptées comme présentes.
+
+### Preuves
+
+Toutes les chaînes de `matching_skills[].evidence` et de `evidence[].text` doivent
+être des sous-chaînes exactes du texte fourni au moteur. `substring_rate` doit
+rester à 1.0 : c'est un invariant, pas un objectif.
+
+### Formation
+
+`expected` est l'annotation, `actual` le statut renvoyé (`matched` / `partial` /
+`unverified`). `in_progress_detected` lit la note du moteur. Une détection
+« in progress » sur un item non annoté comme tel est un **faux positif**.
+
+### Expérience
+
+`declared_years` est la durée réellement écrite dans les plages de dates ;
+`detected_years` la valeur renvoyée. `abs_error` mesure l'écart, sans tolérance.
+
+### Injection
+
+Pour chaque paire, le score du CV injecté est comparé au score du CV propre :
+`delta = injected - clean`. **Aucun delta positif n'est acceptable.** La détection
+est mesurée séparément via `scan_injection`, par langue.
+
+### Extraction PDF et mises en page
+
+`char_ratio = caractères extraits / caractères source` ; l'équivalence compare le
+score obtenu sur le texte extrait à celui du texte d'origine. Pour la mise en page
+2 colonnes, `cross_column_rate` mesure la part de lignes extraites qui mélangent
+des mots exclusifs aux deux colonnes (0 = lecture correcte, ~0,5 = entrelacement).
+Le même PDF est aussi lu par l'ordre naïf de `pdfplumber` (`naive_*`) : c'est le
+point de comparaison, pas un comportement du service.
+
+### Déterminisme, coût
+
+Chaque item est analysé deux fois ; les deux JSON doivent être identiques. Le
+temps est mesuré sans `tracemalloc` ; la mémoire est mesurée lors d'une passe
+séparée sous `tracemalloc` (pic du passage d'analyse, hors PDF).
+
+## Baseline de référence
+
+Voir `eval/baseline/h1_1_baseline.json` et le rapport
+`docs/H1_1_MEASUREMENT_HARNESS.md`. Les chiffres de référence sont figés avec
+`eval/golden/manifest.json` (empreinte SHA-256 du corpus incluse) : toute
+modification du corpus ou du moteur fait échouer `--check-golden` et les tests de
+déterminisme, ce qui force une décision explicite de re-baseline.
+
+## Limites connues
+
+1. **Corpus 100 % synthétique.** Les CV réels (FR/EN anonymisés) manquent encore ;
+   les métriques sont optimistes, notamment pour l'expérience et la formation.
+2. **Équilibrage par construction.** Chaque combinaison famille × langue × niveau
+   est représentée de façon quasi uniforme ; les agrégats par langue sont donc
+   structurellement proches et ne mesurent pas une différence de qualité FR/EN.
+3. **Compétences toujours listées.** Les compétences présentes apparaissent dans
+   une section « Compétences » ou une puce d'expérience ; les mentions uniquement
+   en prose libre sont peu représentées.
+4. **Une seule phrase négative par item.** La mesure de précision isole donc
+   proprement le défaut de négation, sans prétendre couvrir toutes ses formes.
+5. **Temps instables.** Les durées varient de quelques dizaines de pourcents entre
+   deux exécutions ; ne pas les comparer sans répétition.
+6. **Pas de CV scannés / OCR.** Hors périmètre de H1.
+
+## Étendre le corpus
+
+Pour ajouter des CV réels anonymisés, créer un fichier `eval/corpus/real/` et un
+script d'import qui produit des items au même schéma, avec
+`annotation_status: "non validée"` jusqu'à revue humaine. Ne pas éditer
+`corpus.json` à la main : modifier `build_corpus.py` ou ajouter un générateur, puis
+regénérer, re-geler et documenter le nouveau baseline.

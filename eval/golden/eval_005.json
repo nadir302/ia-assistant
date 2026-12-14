@@ -1,0 +1,81 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Licence en informatique",
+      "note": "Education evidence found that aligns with 'Licence'.",
+      "requirement": "Licence",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux"
+    },
+    {
+      "section": "skills",
+      "text": "Aucune experience avec JS."
+    },
+    {
+      "section": "experience",
+      "text": "Ingenieur QA - BetaStudio (2022 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Licence en informatique"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 4.0,
+      "evidence": "Ingenieur QA - BetaStudio (2022 - Present)",
+      "note": "Detected approximately 4 years of relevant experience, which meets the 'mid' expectation (~3+ years).",
+      "required_level": "mid",
+      "status": "matched"
+    }
+  ],
+  "limitations": [],
+  "match_score": 100,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "skill": "cypress"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "skill": "playwright"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "skill": "jest"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Aucune experience avec JS.",
+      "skill": "javascript"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "skill": "ci/cd"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 4/4. Preferred skills matched: 1/2.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 100,
+    "required_skills": 100
+  },
+  "strengths": [
+    "Evidence found for: cypress, playwright, jest, javascript, ci/cd.",
+    "1 preferred skill(s) also evidenced.",
+    "Experience evidence aligns with the stated level.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": []
+}

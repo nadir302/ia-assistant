@@ -1,0 +1,88 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Master of Science in Software Engineering",
+      "note": "Education evidence found that aligns with 'Master's degree'.",
+      "requirement": "Master's degree",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "Python, Flask, Postgres, Redis, Communication and Agile"
+    },
+    {
+      "section": "skills",
+      "text": "No experience with SQL."
+    },
+    {
+      "section": "experience",
+      "text": "Backend Python Developer - Atlas Labs (2022 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Master of Science in Software Engineering"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 4.0,
+      "evidence": "Backend Python Developer - Atlas Labs (2022 - Present)",
+      "note": "Detected approximately 4 years of relevant experience, which meets the 'mid' expectation (~3+ years).",
+      "required_level": "mid",
+      "status": "matched"
+    }
+  ],
+  "limitations": [
+    "1 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+  ],
+  "match_score": 89,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "skill": "python"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "skill": "flask"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "skill": "postgresql"
+    },
+    {
+      "confidence": "high",
+      "evidence": "No experience with SQL.",
+      "skill": "sql"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "skill": "redis"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 89/100 (v1.0). Required skills matched: 4/5. Preferred skills matched: 1/3. 1 item(s) unverified.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 100,
+    "required_skills": 80
+  },
+  "strengths": [
+    "Evidence found for: python, flask, postgresql, sql, redis.",
+    "1 preferred skill(s) also evidenced.",
+    "Experience evidence aligns with the stated level.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": [
+    {
+      "reason": "No clear evidence of 'docker' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "docker"
+    }
+  ]
+}

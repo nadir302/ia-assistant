@@ -1,0 +1,82 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Licence en informatique",
+      "note": "Education evidence found that aligns with 'Licence'.",
+      "requirement": "Licence",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "JavaScript, Git et Communication"
+    },
+    {
+      "section": "skills",
+      "text": "Aucune experience avec Node.js."
+    },
+    {
+      "section": "experience",
+      "text": "Developpeur Fullstack JavaScript - CloudNine (2025 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Licence en informatique"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 1.0,
+      "evidence": "Developpeur Fullstack JavaScript - CloudNine (2025 - Present)",
+      "note": "Detected approximately 1 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is limited relative to the stated level.",
+      "required_level": "lead",
+      "status": "partial"
+    }
+  ],
+  "limitations": [
+    "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
+    "1 requirement(s) have related-but-not-equivalent evidence and were treated as partial matches."
+  ],
+  "match_score": 42,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, Git et Communication",
+      "skill": "javascript"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Aucune experience avec Node.js.",
+      "skill": "node.js"
+    }
+  ],
+  "partial_matches": [
+    {
+      "explanation": "The CV shows evidence of 'node.js', which is related to 'express' but not equivalent. This is treated as a partial match and not counted as meeting the 'express' requirement.",
+      "found": "node.js",
+      "requirement": "express"
+    }
+  ],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 42/100 (v1.0). Required skills matched: 2/5. Preferred skills matched: 0/2. 2 item(s) unverified.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 14,
+    "required_skills": 40
+  },
+  "strengths": [
+    "Evidence found for: javascript, node.js.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": [
+    {
+      "reason": "No clear evidence of 'react' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "react"
+    },
+    {
+      "reason": "No clear evidence of 'mongodb' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "mongodb"
+    }
+  ]
+}

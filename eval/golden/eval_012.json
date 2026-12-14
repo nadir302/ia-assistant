@@ -1,0 +1,92 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Bachelor of Science in Computer Science",
+      "note": "Education evidence found that aligns with 'Bachelor's degree'.",
+      "requirement": "Bachelor's degree",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication"
+    },
+    {
+      "section": "experience",
+      "text": "Frontend Engineer - NovaTech (2020 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Bachelor of Science in Computer Science"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 6.0,
+      "evidence": "Frontend Engineer - NovaTech (2020 - Present)",
+      "note": "Detected approximately 6 years of relevant experience, which meets the 'senior' expectation (~5+ years).",
+      "required_level": "senior",
+      "status": "matched"
+    }
+  ],
+  "limitations": [],
+  "match_score": 100,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "react"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "typescript"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "javascript"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "css"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "html"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "next.js"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "git"
+    },
+    {
+      "confidence": "high",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "skill": "rest api"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 3/3.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 100,
+    "required_skills": 100
+  },
+  "strengths": [
+    "Evidence found for: react, typescript, javascript, css, html, next.js.",
+    "3 preferred skill(s) also evidenced.",
+    "Experience evidence aligns with the stated level.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": []
+}

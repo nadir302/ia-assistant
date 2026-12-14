@@ -1,0 +1,73 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Formation",
+      "note": "Some education evidence was found, but it could not be fully verified against 'Licence'.",
+      "requirement": "Licence",
+      "status": "partial"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "Aucune experience avec Cypress."
+    },
+    {
+      "section": "experience",
+      "text": "Chef de cuisine - Le Bistro (2018 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Formation"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": null,
+      "evidence": "Chef de cuisine - Le Bistro (2018 - Present)",
+      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026).",
+      "required_level": "mid",
+      "status": "unverified"
+    }
+  ],
+  "limitations": [
+    "4 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+  ],
+  "match_score": 22,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "Aucune experience avec Cypress.",
+      "skill": "cypress"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 22/100 (v1.0). Required skills matched: 1/4. Preferred skills matched: 0/2. 4 item(s) unverified.",
+  "score_breakdown": {
+    "education": 50,
+    "experience": null,
+    "required_skills": 25
+  },
+  "strengths": [
+    "Evidence found for: cypress."
+  ],
+  "unverified_requirements": [
+    {
+      "reason": "No clear evidence of 'playwright' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "playwright"
+    },
+    {
+      "reason": "No clear evidence of 'jest' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "jest"
+    },
+    {
+      "reason": "No clear evidence of 'javascript' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "javascript"
+    },
+    {
+      "reason": "Relevant experience could not be verified from the CV text.",
+      "requirement": "Experience level: mid"
+    }
+  ]
+}

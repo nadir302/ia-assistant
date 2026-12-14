@@ -1,0 +1,86 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Bachelor of Science in Computer Science",
+      "note": "Education evidence found that aligns with 'Bachelor's degree'.",
+      "requirement": "Bachelor's degree",
+      "status": "matched"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication"
+    },
+    {
+      "section": "experience",
+      "text": "Fullstack JavaScript Developer - CloudNine (2020 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Bachelor of Science in Computer Science"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 6.0,
+      "evidence": "Fullstack JavaScript Developer - CloudNine (2020 - Present)",
+      "note": "Detected approximately 6 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is partially aligned.",
+      "required_level": "lead",
+      "status": "partial"
+    }
+  ],
+  "limitations": [],
+  "match_score": 98,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "javascript"
+    },
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "node.js"
+    },
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "react"
+    },
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "mongodb"
+    },
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "express"
+    },
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "typescript"
+    },
+    {
+      "confidence": "high",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "skill": "graphql"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 98/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 2/2.",
+  "score_breakdown": {
+    "education": 100,
+    "experience": 86,
+    "required_skills": 100
+  },
+  "strengths": [
+    "Evidence found for: javascript, node.js, react, mongodb, express, typescript.",
+    "2 preferred skill(s) also evidenced.",
+    "Education evidence aligns with the stated requirement."
+  ],
+  "unverified_requirements": []
+}

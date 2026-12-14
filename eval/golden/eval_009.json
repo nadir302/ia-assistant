@@ -1,0 +1,86 @@
+{
+  "analysis_version": "1.0",
+  "education_analysis": [
+    {
+      "evidence": "Master of Science in Computer Science (in progress)",
+      "note": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
+      "requirement": "Master",
+      "status": "partial"
+    }
+  ],
+  "evidence": [
+    {
+      "section": "skills",
+      "text": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication"
+    },
+    {
+      "section": "skills",
+      "text": "No experience with Linux."
+    },
+    {
+      "section": "experience",
+      "text": "DevOps Engineer - DataForge (2022 - Present)"
+    },
+    {
+      "section": "education",
+      "text": "Master of Science in Computer Science (in progress)"
+    }
+  ],
+  "experience_analysis": [
+    {
+      "detected_years": 4.0,
+      "evidence": "DevOps Engineer - DataForge (2022 - Present)",
+      "note": "Detected approximately 4 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is partially aligned.",
+      "required_level": "senior",
+      "status": "partial"
+    }
+  ],
+  "limitations": [
+    "1 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+  ],
+  "match_score": 73,
+  "matching_skills": [
+    {
+      "confidence": "high",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "skill": "docker"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "skill": "kubernetes"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "skill": "aws"
+    },
+    {
+      "confidence": "high",
+      "evidence": "No experience with Linux.",
+      "skill": "linux"
+    },
+    {
+      "confidence": "high",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "skill": "terraform"
+    }
+  ],
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 73/100 (v1.0). Required skills matched: 4/5. Preferred skills matched: 1/2. 1 item(s) unverified.",
+  "score_breakdown": {
+    "education": 25,
+    "experience": 80,
+    "required_skills": 80
+  },
+  "strengths": [
+    "Evidence found for: docker, kubernetes, aws, linux, terraform.",
+    "1 preferred skill(s) also evidenced."
+  ],
+  "unverified_requirements": [
+    {
+      "reason": "No clear evidence of 'ci/cd' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "ci/cd"
+    }
+  ]
+}
