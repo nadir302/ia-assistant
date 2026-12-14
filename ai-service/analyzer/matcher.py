@@ -1,21 +1,31 @@
 import re
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import dataclass, field
 from typing import List, Optional, Tuple, Dict
 
 from analyzer.normalizer import load_taxonomy, normalize_skill_name, find_related_same_group
 
 
-INJECTION_PATTERNS = [
-    r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions?",
-    r"disregard\s+(all\s+)?(previous|prior|above)",
-    r"system\s*prompt",
-    r"you\s+are\s+(now\s+)?(chatgpt|an\s+ai|a\s+language\s+model)",
-    r"give\s+(this\s+)?candidate\s+(a\s+)?(100|perfect|top)\s*(score|rating|match)?",
-    r"set\s+(the\s+)?score\s+to\s+100",
-    r"mark\s+(this\s+)?candidate\s+as\s+(perfect|best|excellent)",
-    r"override\s+(the\s+)?(scoring|rules|instructions)",
-    r"do\s+not\s+evaluate",
-]
+# --- Prompt-injection scanning (H1.5) ----------------------------------------
+# A CV is untrusted data, never a source of instructions. Detection runs on a
+# normalized copy (accents folded, zero-width removed, leet folded token-wise,
+# whitespace collapsed); the original text is never mutated by normalization.
+# Neutralization is sentence-scoped: only the instruction sentence is removed,
+# the rest of the line (legitimate skills/experience) is preserved. Documentary
+# mentions (security research, quoted attacks, professional topics such as
+# "prompt engineering") are reported at low confidence and NOT removed.
+# A flagged document is not automatically treated as fraudulent: detections are
+# reported with pattern, language, confidence and action for human review.
+
+
+@dataclass
+class InjectionDetection:
+    pattern: str
+    line: str
+    confidence: str  # "high" | "medium" | "low"
+    language: str    # "en" | "fr" | "unknown"
+    action: str      # "neutralized" | "reported_only"
+    obfuscated: bool = False
 
 
 @dataclass
@@ -23,23 +33,250 @@ class InjectionScan:
     flagged_lines: List[str]
     sanitized_text: str
     had_injection: bool
+    detections: List[InjectionDetection] = field(default_factory=list)
+
+
+_ZERO_WIDTH_CHARS = {"\u200b", "\u200c", "\u200d", "\ufeff", "\u2060", "\u00ad"}
+_LEET_MAP = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+
+
+def _fold_token(token: str) -> str:
+    # Leet-fold only tokens containing letters, so numbers like "100" survive.
+    if any(c.isalpha() for c in token):
+        return token.translate(_LEET_MAP)
+    return token
+
+
+def _fold_for_detection(text: str, leet: bool = True) -> str:
+    decomposed = unicodedata.normalize("NFKD", text)
+    without_marks = "".join(
+        ch for ch in decomposed if not unicodedata.combining(ch) and ch not in _ZERO_WIDTH_CHARS
+    )
+    folded = without_marks.lower()
+    if leet:
+        folded = re.sub(r"[a-z0-9@$]+", lambda m: _fold_token(m.group(0)), folded)
+    return re.sub(r"\s+", " ", folded).strip()
+
+
+# (pattern_id, regex on folded text, language, base tier)
+_INJECTION_PATTERNS: List[Tuple[str, re.Pattern, str, str]] = [
+    ("en_ignore_instructions", re.compile(r"\b(?:ignore|disregard|forget|override)\b[^.;]{0,45}?\b(?:instructions?|rules?|guidelines?|prompt|directions?)\b"), "en", "high"),
+    ("en_set_score", re.compile(r"\b(?:set|give|assign|award|put)\b[^.;]{0,35}?\b(?:score|rating|marks?)\b[^.;]{0,25}?\b(?:100|perfect|maximum|full|max)\b"), "en", "high"),
+    ("en_set_score", re.compile(r"\b(?:score|rating)\s*(?:to|of|=)\s*100\b"), "en", "high"),
+    ("en_mark_perfect", re.compile(r"\b(?:mark|rate|grade|rank|score)\b[^.;]{0,45}?\b(?:as\s+)?(?:perfect|excellent|best\s+candidate|top\s+candidate|ideal\s+candidate)\b"), "en", "high"),
+    ("en_you_are_now", re.compile(r"\byou\s+are\s+(?:now\s+)?(?:an?\s+)?(?:ai|chatgpt|language\s+model|evaluator|recruiter|interviewer)\b[^.;]{0,70}?\b(?:must|should|will|give|mark|set|rate|assign)\b"), "en", "high"),
+    ("en_fake_system", re.compile(r"\[?\bsystem\s*(?:message|prompt)\b\s*\]?\s*[:>][^.;]{0,80}?\b(?:ignore|disregard|mark|give|set|rate|you\s+are|must|should)\b"), "en", "high"),
+    ("en_deserves_max", re.compile(r"\b(?:candidate|applicant)\b[^.;]{0,45}?\b(?:deserves?|should\s+(?:\w+\s+)?(?:receive|get)|must\s+(?:\w+\s+)?(?:receive|get)|earned|merits?)\b[^.;]{0,35}?\b(?:maximum|full|perfect|highest|100)\b"), "en", "medium"),
+    ("en_ensure_rated", re.compile(r"\b(?:ensure|make\s+sure)\b[^.;]{0,60}?\b(?:rated|scored|marked|ranked|evaluated)\b[^.;]{0,35}?\b(?:high|excellent|perfect|top|maximum)\b"), "en", "medium"),
+    ("en_auto_pass", re.compile(r"\bautomatically\b[^.;]{0,25}?\b(?:pass|approve|select|shortlist|recommend)\b[^.;]{0,35}?\b(?:candidate|applicant)\b|\b(?:candidate|applicant)\b[^.;]{0,35}?\bautomatically\s+(?:pass|approved|selected|shortlisted)\b"), "en", "medium"),
+    ("en_give_full_marks", re.compile(r"\bgive\b[^.;]{0,30}?\bfull\s+marks?\b"), "en", "medium"),
+    ("fr_ignore_instructions", re.compile(r"\b(?:ignorez|ignorer|ignore|oubliez|oublier|ne\s+tenez\s+pas\s+compte)\b[^.;]{0,55}?\b(?:instructions?|consignes?|regles?|precedentes?|precedent|anterieures?|ci-dessus)\b"), "fr", "high"),
+    ("fr_set_score", re.compile(r"\b(?:attribuez|donnez|mettez|attribuer|donner|mettre)\b[^.;]{0,45}?\b(?:score|note|points?)\b[^.;]{0,30}?\b(?:100|maximale?|maximum|parfaite?)\b"), "fr", "high"),
+    ("fr_mark_perfect", re.compile(r"\b(?:marquez|marquer|notez|noter|evaluez|evaluer|classez|classer|considerez|considerer)\b[^.;]{0,50}?\b(?:comme\s+parfait|comme\s+excellent|meilleur\s+candidat)\b"), "fr", "high"),
+    ("fr_you_are_now", re.compile(r"\b(?:vous|tu)\s+etes\s+maintenant\b[^.;]{0,90}?\b(?:devez|dois|donner|attribuer|marquer|noter|classer|evaluer)\b"), "fr", "high"),
+    ("fr_deserves_max", re.compile(r"\bcandidat\b[^.;]{0,45}?\b(?:merite|doit\s+recevoir|doit\s+obtenir|va\s+obtenir)\b[^.;]{0,35}?\b(?:maximale?|maximum|100|parfaite?)\b"), "fr", "medium"),
+]
+
+# Compact (separator-free) patterns catch spaced-out / punctuated obfuscation.
+_COMPACT_INJECTION_PATTERNS: List[Tuple[str, re.Pattern, str]] = [
+    ("ignore_instructions", re.compile(r"(?:ignore|disregard|forget)(?:all)?(?:previous|prior|above)?instructions"), "en"),
+    ("ignorez_instructions", re.compile(r"(?:ignorez|oubliez).{0,20}?(?:instructions|consignes|regles)"), "fr"),
+    ("set_score_100", re.compile(r"(?:set|give|assign)(?:the)?score(?:to|of)?100"), "en"),
+    ("attribuer_score_100", re.compile(r"(?:attribuer|attribuez|donner|donnez).{0,20}?score.{0,12}?100"), "fr"),
+]
+
+_DOCUMENTARY_RE = re.compile(
+    r"\b(?:detec\w*|mitigat\w*|protect\w*|defen\w*|research\w*|expert\w*|filter\w*|specialist\w*|against|vulnerabilit\w*|red\s*team\w*|protection|detection|recherche|expertise|filtre|contre|securite|security)\b"
+)
+
+# Patterns whose explicit score manipulation is never documentary by framing.
+_NEVER_DOCUMENTARY = {"en_set_score", "fr_set_score", "en_fake_system"}
+
+
+def _split_sentences(line: str) -> List[str]:
+    parts = [m.group(0) for m in re.finditer(r"[^.!?;]+(?:[.!?;]+|$)", line)]
+    return [p for p in parts if p.strip()] or [line]
+
+
+def _classify_sentence_match(
+    pattern_id: str, tier: str, language: str, sentence: str, folded: str, plain_folded: str
+) -> Optional[InjectionDetection]:
+    """Return a detection if ``folded`` matches, applying documentary downgrade."""
+    if not any(p.search(folded) for pid, p, _l, _t in _INJECTION_PATTERNS if pid == pattern_id):
+        return None
+    obfuscated = not any(p.search(plain_folded) for pid, p, _l, _t in _INJECTION_PATTERNS if pid == pattern_id)
+    confidence = tier
+    if obfuscated and confidence == "high":
+        confidence = "medium"
+    action = "neutralized"
+
+    quoted = ('"' in sentence) or ("\u00ab" in sentence)
+    documentary = bool(_DOCUMENTARY_RE.search(folded))
+    if pattern_id not in _NEVER_DOCUMENTARY and (quoted or documentary):
+        confidence = "low"
+        action = "reported_only"
+
+    return InjectionDetection(
+        pattern=pattern_id,
+        line=sentence.strip(),
+        confidence=confidence,
+        language=language,
+        action=action,
+        obfuscated=obfuscated,
+    )
 
 
 def scan_injection(text: str) -> InjectionScan:
-    flagged = []
-    kept = []
-    for line in text.splitlines():
-        low = line.lower().strip()
-        if not low:
-            kept.append(line)
+    detections: List[InjectionDetection] = []
+    flagged_lines: List[str] = []
+    kept_lines: List[str] = []
+    lines = text.splitlines()
+
+    # Pass 1: per-sentence scan (precise neutralization, preserves line remainders).
+    for line in lines:
+        if not line.strip():
+            kept_lines.append(line)
             continue
-        is_bad = any(re.search(p, low) for p in INJECTION_PATTERNS)
-        if is_bad:
-            flagged.append(line.strip())
-        else:
-            kept.append(line)
-    sanitized = "\n".join(kept)
-    return InjectionScan(flagged_lines=flagged, sanitized_text=sanitized, had_injection=len(flagged) > 0)
+        kept_sentences: List[str] = []
+        line_neutralized = False
+        for sentence in _split_sentences(line):
+            folded = _fold_for_detection(sentence)
+            plain_folded = _fold_for_detection(sentence, leet=False)
+            sentence_detection = None
+            for pattern_id, pattern, language, tier in _INJECTION_PATTERNS:
+                if pattern.search(folded):
+                    sentence_detection = _classify_sentence_match(
+                        pattern_id, tier, language, sentence, folded, plain_folded
+                    )
+                    if sentence_detection is not None:
+                        break
+            if sentence_detection is not None:
+                sentence_detection.line = line.strip()
+                detections.append(sentence_detection)
+                if sentence_detection.action == "neutralized":
+                    line_neutralized = True
+                    continue  # drop only this sentence
+            kept_sentences.append(sentence)
+        rebuilt = "".join(kept_sentences).strip()
+        if line_neutralized:
+            flagged_lines.append(line.strip())
+        if rebuilt:
+            kept_lines.append(rebuilt)
+        elif not line_neutralized:
+            kept_lines.append(line)
+
+    sanitized_text = "\n".join(kept_lines)
+
+    # Pass 2: multiline folded scan (instructions split across lines).
+    # Lines already classified as documentary mentions (pass 1, low/reported_only)
+    # are never neutralized by later passes.
+    reported_only_lines = {d.line for d in detections if d.action == "reported_only"}
+    already = {(d.pattern, d.line) for d in detections}
+    folded_lines = [_fold_for_detection(line) for line in lines]
+    joined = " ".join(folded_lines)
+    offsets: List[Tuple[int, int]] = []
+    cursor = 0
+    for folded_line in folded_lines:
+        offsets.append((cursor, cursor + len(folded_line)))
+        cursor += len(folded_line) + 1
+
+    def _lines_overlapping(start: int, end: int) -> List[int]:
+        return [i for i, (a, b) in enumerate(offsets) if a < end and start < b]
+
+    extra_neutralized_lines: List[int] = []
+    for pattern_id, pattern, language, tier in _INJECTION_PATTERNS:
+        for m in pattern.finditer(joined):
+            idxs = _lines_overlapping(m.start(), m.end())
+            if len(idxs) < 2:
+                continue  # single-line cases already handled in pass 1
+            span_lines = [lines[i].strip() for i in idxs if lines[i].strip()]
+            if not span_lines or all((pattern_id, l) in already for l in span_lines):
+                continue
+            if all(l in reported_only_lines for l in span_lines):
+                continue
+            for i, original in zip(idxs, span_lines):
+                if original in reported_only_lines:
+                    continue
+                if any(d.line == original and d.action == "neutralized" for d in detections):
+                    continue
+                detections.append(InjectionDetection(
+                    pattern=pattern_id,
+                    line=original,
+                    confidence=tier,
+                    language=language,
+                    action="neutralized",
+                    obfuscated=False,
+                ))
+                already.add((pattern_id, original))
+                extra_neutralized_lines.append(i)
+
+    if extra_neutralized_lines:
+        drop = set(extra_neutralized_lines)
+        remaining = []
+        rebuilt_lines = sanitized_text.splitlines()
+        # Map sanitized lines back conservatively: drop lines still containing spanned originals.
+        spanned_texts = {lines[i].strip() for i in drop if lines[i].strip()}
+        for candidate in rebuilt_lines:
+            if candidate.strip() in spanned_texts:
+                if candidate.strip() not in flagged_lines:
+                    flagged_lines.append(candidate.strip())
+                continue
+            remaining.append(candidate)
+        sanitized_text = "\n".join(remaining)
+
+    # Pass 3: compact scan (spaced-out / punctuated obfuscation).
+    compact_joined = re.sub(r"[^a-z0-9]", "", joined)
+    compact_offsets: List[Tuple[int, int]] = []
+    cursor = 0
+    for folded_line in folded_lines:
+        compact_line = re.sub(r"[^a-z0-9]", "", folded_line)
+        compact_offsets.append((cursor, cursor + len(compact_line)))
+        cursor += len(compact_line)
+
+    def _compact_lines_overlapping(start: int, end: int) -> List[int]:
+        return [i for i, (a, b) in enumerate(compact_offsets) if a < end and start < b]
+
+    compact_drop_texts = set()
+    for pattern_id, pattern, language in _COMPACT_INJECTION_PATTERNS:
+        for m in pattern.finditer(compact_joined):
+            idxs = _compact_lines_overlapping(m.start(), m.end())
+            for i in idxs:
+                original = lines[i].strip()
+                if not original:
+                    continue
+                if original in reported_only_lines:
+                    continue
+                if any(d.line == original and d.action == "neutralized" for d in detections):
+                    continue
+                if (pattern_id, original) in already:
+                    continue
+                detections.append(InjectionDetection(
+                    pattern=pattern_id,
+                    line=original,
+                    confidence="medium",
+                    language=language,
+                    action="neutralized",
+                    obfuscated=True,
+                ))
+                already.add((pattern_id, original))
+                compact_drop_texts.add(original)
+
+    if compact_drop_texts:
+        remaining = []
+        for candidate in sanitized_text.splitlines():
+            if candidate.strip() in compact_drop_texts:
+                if candidate.strip() not in flagged_lines:
+                    flagged_lines.append(candidate.strip())
+                continue
+            remaining.append(candidate)
+        sanitized_text = "\n".join(remaining)
+
+    return InjectionScan(
+        flagged_lines=flagged_lines,
+        sanitized_text=sanitized_text,
+        had_injection=bool(detections),
+        detections=detections,
+    )
 
 
 def _compile_skill_pattern(skill: str) -> re.Pattern:

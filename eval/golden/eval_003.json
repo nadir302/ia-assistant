@@ -44,7 +44,7 @@
   ],
   "limitations": [
     "6 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
-    "Instruction-like content was detected in the CV text and ignored for scoring (prompt-injection safety)."
+    "Prompt-injection scan: 2 instruction-like segment(s) were detected and neutralized (injection safety; CV text is untrusted data); detected language(s): en."
   ],
   "match_score": 8,
   "matching_skills": [],

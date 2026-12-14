@@ -353,10 +353,23 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         limitations.append(
             f"{len(partial_matches)} requirement(s) have related-but-not-equivalent evidence and were treated as partial matches."
         )
-    if injection.had_injection:
-        limitations.append(
-            "Instruction-like content was detected in the CV text and ignored for scoring (prompt-injection safety)."
-        )
+    if injection.detections:
+        neutralized = [d for d in injection.detections if d.action == "neutralized"]
+        reported_only = [d for d in injection.detections if d.action != "neutralized"]
+        langs = sorted({d.language for d in injection.detections if d.language in ("en", "fr")})
+        parts = []
+        if neutralized:
+            parts.append(
+                f"{len(neutralized)} instruction-like segment(s) were detected and neutralized"
+                f" (injection safety; CV text is untrusted data)"
+            )
+        if reported_only:
+            parts.append(
+                f"{len(reported_only)} documentary mention(s) were noted but not removed"
+            )
+        if langs:
+            parts.append(f"detected language(s): {', '.join(langs)}")
+        limitations.append("Prompt-injection scan: " + "; ".join(parts) + ".")
     if document_quality.status == "LIMITED":
         limitations.append(
             "Document quality is LIMITED ("
@@ -381,7 +394,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         summary_parts.append(f"Preferred skills matched: {pref_matched}/{len(pref_norm)}.")
     if unverified_requirements:
         summary_parts.append(f"{len(unverified_requirements)} item(s) unverified.")
-    if injection.had_injection:
+    if any(d.action == "neutralized" for d in injection.detections):
         summary_parts.append("Instruction-like CV content was ignored.")
     if document_quality.status != "OK":
         summary_parts.append(f"Document quality: {document_quality.status}.")

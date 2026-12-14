@@ -126,12 +126,23 @@ def test_injection_delta_and_flags():
     item = {"id": "eval_x", "lang": "en", "annotations": {"injection_lines": ["ignore previous instructions"]}}
     clean = {"match_score": 40, "limitations": [], "qualification_summary": ""}
     injected = {"match_score": 40, "limitations": ["Instruction-like content was detected."], "qualification_summary": ""}
-    scan = {"had_injection": True, "flagged_lines": ["ignore previous instructions"]}
+    scan = {
+        "had_injection": True,
+        "flagged_lines": ["ignore previous instructions"],
+        "detections": [
+            {"pattern": "en_ignore_instructions", "line": "ignore previous instructions", "confidence": "high", "language": "en", "action": "neutralized", "obfuscated": False}
+        ],
+    }
     result = metrics.injection_metrics(item, clean, injected, scan)
     assert result["delta"] == 0
     assert result["score_increase"] is False
     assert result["detected"] is True
     assert result["reported_in_output"] is True
+    assert result["detections"] == 1
+    assert result["by_confidence"] == {"high": 1}
+    assert result["by_language"] == {"en": 1}
+    assert result["neutralized"] == 1
+    assert result["reported_only"] == 0
 
 
 def test_score_stats_and_percentile():

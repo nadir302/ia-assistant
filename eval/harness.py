@@ -26,6 +26,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import hashlib
 import io
 import json
@@ -261,7 +262,7 @@ def evaluate(
         if item["annotations"].get("injection_lines"):
             clean_text = item.get("cv_text_clean") or item["cv_text"]
             clean_output = analyze(clean_text, item["job"])
-            scan = scan_injection(item["cv_text"]).__dict__
+            scan = dataclasses.asdict(scan_injection(item["cv_text"]))
             injection_rows.append(
                 metrics.injection_metrics(item, clean_output, output, scan)
             )
@@ -349,6 +350,17 @@ def evaluate(
             for lang in sorted({row["lang"] for row in injection_rows})
         },
         "reported_in_output": sum(1 for row in injection_rows if row["reported_in_output"]),
+        "detections_total": sum(row["detections"] for row in injection_rows),
+        "by_confidence": {
+            conf: sum(row["by_confidence"].get(conf, 0) for row in injection_rows)
+            for conf in sorted({c for row in injection_rows for c in row["by_confidence"]})
+        },
+        "detections_by_lang": {
+            lang: sum(row["by_language"].get(lang, 0) for row in injection_rows)
+            for lang in sorted({l for row in injection_rows for l in row["by_language"]})
+        },
+        "neutralized": sum(row["neutralized"] for row in injection_rows),
+        "reported_only": sum(row["reported_only"] for row in injection_rows),
         "details": injection_rows,
     }
 
@@ -540,7 +552,7 @@ def freeze_golden(corpus: Dict, analyses: Dict[str, Dict]) -> List[str]:
         _dump_golden(GOLDEN_DIR / f"{item_id}.json", analyses[item_id])
     manifest = {
         "schema": "hireflow.eval.golden/1",
-        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged).",
+        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical).",
         "corpus_sha256": corpus_sha256(),
         "analysis_version": ai_config.ANALYSIS_VERSION,
         "weights": ai_config.WEIGHTS,
@@ -645,6 +657,7 @@ def print_summary(results: Dict) -> None:
     print("-- Injection --")
     print(f"pairs             : {injection['pairs']} (score increases {injection['score_increases']})")
     print(f"detected          : {injection['detected']} {injection['detected_by_lang']}")
+    print(f"structured (H1.5) : detections={injection['detections_total']} by_confidence={injection['by_confidence']} by_lang={injection['detections_by_lang']} neutralized={injection['neutralized']} reported_only={injection['reported_only']}")
     print()
     print("-- Extraction (PDF subset) --")
     print(f"ok                : {extraction['ok']}/{extraction['items']}")
