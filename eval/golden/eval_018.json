@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 28.2,
     "chars_per_page": null,
@@ -53,6 +54,22 @@
       "status": "partial"
     }
   ],
+  "gaps": [
+    "No verified evidence for required skill 'typescript'.",
+    "No verified evidence for required skill 'javascript'.",
+    "No verified evidence for required skill 'css'.",
+    "No verified evidence for required skill 'html'.",
+    "No verified relevant experience for the stated level.",
+    "Education requirement 'Master' not verified."
+  ],
+  "interview_questions": [
+    "Can you describe a project where you used typescript?",
+    "Can you describe a project where you used javascript?",
+    "Can you describe a project where you used css?",
+    "Can you describe a project where you used html?",
+    "Can you walk me through your most relevant role and its duration?",
+    "Can you tell us more about your studies (Master)?"
+  ],
   "limitations": [
     "4 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
@@ -68,6 +85,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 21/100 (v1.0). Required skills matched: 1/5. Preferred skills matched: 0/3. 4 item(s) unverified.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React and Communication",
+      "explanation": "Evidence found for 'react'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "react",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'typescript'.",
+      "found": null,
+      "kind": null,
+      "requirement": "typescript",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'javascript' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "javascript",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'css' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "css",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'html' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "html",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Frontend Engineer - NovaTech (2025 - Present)",
+      "explanation": "Detected approximately 1 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is limited relative to the stated level.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (senior)",
+      "section": null,
+      "status": "partial"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Master of Science in Computer Science (in progress)",
+      "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master)",
+      "section": null,
+      "status": "partial"
+    }
+  ],
   "score_breakdown": {
     "education": 25,
     "experience": 20,

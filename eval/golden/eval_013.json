@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 31.4,
     "chars_per_page": null,
@@ -53,6 +54,14 @@
       "status": "matched"
     }
   ],
+  "gaps": [
+    "No verified evidence for required skill 'sql'.",
+    "No verified evidence for required skill 'docker'."
+  ],
+  "interview_questions": [
+    "Can you describe a project where you used sql?",
+    "Can you describe a project where you used docker?"
+  ],
   "limitations": [
     "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
@@ -89,6 +98,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 77/100 (v1.0). Required skills matched: 3/5. Preferred skills matched: 1/3. 2 item(s) unverified.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "explanation": "Evidence found for 'python'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "python",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "explanation": "Evidence found for 'flask'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "flask",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, Flask, Postgres, Redis, Communication and Agile",
+      "explanation": "Evidence found for 'postgresql'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "postgresql",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'sql'.",
+      "found": null,
+      "kind": null,
+      "requirement": "sql",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'docker' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "docker",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Backend Python Developer - Atlas Labs (2022 - Present)",
+      "explanation": "Detected approximately 4 years of relevant experience, which meets the 'mid' expectation (~3+ years).",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (mid)",
+      "section": null,
+      "status": "matched"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Master of Science in Software Engineering",
+      "explanation": "Education evidence found that aligns with 'Master's degree'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master's degree)",
+      "section": null,
+      "status": "matched"
+    }
+  ],
   "score_breakdown": {
     "education": 100,
     "experience": 100,

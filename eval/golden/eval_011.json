@@ -5,6 +5,7 @@
     "experience": "unverified",
     "required_skills": "measured"
   },
+  "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 35.7,
     "chars_per_page": null,
@@ -42,10 +43,26 @@
     {
       "detected_years": null,
       "evidence": "Chef de cuisine - Le Bistro (2018 - Present)",
-      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026).",
+      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026); 2018-2026.",
       "required_level": "mid",
       "status": "unverified"
     }
+  ],
+  "gaps": [
+    "No verified evidence for required skill 'cypress'.",
+    "No verified evidence for required skill 'playwright'.",
+    "No verified evidence for required skill 'jest'.",
+    "No verified evidence for required skill 'javascript'.",
+    "No verified relevant experience for the stated level.",
+    "Education requirement 'Licence' not verified."
+  ],
+  "interview_questions": [
+    "Pouvez-vous décrire un projet où vous avez utilisé cypress ?",
+    "Pouvez-vous décrire un projet où vous avez utilisé playwright ?",
+    "Pouvez-vous décrire un projet où vous avez utilisé jest ?",
+    "Pouvez-vous décrire un projet où vous avez utilisé javascript ?",
+    "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?",
+    "Pouvez-vous nous en dire plus sur votre formation (Licence) ?"
   ],
   "limitations": [
     "5 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
@@ -55,6 +72,74 @@
   "matching_skills": [],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/4. Preferred skills matched: 0/2. 5 item(s) unverified. Instruction-like CV content was ignored.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'cypress'.",
+      "found": null,
+      "kind": null,
+      "requirement": "cypress",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'playwright' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "playwright",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'jest' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "jest",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'javascript' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "javascript",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Chef de cuisine - Le Bistro (2018 - Present)",
+      "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026); 2018-2026.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (mid)",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Formation",
+      "explanation": "Some education evidence was found, but it could not be fully verified against 'Licence'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Licence)",
+      "section": null,
+      "status": "partial"
+    }
+  ],
   "score_breakdown": {
     "education": 50,
     "experience": null,

@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 33.6,
     "chars_per_page": null,
@@ -53,6 +54,20 @@
       "status": "partial"
     }
   ],
+  "gaps": [
+    "No verified evidence for required skill 'node.js'.",
+    "No verified evidence for required skill 'react'.",
+    "No verified evidence for required skill 'mongodb'.",
+    "No verified evidence for required skill 'express'.",
+    "No verified relevant experience for the stated level."
+  ],
+  "interview_questions": [
+    "Pouvez-vous décrire un projet où vous avez utilisé node.js ?",
+    "Pouvez-vous décrire un projet où vous avez utilisé react ?",
+    "Pouvez-vous décrire un projet où vous avez utilisé mongodb ?",
+    "Pouvez-vous décrire un projet où vous avez utilisé express ?",
+    "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?"
+  ],
   "limitations": [
     "4 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
@@ -68,6 +83,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 30/100 (v1.0). Required skills matched: 1/5. Preferred skills matched: 0/2. 4 item(s) unverified.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "JavaScript, Git et Communication",
+      "explanation": "Evidence found for 'javascript'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "javascript",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'node.js'.",
+      "found": null,
+      "kind": null,
+      "requirement": "node.js",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'react' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "react",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'mongodb' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "mongodb",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'express' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "express",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Developpeur Fullstack JavaScript - CloudNine (2025 - Present)",
+      "explanation": "Detected approximately 1 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is limited relative to the stated level.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (lead)",
+      "section": null,
+      "status": "partial"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Licence en informatique",
+      "explanation": "Education evidence found that aligns with 'Licence'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Licence)",
+      "section": null,
+      "status": "matched"
+    }
+  ],
   "score_breakdown": {
     "education": 100,
     "experience": 14,

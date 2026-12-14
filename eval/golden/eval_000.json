@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 34.0,
     "chars_per_page": null,
@@ -52,6 +53,12 @@
       "required_level": "senior",
       "status": "matched"
     }
+  ],
+  "gaps": [
+    "Education requirement 'Master' not verified."
+  ],
+  "interview_questions": [
+    "Pouvez-vous nous en dire plus sur votre formation (Master) ?"
   ],
   "limitations": [],
   "match_score": 92,
@@ -115,6 +122,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 92/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 3/3.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "explanation": "Evidence found for 'react'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "react",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "explanation": "Evidence found for 'typescript'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "typescript",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "explanation": "Evidence found for 'javascript'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "javascript",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "explanation": "Evidence found for 'css'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "css",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "explanation": "Evidence found for 'html'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "html",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Developpeur Frontend - NovaTech (2020 - Present)",
+      "explanation": "Detected approximately 6 years of relevant experience, which meets the 'senior' expectation (~5+ years).",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (senior)",
+      "section": null,
+      "status": "matched"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Master en informatique (en cours)",
+      "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master)",
+      "section": null,
+      "status": "partial"
+    }
+  ],
   "score_breakdown": {
     "education": 25,
     "experience": 100,

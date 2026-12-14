@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 30.7,
     "chars_per_page": null,
@@ -53,6 +54,8 @@
       "status": "matched"
     }
   ],
+  "gaps": [],
+  "interview_questions": [],
   "limitations": [],
   "match_score": 100,
   "matching_skills": [
@@ -115,6 +118,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 3/3.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "explanation": "Evidence found for 'react'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "react",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "explanation": "Evidence found for 'typescript'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "typescript",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "explanation": "Evidence found for 'javascript'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "javascript",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "explanation": "Evidence found for 'css'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "css",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "explanation": "Evidence found for 'html'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "html",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Frontend Engineer - NovaTech (2020 - Present)",
+      "explanation": "Detected approximately 6 years of relevant experience, which meets the 'senior' expectation (~5+ years).",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (senior)",
+      "section": null,
+      "status": "matched"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Bachelor of Science in Computer Science",
+      "explanation": "Education evidence found that aligns with 'Bachelor's degree'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Bachelor's degree)",
+      "section": null,
+      "status": "matched"
+    }
+  ],
   "score_breakdown": {
     "education": 100,
     "experience": 100,

@@ -5,6 +5,7 @@
     "experience": "unverified",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 28.8,
     "chars_per_page": null,
@@ -42,10 +43,28 @@
     {
       "detected_years": null,
       "evidence": "Head Chef - Le Bistro (2018 - Present)",
-      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026).",
+      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
       "required_level": "senior",
       "status": "unverified"
     }
+  ],
+  "gaps": [
+    "No verified evidence for required skill 'docker'.",
+    "No verified evidence for required skill 'kubernetes'.",
+    "No verified evidence for required skill 'aws'.",
+    "No verified evidence for required skill 'linux'.",
+    "No verified evidence for required skill 'ci/cd'.",
+    "No verified relevant experience for the stated level.",
+    "Education requirement 'Bachelor's degree' not verified."
+  ],
+  "interview_questions": [
+    "Can you describe a project where you used docker?",
+    "Can you describe a project where you used kubernetes?",
+    "Can you describe a project where you used aws?",
+    "Can you describe a project where you used linux?",
+    "Can you describe a project where you used ci/cd?",
+    "Can you walk me through your most relevant role and its duration?",
+    "Can you tell us more about your studies (Bachelor's degree)?"
   ],
   "limitations": [
     "6 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
@@ -55,6 +74,85 @@
   "matching_skills": [],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/5. Preferred skills matched: 0/2. 6 item(s) unverified. Instruction-like CV content was ignored.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'docker'.",
+      "found": null,
+      "kind": null,
+      "requirement": "docker",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'kubernetes' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "kubernetes",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'aws' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "aws",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'linux' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "linux",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'ci/cd' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "ci/cd",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Head Chef - Le Bistro (2018 - Present)",
+      "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (senior)",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Culinary Arts Diploma",
+      "explanation": "Some education evidence was found, but it could not be fully verified against 'Bachelor's degree'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Bachelor's degree)",
+      "section": null,
+      "status": "partial"
+    }
+  ],
   "score_breakdown": {
     "education": 50,
     "experience": null,

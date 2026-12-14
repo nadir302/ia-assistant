@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 29.9,
     "chars_per_page": null,
@@ -53,6 +54,8 @@
       "status": "matched"
     }
   ],
+  "gaps": [],
+  "interview_questions": [],
   "limitations": [],
   "match_score": 100,
   "matching_skills": [
@@ -101,6 +104,74 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 4/4. Preferred skills matched: 2/2.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "explanation": "Evidence found for 'python'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "python",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "explanation": "Evidence found for 'pandas'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "pandas",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "explanation": "Evidence found for 'numpy'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "numpy",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "explanation": "Evidence found for 'sql'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "sql",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Data Analyst - PixelWorks (2020 - Present)",
+      "explanation": "Detected approximately 6 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (junior)",
+      "section": null,
+      "status": "matched"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Master of Science in Data Science",
+      "explanation": "Education evidence found that aligns with 'Master's degree'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master's degree)",
+      "section": null,
+      "status": "matched"
+    }
+  ],
   "score_breakdown": {
     "education": 100,
     "experience": 100,

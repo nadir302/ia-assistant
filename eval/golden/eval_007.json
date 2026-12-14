@@ -5,6 +5,7 @@
     "experience": "unverified",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 25.4,
     "chars_per_page": null,
@@ -42,10 +43,28 @@
     {
       "detected_years": null,
       "evidence": "Head Chef - Le Bistro (2018 - Present)",
-      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026).",
+      "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
       "required_level": "mid",
       "status": "unverified"
     }
+  ],
+  "gaps": [
+    "No verified evidence for required skill 'python'.",
+    "No verified evidence for required skill 'flask'.",
+    "No verified evidence for required skill 'postgresql'.",
+    "No verified evidence for required skill 'sql'.",
+    "No verified evidence for required skill 'docker'.",
+    "No verified relevant experience for the stated level.",
+    "Education requirement 'Master's degree' not verified."
+  ],
+  "interview_questions": [
+    "Can you describe a project where you used python?",
+    "Can you describe a project where you used flask?",
+    "Can you describe a project where you used postgresql?",
+    "Can you describe a project where you used sql?",
+    "Can you describe a project where you used docker?",
+    "Can you walk me through your most relevant role and its duration?",
+    "Can you tell us more about your studies (Master's degree)?"
   ],
   "limitations": [
     "6 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
@@ -54,6 +73,85 @@
   "matching_skills": [],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/5. Preferred skills matched: 0/3. 6 item(s) unverified.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'python'.",
+      "found": null,
+      "kind": null,
+      "requirement": "python",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'flask' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "flask",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'postgresql' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "postgresql",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'sql' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "sql",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'docker' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "docker",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Head Chef - Le Bistro (2018 - Present)",
+      "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (mid)",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Culinary Arts Diploma",
+      "explanation": "Some education evidence was found, but it could not be fully verified against 'Master's degree'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master's degree)",
+      "section": null,
+      "status": "partial"
+    }
+  ],
   "score_breakdown": {
     "education": 50,
     "experience": null,

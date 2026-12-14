@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 27.4,
     "chars_per_page": null,
@@ -53,6 +54,16 @@
       "status": "matched"
     }
   ],
+  "gaps": [
+    "No verified evidence for required skill 'pandas'.",
+    "No verified evidence for required skill 'numpy'.",
+    "No verified evidence for required skill 'sql'."
+  ],
+  "interview_questions": [
+    "Can you describe a project where you used pandas?",
+    "Can you describe a project where you used numpy?",
+    "Can you describe a project where you used sql?"
+  ],
   "limitations": [
     "3 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
@@ -68,6 +79,74 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 55/100 (v1.0). Required skills matched: 1/4. Preferred skills matched: 0/2. 3 item(s) unverified.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Python, Git, Communication and Scrum",
+      "explanation": "Evidence found for 'python'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "python",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'pandas'.",
+      "found": null,
+      "kind": null,
+      "requirement": "pandas",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'numpy' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "numpy",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'sql' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "sql",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Data Analyst - PixelWorks (2025 - Present)",
+      "explanation": "Detected approximately 1 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (junior)",
+      "section": null,
+      "status": "matched"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Master of Science in Data Science",
+      "explanation": "Education evidence found that aligns with 'Master's degree'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master's degree)",
+      "section": null,
+      "status": "matched"
+    }
+  ],
   "score_breakdown": {
     "education": 100,
     "experience": 100,

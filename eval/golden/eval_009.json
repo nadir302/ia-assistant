@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 31.6,
     "chars_per_page": null,
@@ -53,6 +54,18 @@
       "status": "partial"
     }
   ],
+  "gaps": [
+    "No verified evidence for required skill 'linux'.",
+    "No verified evidence for required skill 'ci/cd'.",
+    "No verified relevant experience for the stated level.",
+    "Education requirement 'Master' not verified."
+  ],
+  "interview_questions": [
+    "Can you describe a project where you used linux?",
+    "Can you describe a project where you used ci/cd?",
+    "Can you walk me through your most relevant role and its duration?",
+    "Can you tell us more about your studies (Master)?"
+  ],
   "limitations": [
     "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
@@ -89,6 +102,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 61/100 (v1.0). Required skills matched: 3/5. Preferred skills matched: 1/2. 2 item(s) unverified.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "explanation": "Evidence found for 'docker'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "docker",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "explanation": "Evidence found for 'kubernetes'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "kubernetes",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "explanation": "Evidence found for 'aws'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "aws",
+      "section": "skills",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "The CV explicitly states no experience with 'linux'.",
+      "found": null,
+      "kind": null,
+      "requirement": "linux",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "confidence": null,
+      "evidence": "",
+      "explanation": "No clear evidence of 'ci/cd' was found in the CV text.",
+      "found": null,
+      "kind": null,
+      "requirement": "ci/cd",
+      "section": null,
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "DevOps Engineer - DataForge (2022 - Present)",
+      "explanation": "Detected approximately 4 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is partially aligned.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (senior)",
+      "section": null,
+      "status": "partial"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Master of Science in Computer Science (in progress)",
+      "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Master)",
+      "section": null,
+      "status": "partial"
+    }
+  ],
   "score_breakdown": {
     "education": 25,
     "experience": 80,

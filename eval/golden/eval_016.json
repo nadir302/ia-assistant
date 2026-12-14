@@ -5,6 +5,7 @@
     "experience": "measured",
     "required_skills": "measured"
   },
+  "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 36.4,
     "chars_per_page": null,
@@ -52,6 +53,12 @@
       "required_level": "lead",
       "status": "partial"
     }
+  ],
+  "gaps": [
+    "No verified relevant experience for the stated level."
+  ],
+  "interview_questions": [
+    "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?"
   ],
   "limitations": [],
   "match_score": 98,
@@ -108,6 +115,85 @@
   ],
   "partial_matches": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 98/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 2/2.",
+  "requirements_report": [
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "explanation": "Evidence found for 'javascript'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "javascript",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "explanation": "Evidence found for 'node.js'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "node.js",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "explanation": "Evidence found for 'react'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "react",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "explanation": "Evidence found for 'mongodb'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "mongodb",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "skill",
+      "confidence": "medium",
+      "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "explanation": "Evidence found for 'express'.",
+      "found": null,
+      "kind": "declared",
+      "requirement": "express",
+      "section": "competences",
+      "status": "matched"
+    },
+    {
+      "category": "experience",
+      "confidence": null,
+      "evidence": "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)",
+      "explanation": "Detected approximately 6 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is partially aligned.",
+      "found": null,
+      "kind": null,
+      "requirement": "Experience (lead)",
+      "section": null,
+      "status": "partial"
+    },
+    {
+      "category": "education",
+      "confidence": null,
+      "evidence": "Licence en informatique",
+      "explanation": "Education evidence found that aligns with 'Licence'.",
+      "found": null,
+      "kind": null,
+      "requirement": "Education (Licence)",
+      "section": null,
+      "status": "matched"
+    }
+  ],
   "score_breakdown": {
     "education": 100,
     "experience": 86,

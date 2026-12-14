@@ -507,10 +507,11 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                 else "Can you walk me through your most relevant role and its duration?"
             )
         elif entry.category == "education":
-            gaps.append(f"Education requirement '{entry.requirement}' not verified.")
+            _label = entry.requirement.removeprefix("Education (").removesuffix(")")
+            gaps.append(f"Education requirement '{_label}' not verified.")
             interview_questions.append(
-                f"Pouvez-vous nous en dire plus sur votre formation ({entry.requirement}) ?" if _fr
-                else f"Can you tell us more about your studies ({entry.requirement})?"
+                f"Pouvez-vous nous en dire plus sur votre formation ({_label}) ?" if _fr
+                else f"Can you tell us more about your studies ({_label})?"
             )
     interview_questions = interview_questions[:8]
 

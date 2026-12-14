@@ -1010,12 +1010,30 @@ def detect_years_of_experience(text: str, job=None) -> Tuple[Optional[float], Op
     # this way count years, but their snippet is not a substring of the
     # original text, so evidence stays empty (scorer substring guard).
     if exp_sections and not relevant_ranges:
+        _skill_kws = set()
+        _title_kws = set()
+        if job is not None:
+            try:
+                from analyzer.normalizer import normalize_skill_name as _norm
+                for _attr in ("required_skills", "preferred_skills"):
+                    for _s in (getattr(job, _attr, None) or []):
+                        _skill_kws.add(_norm(str(_s)))
+            except Exception:
+                _skill_kws = set()
+            _title_kws = {t.lower() for t in _tokenize_keywords(str(getattr(job, "title", "") or ""))}
         for sec in exp_sections:
             joined = " ".join(sec["body"].split())
             for (s, e, _snip) in _extract_date_ranges(joined):
                 relevant, matched_kws = (True, [])
                 if job_keywords:
-                    relevant, matched_kws = _role_block_is_relevant(joined, job_keywords)
+                    _rel, matched_kws = _role_block_is_relevant(joined, job_keywords)
+                    # Section-wide text is too broad for a single keyword (e.g.
+                    # one skill bullet in an otherwise unrelated section):
+                    # require >=2 distinct required/preferred skill keywords,
+                    # or >=1 job-title token hit.
+                    _skill_hits = [k for k in matched_kws if k.lower() in _skill_kws]
+                    _title_hits = [k for k in matched_kws if k.lower() in _title_kws]
+                    relevant = len(_skill_hits) >= 2 or len(_title_hits) >= 1
                 all_exp_ranges.append((s, e, "", joined[:120]))
                 if relevant:
                     relevant_ranges.append((s, e))
