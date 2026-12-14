@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; **validation externe contrôlée terminée** (documentation, 2026-12-14) ; **H2 non autorisée** — recommandation : rétablir l'auth Backend→AI et valider sur CV réels anonymisés avant tout scoring |
+| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; validation externe contrôlée terminée ; diagnostic H1.0-F clos en lecture seule ; procédure opérateur Render préparée ; **H2 en analyse** (plan `docs/H2_SCORING_PLAN.md`, aucune option de formule approuvée) — auth déployée toujours UNVERIFIED, aucun CV réel validé |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
@@ -503,6 +503,7 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 10. Validation externe contrôlée (`docs/EXTERNAL_VALIDATION_REPORT.md`) : anomalies eval_123/eval_133 reproduites et expliquées, 3 FN tiny FR et 6 expériences non détectées documentés, 3 écarts layout (wrap de dates) analysés, protocole CV réels anonymisés préparé (non exécuté), intégration Backend→AI revérifiée en lecture seule (health 200×2 ; égalité des clés toujours UNVERIFIED, blocage H1.0-F inchangé). Aucun code modifié.
 11. Clôture diagnostique H1.0-F (`docs/INTEGRATION_DIAGNOSTIC_REPORT.md`) : commit AI déployé `342e6cf` ≡ `main` (code pré-H1, vérifié par git), commit backend déployé UNVERIFIED, clés locales en **MISMATCH** booléen (aucune valeur affichée), clés déployées **UNVERIFIED**, `STORAGE_DRIVER` production UNVERIFIED (défaut code `disk`), mécanismes 401/422 CODE-VERIFIED + historique H1.0-F, health 200×2 le 2026-12-14. Aucun `/analyze`, aucune intervention Render.
 12. Procédure opérateur Render préparée (`docs/RENDER_OPERATOR_PROCEDURE.md`) : vérification lecture seule des commits/dates déployés, présence des variables par nom, comparaison des clés `MATCH`/`MISMATCH` dans l'environnement privé de l'opérateur, valeur `STORAGE_DRIVER` et conséquences par pilote, modifications proposées M1–M4 présentées séparément, décisions nécessitant une autorisation distincte listées. Aucune modification effectuée.
+13. H2 lancée en **analyse uniquement** (`docs/H2_SCORING_PLAN.md`) : sémantique de scoring mesurée par sondes (0/0 → 60, plafonds par composantes nulles sur le corpus : 67/200 items), simulations hors-code des options (renormalisation, crédit partiel 50 %), sous-phases H2.1a/H2.1b/H2.2/H2.3 proposées, décisions D1–D5 soumises à l'opérateur. Aucune formule modifiée ; bloqueurs hérités inchangés (auth déployée UNVERIFIED, aucun CV réel).
 
 ### En attente d'autorisation explicite
 
@@ -533,4 +534,4 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 - **H1.3 a fiabilisé l'extraction sans toucher au reste** : tableaux réglés et sans bordures en lignes cohérentes (années restaurées), sidebar en colonnes pures, en-têtes/pieds répétés retirés, doublons collapsés ; corpus et golden **strictement inchangés** vs H1.5 (vérifié sans re-gel).
 - **H1.6 a étendu la mesure sans toucher au moteur** : corpus 200 cas (40 % FR, 20 catégories), précision 1,0 / rappel 0,9928 / F1 0,9964 globaux (EN 1,0 ; FR 0,9908 — 3 FN `tiny`), négation FP 0/149, formation 200/200, injection 32/32 Δ 0, non-régression 60 cas identique, golden inchangés hors manifest. Étude spaCy FR : non-adoption recommandée (décision réservée).
 
-**État global : H1 TERMINÉE + VALIDATION EXTERNE CONTRÔLÉE TERMINÉE + DIAGNOSTIC H1.0-F CLOS + PROCÉDURE OPÉRATEUR RENDER PRÉPARÉE — H2 NON AUTORISÉE.** Prochaine action : exécution de la procédure par l'opérateur (lecture seule) et restitution du formulaire §8 du document de procédure ; toute modification Render, tout redéploiement, tout `/analyze` et H2 requièrent des autorisations distinctes. **STOP — aucune modification effectuée dans cette étape.**
+**État global : H1 TERMINÉE + VALIDATION EXTERNE + DIAGNOSTIC + PROCÉDURE TERMINÉS — H2 EN ANALYSE (PLAN PRÊT, AUCUNE OPTION APPROUVÉE).** Aucune modification de formule/poids/seuil avant approbation explicite des options D1–D5 et autorisation de H2.1a ; l'authentification déployée reste UNVERIFIED et aucun CV réel n'a été validé. **STOP — aucune implémentation H2 sans cette approbation.**
