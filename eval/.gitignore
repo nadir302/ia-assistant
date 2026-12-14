@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 results/
+# CVs réels anonymisés (protocole H2.3) — JAMAIS suivis par git
+private/
