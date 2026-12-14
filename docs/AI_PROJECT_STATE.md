@@ -593,3 +593,16 @@ Phase séparément autorisée (« COMPLETE COMPLIANCE, IMPLEMENTATION, TESTING &
 - **Bloquants inchangés** : H2.3 (aucun CV réel déposé, `eval/private/` vide), calibration sur données réelles, équité au-delà du synthétique, déploiement (décisions opérateur §13/§24 des rapports). Aucun push/merge/déploiement.
 
 **STOP — aucune readiness production revendiquée.**
+
+---
+
+## 17. Phases restantes — tentative `/analyze` n°3 et préparation déploiement (2026-12-14)
+
+Sur instruction de poursuivre les phases restantes, re-vérification fraîche des bloqueurs puis exécution de tout ce qui est localement possible :
+
+- **H2.3 toujours BLOQUÉ** : `eval/private/` = 0 fichier (vérifié) ; adaptateur re-validé sur fixtures synthétiques (3 tests verts, `test_private_adapter.py`) ; dossier confirmé git-ignoré. Aucun CV réel fabriqué ni métrique inventée.
+- **Tentative contrôlée `/analyze` n°3** (`docs/ANALYZE_ATTEMPT_3.md`, protocole `ANALYZE_TEST_PLAN.md`, un seul appel) : gardes OK (base de test locale uniquement, hôte AI live exact), préchauffage AI 22 s, chaîne locale complète OK jusqu'à l'appel, puis **HTTP 500 `AI_SERVICE_ERROR` en 567 ms**, aucune persistance, nettoyage CLEAN (0 résidu, 2 fichiers supprimés). Même signature que H1.0-F/n°2 : clé locale backend toujours désalignée (paire locale `MISMATCH` booléen seul). Aucune retry (critère d'arrêt du plan). Le code est prouvé sain par `ai.integration` (Flask réel + clé de test alignée).
+- **Déploiement (phase 3)** : non exécutable sans confirmations opérateur ; runbook ordonné préparé (`docs/DEPLOYMENT_RUNBOOK.md` : relevés Dashboard → alignement local → répétition migration branche Neon → ordre de merge/déploiement → vérification post-déploiement). Aucun push/merge/déploiement/migration production effectué.
+- Outil local corrigé pour le nouveau schéma (`findUnique` → `findFirst` dans le script de smoke non suivi, hors commits).
+
+**STOP — les 3 phases restantes exigent désormais des intrants/décisions opérateur explicites** (dépôt CV réels ; alignement de clé local + autorisation de tentative n°4 ; confirmations Dashboard + autorisation de déploiement).

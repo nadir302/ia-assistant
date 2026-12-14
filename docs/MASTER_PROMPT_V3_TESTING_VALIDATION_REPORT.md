@@ -129,6 +129,10 @@ errors (existing suites).
   alignment of the **local** backend key.
 - Controlled end-to-end `/analyze` DID run inside `ai.integration.test.ts`
   (real Flask spawn, test key pair): analyze/persist/latest/history all PASS.
+- Controlled attempt #3 against the live AI (`docs/ANALYZE_ATTEMPT_3.md`,
+  single attempt per plan): HTTP 500 `AI_SERVICE_ERROR` in 567 ms, no
+  persistence, cleanup CLEAN — local backend key still misaligned; a 4th
+  attempt requires operator alignment + new distinct authorization.
 
 ## 16. Fairness — PASS (synthetic scope)
 
