@@ -16,7 +16,7 @@
   Dashboard est donc réservé à l'opérateur (procédure
   `docs/RENDER_OPERATOR_PROCEDURE.md` §1–§3, §5).
 - **Base de production** : l'agent ne doit ni lire `DATABASE_URL` de
-  production ni s'y connecter. Les trois requêtes du §3 sont préparées
+  production ni s'y connecter. Les requêtes du §3 sont préparées
   prêtes à coller ; leur exécution par l'opérateur (console SQL Neon/Render,
   lecture seule) prend quelques minutes.
 - Ce que l'agent a déjà établi sans ces accès : mécanisme complet du défaut
@@ -53,19 +53,60 @@ select left(key, 45) as key_prefix, count(*) as n
 from "FileStore"
 group by 1
 order by n desc;
+
+-- Q4 : appariement EXACT entre le snapshot de cette candidature et FileStore.key
+-- (booléens/comptages/horodatage uniquement — jamais bytes, fileName ou sha256)
+select
+  a."appliedAt",
+  (a."cvSnapshot" <> '') as has_snapshot,
+  left(a."cvSnapshot", 45) as snapshot_prefix,
+  exists (select 1 from "FileStore" f where f.key = a."cvSnapshot") as filestore_match,
+  (select count(*) from "FileStore" f where f.key = a."cvSnapshot") as filestore_match_count,
+  (select min(f."createdAt") from "FileStore" f where f.key = a."cvSnapshot") as filestore_match_created_at
+from "Application" a
+where a.id = '<APPLICATION_ID>';
+
+-- Q5 (optionnel) : ampleur — candidatures sans ligne FileStore correspondante, par format
+select
+  (a."cvSnapshot" like '/%') as disk_format,
+  count(*) filter (where f.id is null) as unmatched,
+  count(*) as total
+from "Application" a
+left join "FileStore" f on f.key = a."cvSnapshot"
+group by 1;
 ```
 
-Restituer uniquement : `appliedAt`, `has_snapshot`, le comptage Q2, les
-préfixes/comptages Q3. Aucune ligne de contenu de fichier n'est demandée.
+Restituer uniquement : `appliedAt`, `has_snapshot`, les comptages Q2/Q5, les
+préfixes Q3, et les champs Q4 (`snapshot_prefix`, `filestore_match`,
+`filestore_match_count`, `filestore_match_created_at`). Aucune ligne de
+contenu de fichier, aucun `sha256`, aucun `fileName` n'est demandé.
+
+Lecture du préfixe (vérifiée au code, `storage.ts:21,45`) : un snapshot écrit
+en mode `disk` vaut un **chemin absolu commençant par `/`** ; un snapshot
+écrit en mode `postgres` vaut une clé **sans barre initiale** (les barres
+initiales sont retirées à la construction de la clé).
 
 ## 4. Détermination du scénario selon les résultats
 
-| Preuves relevées | Scénario retenu |
-|---|---|
-| `STORAGE_DRIVER` production = `postgres` aujourd'hui, Q3 montre des clés en chemins absolus disque (ex. préfixe contenant `uploads/cv-snapshots` avec un préfixe hôte long) ou Q2 faible, et déploiement intermédiaire entre `appliedAt` et aujourd'hui | **S1** — snapshot écrit en mode `disk`, relu en mode `postgres` (ou inverse selon le sens du changement) |
-| `STORAGE_DRIVER` absent/`disk`, Q2 = 0 ou sans rapport avec les candidatures, `appliedAt` antérieure au dernier déploiement/redémarrage | **S2** — fichiers disque perdus sur le système éphémère (plan gratuit, aucun disque persistant au Blueprint ni à déclarer) |
-| `STORAGE_DRIVER=postgres`, Q2 > 0, Q3 montre des clés `.../cv-snapshots/...` mais **pas** celle de la candidature (contrôle complémentaire : `select count(*) from "FileStore" where key = (select "cvSnapshot" from "Application" where id = '<APPLICATION_ID>')` = 0) | **S3** — ligne `FileStore` absente pour ce snapshot |
-| `has_snapshot = false` (chaîne vide) | **S4** — snapshot jamais écrit/valeur vide (le schéma rend `null` impossible ; reste la chaîne vide) |
+Grades : **conclusif** = la combinaison observée ne peut s'expliquer que par
+ce scénario (code lu) ; **fortement étayé** = scénario dominant, reste une
+ambiguïté de calendrier ; **circonstanciel** = compatible mais non discriminant.
+
+| Évidence (Q4 + pilote actuel §2) | Scénario | Grade |
+|---|---|---|
+| `has_snapshot = false` (`cvSnapshot = ''`) | **S4** — valeur vide (le schéma interdit `null`) | Concluant sur l'état ; mécanisme (écriture ancienne ? manipulation manuelle ?) circonstanciel |
+| Préfixe `/…` (écrit `disk`) + `filestore_match = false` + pilote actuel `postgres` | **S1** — snapshot disque invisible au lecteur base | **Conclusif** sur le mismatch de format ; le moment du changement de pilote doit seulement confirmer l'ordre (dates) |
+| Préfixe `/…` (écrit `disk`) + `filestore_match = false` + pilote actuel `disk`/absent | **S2** — fichier absent du disque courant | Concluant sur l'absence ; perte éphémère au redéploiement **fortement étayée** si un déploiement/redémarrage est avéré entre `appliedAt` et maintenant (dates §2), sinon circonstanciel |
+| Préfixe sans `/` initial (écrit `postgres`) + `filestore_match = false` | **S3** — la ligne `FileStore` attendue n'existe pas | **Conclusif** (quel que soit le pilote actuel) |
+| Préfixe sans `/` initial + `filestore_match = true` + pilote actuel `disk`/absent | **S1 inverse** — la ligne existe en base mais le lecteur disque ne la voit pas | **Conclusif** (format d'écriture + appariement + pilote actuel) |
+| Préfixe `/…` + `filestore_match = true` + pilote actuel `postgres` | Incohérent avec un 400 persistant : `exists()` devrait trouver la ligne | À re-vérifier (pilote au moment de l'analyse, base connectée) — ne pas conclure |
+| `filestore_match = true` + pilote cohérent avec le format d'écriture | Le 400 ne peut pas venir de `exists()` | Revoir l'hypothèse (autre 400, autre déploiement que celui relevé) |
+
+Q2/Q3 seuls restent **circonstanciels** (vue d'ensemble de population) ;
+Q4 est la requête discriminante : format d'écriture + appariement exact +
+pilote actuel suffisent à classer S1/S2/S3 dans la plupart des combinaisons.
+Q5 mesure seulement l'ampleur (combien de candidatures partagent le motif),
+jamais la cause d'un cas.
 
 ## 5. Stratégie de récupération la plus sûre (recommandation — rien n'est appliqué)
 
