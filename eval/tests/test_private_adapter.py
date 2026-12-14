@@ -1,6 +1,8 @@
 """Private-corpus adapter mechanics (synthetic fixtures only — no real CVs)."""
 
+import io
 import json
+import zipfile
 
 from fpdf import FPDF
 
@@ -15,6 +17,24 @@ def _pdf_bytes(lines):
         pdf.set_x(10)
         pdf.multi_cell(190, 6, line)
     return bytes(pdf.output())
+
+
+def _docx_bytes(paragraphs):
+    def esc(s):
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    body = "".join(
+        "<w:p><w:r><w:t xml:space=\"preserve\">%s</w:t></w:r></w:p>" % esc(p)
+        for p in paragraphs
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:body>%s</w:body></w:document>" % body
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("word/document.xml", xml)
+    return buf.getvalue()
 
 
 def _write_pair(tmp_path, stem, lines, annotation):
@@ -110,3 +130,44 @@ def test_adapter_main_prints_counts_only(tmp_path, capsys):
     assert "items=1" in captured.out
     assert out.exists()
     assert SECRET_EXCERPT not in out.read_text(encoding="utf-8")
+
+
+def test_adapter_extracts_synthetic_docx(tmp_path):
+    (tmp_path / "cv_003.docx").write_bytes(_docx_bytes([
+        "Synthetic Candidate",
+        "Skills",
+        "Python, SQL",
+        "Experience",
+        "Developer - X (2020 - Present)",
+        "Education",
+        "Bachelor of Science, University, 2019",
+    ]))
+    (tmp_path / "cv_003.annotation.json").write_text(json.dumps({
+        "id": "eval_private_003",
+        "lang": "en",
+        "document_type": "single_column",
+        "consent": True,
+        "skills_present": [{"skill": "python", "excerpt": SECRET_EXCERPT}, {"skill": "sql", "excerpt": "SQL"}],
+        "skills_absent": ["kubernetes"],
+        "skills_negated": [],
+        "relevant_years": 5,
+        "education_level": "licence",
+        "education_in_progress": False,
+    }, ensure_ascii=False), encoding="utf-8")
+
+    corpus = private_adapter.build_private_corpus(tmp_path)
+    item = corpus["items"][0]
+    assert corpus["stats"]["docx"] == 1
+    assert corpus["stats"]["extraction_ok"] == 1
+    assert "Python" in item["cv_text"]
+    assert item["annotations"]["required_present"] == ["python", "sql"]
+    assert SECRET_EXCERPT not in json.dumps(corpus, ensure_ascii=False)
+
+
+def test_adapter_handles_broken_docx_without_crashing(tmp_path):
+    (tmp_path / "cv_001.docx").write_bytes(b"this is not a zip archive")
+    corpus = private_adapter.build_private_corpus(tmp_path)
+    item = corpus["items"][0]
+    assert item["cv_text"] == ""
+    assert "extraction_failed" in item["tags"]
+    assert corpus["stats"]["extraction_failed"] == 1

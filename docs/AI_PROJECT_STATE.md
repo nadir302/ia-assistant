@@ -606,3 +606,17 @@ Sur instruction de poursuivre les phases restantes, re-vérification fraîche de
 - Outil local corrigé pour le nouveau schéma (`findUnique` → `findFirst` dans le script de smoke non suivi, hors commits).
 
 **STOP — les 3 phases restantes exigent désormais des intrants/décisions opérateur explicites** (dépôt CV réels ; alignement de clé local + autorisation de tentative n°4 ; confirmations Dashboard + autorisation de déploiement).
+
+---
+
+## 18. Premier CV réel déposé + support DOCX adaptateur (2026-12-14)
+
+Sur instruction « fais tous les tests » puis dépôt opérateur dans `eval/private/` :
+
+- **Suites rejouées intégralement** : AI 182 passed, eval 35 passed, golden OK, frontend tsc 0 + vitest 4 + build OK, backend prisma validate OK + tsc 0 + **vitest 235 passed** (run propre, 439 s).
+- **Premier fichier réel reçu** : 1 CV au format **DOCX** (nom de fichier technique non conforme au protocole §3 — contient un nom réel ; renommage `cv_001.docx` + anonymisation du contenu demandés à l'opérateur ; contenu jamais lu/affiché). Fichier confirmé git-ignoré (`eval/.gitignore:5`).
+- **Support DOCX ajouté à `eval/private_adapter.py`** (extraction stdlib zip/XML `word/document.xml`, eval-side uniquement — l'API produit reste PDF-only) + 2 tests synthétiques (extraction OK, docx cassé sans crash). Tests adaptateur : 5 passed.
+- **Traitement du fichier déposé (comptages uniquement, protocole §2)** : `items=1 docx=1 extraction_ok=1 annotations=0/1` — l'extraction fonctionne sur document réel ; corpus écrit dans `eval/results/` (gitignoré). Aucune métrique H2.3 calculable sans annotation ni offre.
+- **Manquant pour H2.3** : renommage technique + anonymisation vérifiée, `cv_001.annotation.json` (langue, compétences présentes/absentes/niées, années pertinentes, niveau d'éducation), `MANIFEST.md` (consentement), et idéalement plusieurs CV FR+EN (1 CV = test de fumée, pas de métriques par langue significatives).
+
+**STOP — en attente de l'annotation et de l'anonymisation du fichier déposé.**

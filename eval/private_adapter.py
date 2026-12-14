@@ -4,7 +4,9 @@
 Reads anonymized real CVs + human annotations from ``eval/private/``
 (see ``docs/PRIVATE_CV_PROTOCOL.md``) and builds a harness corpus item per CV:
 
-* text comes from the real PDF extractor (H1.3 pipeline);
+* text comes from the real PDF extractor (H1.3 pipeline) for PDFs, or a
+  minimal stdlib DOCX reader (`zipfile` + XML, eval-side only — the product
+  API stays PDF-only) for `.docx` files;
 * the job is derived from the human annotation (skills present/absent/negated,
   relevant years, education level) unless the annotation embeds an explicit
   ``job`` object, which always wins;
@@ -24,8 +26,11 @@ text to PDF would not measure anything about the original documents.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
+import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -57,6 +62,38 @@ _DIFFICULTY_BY_TYPE = {
     "table": "hard",
     "mixed": "hard",
 }
+
+_W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _extract_docx_text(data: bytes) -> str:
+    """Minimal DOCX paragraph text extraction (stdlib only, eval-side).
+
+    Reads ``word/document.xml``, concatenates ``w:t`` runs per paragraph
+    (``w:tab`` -> tab, ``w:br`` -> newline), paragraphs joined by newlines.
+    Raises ExtractionError on unreadable input; never returns partial junk
+    silently beyond what the XML actually contains.
+    """
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            xml_bytes = zf.read("word/document.xml")
+        root = ET.fromstring(xml_bytes)
+    except Exception as exc:
+        raise ExtractionError("UNREADABLE_DOCX", "The DOCX file could not be read.") from exc
+    paragraphs: List[str] = []
+    for para in root.iter(_W_NS + "p"):
+        parts: List[str] = []
+        for node in para.iter():
+            if node.tag == _W_NS + "t":
+                parts.append(node.text or "")
+            elif node.tag == _W_NS + "tab":
+                parts.append("\t")
+            elif node.tag == _W_NS + "br":
+                parts.append("\n")
+        text = "".join(parts)
+        if text.strip():
+            paragraphs.append(text)
+    return "\n".join(paragraphs)
 
 
 def _canonical_list(names) -> List[str]:
@@ -113,10 +150,13 @@ def build_private_corpus(private_dir: Path) -> Dict:
     is reported by the CLI layer, not here).
     """
     pdfs = sorted(private_dir.glob("*.pdf"))
+    docxs = sorted(private_dir.glob("*.docx"))
+    docs = sorted(pdfs + docxs, key=lambda p: p.name)
     items: List[Dict] = []
-    stats = {"pdfs": len(pdfs), "annotations": 0, "extraction_ok": 0, "extraction_failed": 0}
-    for idx, pdf_path in enumerate(pdfs, start=1):
-        ann_path = pdf_path.with_suffix(".annotation.json")
+    stats = {"pdfs": len(pdfs), "docx": len(docxs), "documents": len(docs),
+             "annotations": 0, "extraction_ok": 0, "extraction_failed": 0}
+    for idx, pdf_path in enumerate(docs, start=1):
+        ann_path = pdf_path.with_name(pdf_path.stem + ".annotation.json")
         annotation: Dict = {}
         if ann_path.exists():
             stats["annotations"] += 1
@@ -136,9 +176,15 @@ def build_private_corpus(private_dir: Path) -> Dict:
         negated_in_required = [s for s in negated if s in required]
 
         try:
-            extracted = extract_text_from_pdf_bytes(pdf_path.read_bytes())
-            cv_text = extracted.text
-            pages = extracted.pages
+            if pdf_path.suffix.lower() == ".docx":
+                cv_text = _extract_docx_text(pdf_path.read_bytes())
+                pages = 0
+                if not cv_text.strip():
+                    raise ExtractionError("UNREADABLE_DOCX", "The DOCX file contains no readable text.")
+            else:
+                extracted = extract_text_from_pdf_bytes(pdf_path.read_bytes())
+                cv_text = extracted.text
+                pages = extracted.pages
             stats["extraction_ok"] += 1
             extraction_failed = False
         except ExtractionError:
@@ -208,8 +254,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     items = corpus["items"]
     fr = sum(1 for i in items if i["lang"] == "fr")
     print(f"items={len(items)} fr={fr} en={len(items) - fr} "
+          f"pdfs={stats['pdfs']} docx={stats.get('docx', 0)} "
           f"extraction_ok={stats['extraction_ok']} extraction_failed={stats['extraction_failed']} "
-          f"annotations={stats['annotations']}/{stats['pdfs']}")
+          f"annotations={stats['annotations']}/{stats.get('documents', stats['pdfs'])}")
     print(f"corpus written to {args.out} (gitignored results dir)")
     return 0
 
