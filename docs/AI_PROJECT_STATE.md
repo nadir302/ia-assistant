@@ -2,11 +2,11 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **Master Prompt V3 implémenté, NON testé (§15)** — calibration/confiance/statuts unifiés/rapport H3/historique versionné/équité/CI en code ; H2.3 (CV réels) et phase de test en attente d'autorisations distinctes ; auth déployée UNVERIFIED |
+| Phase courante | **Master Prompt V3 implémenté ET testé localement (§16)** — 182 AI + 35 eval + 235 backend + 4 frontend verts, golden re-gelés justifiés ; H2.3 (CV réels), déploiement et run CI hébergé en attente d'autorisations/intrants opérateur |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
-| Code métier modifié | **Oui — passe Master Prompt V3 (§15 ci-dessous), implémentée et NON testée** |
+| Code métier modifié | **Non dans §16** (stabilisation tests/docs uniquement ; voir §15 pour la passe V3) |
 | Migration exécutée | **Aucune** |
 | Configuration de production modifiée | **Aucune** |
 | Secret lu, affiché ou journalisé | **Aucun** |
@@ -577,3 +577,19 @@ Base vérifiée au démarrage : branche `feature/ai-quality` @ `54305c2`, arbre 
 - **Conséquence connue pour la phase suivante** : les champs additifs V3 modifient les sorties gelées → re-gel golden explicite requis après vérification des diffs (scores par défaut attendus inchangés hors NOT_APPLICABLE éventuels des corpus sans niveau/formation).
 
 **STOP — phase de test et validation uniquement sur autorisation explicite distincte** (suite complète, équité contrefactuelle, H2.3 CV réels si dépôt effectué, `/analyze` contrôlé si alignement local effectué). Aucun push/merge/déploiement/migration effectué dans cette passe.
+
+---
+
+## 16. Master Prompt V3 — audit de conformité, tests et stabilisation (2026-12-14)
+
+Phase séparément autorisée (« COMPLETE COMPLIANCE, IMPLEMENTATION, TESTING & STABILIZATION ») exécutée sur `165f48c`, commit de stabilisation `d248b83` (re-gel golden justifié). Rapports : `docs/MASTER_PROMPT_V3_COMPLIANCE_MATRIX.md`, `docs/MASTER_PROMPT_V3_TESTING_VALIDATION_REPORT.md`.
+
+- **Tests exécutés** : AI **182 passed** ; eval **35 passed** + golden OK après re-gel justifié (diffs prouvés purement additifs : 0 changement de score/breakdown sur les 20 golden ; baseline 200 avec paramètres identiques = `generated_at` seul) ; backend **235 passed / 21 fichiers** (prisma generate/validate OK, tsc 0, build 0 ; 1er run complet : 234/235 avec un timeout de hook transitoire sous stall système — rerun isolé 8/8 puis run complet propre) ; frontend tsc 0, vitest 4, build OK 21 routes.
+- **Migration** répétée sur la base de test locale (`migrate status` : 7 migrations à jour) ; production jamais touchée.
+- **Intégration contrôlée** : `/analyze` réel (Flask spawn) verte dans `ai.integration` ; paire locale toujours MISMATCH (booléen seul) — alignement opérateur toujours requis pour un essai manuel.
+- **Production (lecture seule)** : `/health` AI 200, backend 200 après cold start >90 s ; `STORAGE_DRIVER`/commit backend/autoDeploy toujours UNVERIFIED côté opérateur.
+- **DOCX/OCR** : absents de Master Prompt V3 d'origine (0 mention dans le prompt, `PLAN.md`, les docs de phases) — limitation documentée préexistante (P2-6), pas un écart de conformité ; PDF testé.
+- **Défauts** : golden périmés (corrigés par re-gel justifié), stall transitoire (environnemental), aucun défaut fonctionnel du code V3 trouvé. Aucun changement de code applicatif requis dans cette phase.
+- **Bloquants inchangés** : H2.3 (aucun CV réel déposé, `eval/private/` vide), calibration sur données réelles, équité au-delà du synthétique, déploiement (décisions opérateur §13/§24 des rapports). Aucun push/merge/déploiement.
+
+**STOP — aucune readiness production revendiquée.**
