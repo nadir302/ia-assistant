@@ -87,6 +87,11 @@ Règles de remplissage :
   `true` seulement si une formation est explicitement en cours.
 - Si un champ est indécidable depuis le CV : valeur `null` + note courte —
   jamais d'invention.
+- Champs optionnels pris en charge par l'adaptateur
+  (`eval/private_adapter.py`) : `job` (offre explicite, prioritaire sur la
+  dérivation depuis les annotations) et `expected_quality_status`
+  (`OK`/`LIMITED`/`UNRELIABLE` selon la lisibilité jugée ; défaut `OK`
+  signalé par le tag `quality_default_ok`).
 
 ## 5. Manifeste de réception (à créer au dépôt, lui-même dans `eval/private/`)
 

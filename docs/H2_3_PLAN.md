@@ -61,6 +61,13 @@ seulement en moyenne globale :
 | Preuves : sous-chaînes exactes | **100 %** (invariant) | toutes |
 | Extraction : ratio caractères médian (layouts standards) | ≥ 0,95 | par type |
 
+**Approbation opérateur (2026-12-14)** : seuils approuvés tels quels pour le
+run H2.3 à venir (aucun ajustement a posteriori). L'exécution reste
+conditionnée au dépôt des CV anonymisés (§0) ; l'adaptateur
+`eval/private_adapter.py` est prêt et testé sur fixtures synthétiques
+(extraits d'annotation jamais copiés dans le corpus construit — voir
+`eval/tests/test_private_adapter.py`).
+
 Non-régression synthétique obligatoire en parallèle : le corpus 200 doit
 rester **identique** en métriques (toute dégradation = échec, même si les
 seuils réels passent).

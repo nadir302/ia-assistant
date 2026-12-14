@@ -1,0 +1,112 @@
+"""Private-corpus adapter mechanics (synthetic fixtures only — no real CVs)."""
+
+import json
+
+from fpdf import FPDF
+
+import private_adapter
+
+
+def _pdf_bytes(lines):
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=10)
+    pdf.add_page()
+    for line in lines:
+        pdf.set_x(10)
+        pdf.multi_cell(190, 6, line)
+    return bytes(pdf.output())
+
+
+def _write_pair(tmp_path, stem, lines, annotation):
+    (tmp_path / f"{stem}.pdf").write_bytes(_pdf_bytes(lines))
+    (tmp_path / f"{stem}.annotation.json").write_text(
+        json.dumps(annotation, ensure_ascii=False), encoding="utf-8"
+    )
+
+
+SECRET_EXCERPT = "EXTRAIT-SENSIBLE-NE-DOIT-PAS-APPARAITRE"
+
+
+def test_adapter_builds_items_without_copying_excerpts(tmp_path):
+    _write_pair(
+        tmp_path,
+        "cv_001",
+        ["Jane Doe", "Skills", "Python, SQL", "Experience", "Developer - X (2020 - Present)", "- Built Python APIs.", "Education", "Bachelor of Science, University, 2019"],
+        {
+            "id": "eval_private_001",
+            "lang": "en",
+            "document_type": "single_column",
+            "consent": True,
+            "skills_present": [{"skill": "python", "excerpt": SECRET_EXCERPT}, {"skill": "sql", "excerpt": "SQL queries"}],
+            "skills_absent": ["kubernetes"],
+            "skills_negated": [],
+            "relevant_years": 6,
+            "education_level": "licence",
+            "education_in_progress": False,
+        },
+    )
+    _write_pair(
+        tmp_path,
+        "cv_002",
+        ["Jean Dupont", "Competences", "Java", "Experience", "Developpeur - Y (2019 - Present)", "- Developpement Java.", "Formation", "Master en informatique, Universite, 2018"],
+        {
+            "id": "eval_private_002",
+            "lang": "fr",
+            "document_type": "two_column",
+            "consent": True,
+            "skills_present": [{"skill": "java", "excerpt": SECRET_EXCERPT}],
+            "skills_absent": [],
+            "skills_negated": ["python"],
+            "relevant_years": 7,
+            "education_level": "master",
+            "education_in_progress": False,
+        },
+    )
+
+    corpus = private_adapter.build_private_corpus(tmp_path)
+    items = corpus["items"]
+    assert [i["id"] for i in items] == ["eval_private_001", "eval_private_002"]
+    assert corpus["stats"]["extraction_ok"] == 2
+
+    dumped = json.dumps(corpus, ensure_ascii=False)
+    assert SECRET_EXCERPT not in dumped
+
+    first, second = items
+    assert first["job"]["required_skills"] == ["python", "sql", "kubernetes"]
+    assert first["annotations"]["required_present"] == ["python", "sql"]
+    assert first["annotations"]["declared_relevant_years"] == 6
+    assert first["job"]["experience_level"] == "6 years"
+    assert first["pages"] >= 1 and first["cv_text"]
+    assert second["annotations"]["required_negative_context"] == ["python"]
+    assert "python" in second["annotations"]["required_absent"]
+    assert second["job"]["education_requirement"] == "Master"
+
+
+def test_adapter_handles_unreadable_pdf_without_crashing(tmp_path):
+    (tmp_path / "cv_001.pdf").write_bytes(b"%PDF-broken-content-not-a-real-pdf")
+    (tmp_path / "cv_001.annotation.json").write_text(
+        json.dumps({"id": "eval_private_001", "lang": "en", "skills_present": [], "relevant_years": 0, "education_level": "none"}),
+        encoding="utf-8",
+    )
+    corpus = private_adapter.build_private_corpus(tmp_path)
+    item = corpus["items"][0]
+    assert item["cv_text"] == ""
+    assert "extraction_failed" in item["tags"]
+    assert corpus["stats"]["extraction_failed"] == 1
+
+
+def test_adapter_main_prints_counts_only(tmp_path, capsys):
+    _write_pair(
+        tmp_path,
+        "cv_001",
+        ["Jane Doe", "Skills", "Python", "Education Bachelor of Science University 2019"],
+        {"id": "eval_private_001", "lang": "en", "skills_present": [{"skill": "python", "excerpt": SECRET_EXCERPT}], "education_level": "licence"},
+    )
+    out = tmp_path / "sub" / "private_corpus.json"
+    code = private_adapter.main(["--private-dir", str(tmp_path), "--out", str(out)])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert SECRET_EXCERPT not in captured.out
+    assert "items=1" in captured.out
+    assert out.exists()
+    assert SECRET_EXCERPT not in out.read_text(encoding="utf-8")
