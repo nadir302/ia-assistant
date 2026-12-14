@@ -1,7 +1,8 @@
 import os
+import re
 import tempfile
 from dataclasses import dataclass
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Tuple
 
 import pdfplumber
 
@@ -103,10 +104,13 @@ def _detect_gutters(words: List[Dict[str, Any]], page_width: float) -> List[floa
             continue
         center_bin = (a + b) / 2.0
         split_x = center_bin * bin_size
-        # Validate: both sides have enough words and lines
+        # Validate: both sides have enough words and lines.
+        # H1.3: 5 words (was 8) so short skill sidebars qualify; the distinct-tops
+        # requirement and the aligned-table guard in _extract_page_text limit
+        # false gutters from right-aligned fragments (e.g. 1-2 date columns).
         left_words = [w for w in words if (float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0 < split_x]
         right_words = [w for w in words if (float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0 >= split_x]
-        if len(left_words) < 8 or len(right_words) < 8:
+        if len(left_words) < 5 or len(right_words) < 5:
             continue
         left_tops = set(round(float(w.get("top", 0))) for w in left_words)
         right_tops = set(round(float(w.get("top", 0))) for w in right_words)
@@ -152,13 +156,109 @@ def _assign_column(x_center: float, splits: List[float]) -> int:
     return len(splits)
 
 
+def _looks_like_aligned_table(words: List[Dict[str, Any]], splits: List[float]) -> bool:
+    """True when gutter-separated segments are short table cells, not prose columns.
+
+    Prose columns have long sentence-like segments on at least one side; table
+    rows (borderless) have short segments (<=3 words) on *every* side. A sidebar
+    of one-word skills next to long prose lines is therefore not a table.
+    """
+    lines = _group_words_into_lines(words)
+    crossing = 0
+    short_max_lines = 0
+    multi_short_lines = 0
+    for line in lines:
+        sides: Dict[int, int] = {}
+        for w in line:
+            col = _assign_column((float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0, splits)
+            sides[col] = sides.get(col, 0) + 1
+        if len(sides) >= 2:
+            crossing += 1
+            if max(sides.values()) <= 3:
+                short_max_lines += 1
+                if len(sides) >= 3:
+                    multi_short_lines += 1
+    if crossing < 3:
+        return False
+    # Rule 1: >=3 rows split into >=3 short cells -> aligned table (role|company|dates),
+    # even if a stray 2-segment line (e.g. an education line) is longer.
+    if multi_short_lines >= 3:
+        return True
+    # Rule 2: (almost) every crossing line is short on all sides -> 2-column table.
+    # >=80% (not merely >=60%): a sidebar whose main column starts with a few
+    # short title lines aligned with one-word skill lines must stay prose.
+    return (short_max_lines / crossing) >= 0.8
+
+
+def _extract_ruled_table_blocks(page, words: List[Dict[str, Any]]):
+    """Ruled-table blocks (pdfplumber default strategy) as row lines.
+
+    Returns (blocks, consumed_word_indexes) where blocks are (top, [lines]).
+    Borderless tables are handled by row-wise grouping (see _looks_like_aligned_table);
+    the text strategy is deliberately not used: it false-positives on prose columns.
+    """
+    try:
+        found = page.find_tables()
+        extracted = page.extract_tables()
+    except Exception:
+        return [], set()
+    if not found or len(found) != len(extracted):
+        return [], set()
+
+    blocks = []
+    consumed = set()
+    for table, rows_data in zip(found, extracted):
+        n_cols = max((len(r) for r in rows_data), default=0)
+        rendered = []
+        for row in rows_data:
+            cells = []
+            for cell in row:
+                text = " ".join((cell or "").split())
+                if text:
+                    cells.append(text)
+            if cells:
+                rendered.append(" | ".join(cells))
+        if len(rows_data) < 2 or n_cols < 2 or len(rendered) < 2:
+            continue
+        x0, top, x1, bottom = [float(v) for v in table.bbox]
+        for wi, w in enumerate(words):
+            cx = (float(w.get("x0", 0)) + float(w.get("x1", 0))) / 2.0
+            cy = (float(w.get("top", 0)) + float(w.get("bottom", 0))) / 2.0
+            if x0 <= cx <= x1 and top <= cy <= bottom:
+                consumed.add(wi)
+        blocks.append((top, rendered))
+    return blocks, consumed
+
+
 def _extract_page_text(page) -> str:
     """Extract text from a single page, handling multi-column layouts."""
     words = page.extract_words(use_text_flow=False, keep_blank_chars=False, extra_attrs=["size"]) or []
     if not words:
         return (page.extract_text() or "").strip()
 
+    # Ruled tables first: render rows in reading order, spliced by vertical position.
+    table_blocks, consumed = _extract_ruled_table_blocks(page, words)
+    if table_blocks:
+        remaining = [w for i, w in enumerate(words) if i not in consumed]
+        segments: List[Tuple[float, int, str]] = []
+        seq = 0
+        for top, block_lines in table_blocks:
+            segments.append((top, seq, "\n".join(block_lines)))
+            seq += 1
+        if remaining:
+            for line_words in _group_words_into_lines(remaining):
+                text_line = " ".join(w["text"] for w in line_words if w.get("text")).strip()
+                if text_line:
+                    segments.append((float(line_words[0].get("top", 0)), seq, text_line))
+                    seq += 1
+        segments.sort(key=lambda s: (s[0], s[1]))
+        return "\n".join(text for _top, _seq, text in segments).strip()
+
     splits = _detect_gutters(words, float(page.width or 0))
+    if splits and _looks_like_aligned_table(words, splits):
+        # Borderless table rows must stay together line by line (role | company | dates);
+        # splitting them into columns would destroy date/role association.
+        splits = []
     if not splits:
         lines = _group_words_into_lines(words)
         return "\n".join(" ".join(w["text"] for w in line if w.get("text")) for line in lines).strip()
@@ -183,6 +283,61 @@ def _extract_page_text(page) -> str:
     return "\n".join(parts).strip()
 
 
+def _digit_normalized(line: str) -> str:
+    return re.sub(r"\d+", "#", line.strip().lower())
+
+
+def _zone_line_indexes(lines: List[str]) -> set:
+    """Indexes of the first 2 and last 2 non-empty lines (header/footer zones)."""
+    nonempty = [i for i, l in enumerate(lines) if l.strip()]
+    if not nonempty:
+        return set()
+    return set(nonempty[:2]) | set(nonempty[-2:])
+
+
+def _strip_repeated_headfoot(page_texts: List[str]) -> List[str]:
+    """Remove running headers/footers repeated across pages (keep first page's).
+
+    A line (digits normalized, so "Page 2" matches "Page 3") appearing in the
+    header/footer zone of at least half the pages (min 2 pages) is removed from
+    every page after the first. Content lines are untouched.
+    """
+    n = len(page_texts)
+    if n < 2:
+        return page_texts
+    page_lines = [t.splitlines() for t in page_texts]
+    pages_by_norm: Dict[str, set] = {}
+    for pi, lines in enumerate(page_lines):
+        for idx in _zone_line_indexes(lines):
+            pages_by_norm.setdefault(_digit_normalized(lines[idx]), set()).add(pi)
+    threshold = max(2, (n + 1) // 2)
+    repeated = {norm for norm, pages in pages_by_norm.items() if len(pages) >= threshold and norm}
+    if not repeated:
+        return page_texts
+    result = [page_texts[0]]
+    for lines in page_lines[1:]:
+        zone = _zone_line_indexes(lines)
+        kept = [
+            line for i, line in enumerate(lines)
+            if i not in zone or _digit_normalized(line) not in repeated
+        ]
+        result.append("\n".join(kept))
+    return result
+
+
+def _collapse_consecutive_duplicates(text: str) -> str:
+    """Collapse runs of identical consecutive non-empty lines (extraction artifacts)."""
+    out: List[str] = []
+    previous = None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped and stripped == previous:
+            continue
+        out.append(line)
+        previous = stripped if stripped else None
+    return "\n".join(out)
+
+
 def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> ExtractionResult:
     """Extract text from PDF bytes using pdfplumber. Uses a safe temp file."""
     if not pdf_bytes:
@@ -205,8 +360,16 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> ExtractionResult:
                 if page_text.strip():
                     texts.append(page_text)
 
+        texts = _strip_repeated_headfoot(texts)
+
         raw = "\n".join(texts).strip()
         cleaned = "\n".join(line.rstrip() for line in raw.splitlines()).strip()
+        # Collapse consecutive-duplicate artifacts only when the document stays
+        # analyzable without them; a wholly duplicated document keeps its raw
+        # text so the H1.2 quality gate refuses it as UNRELIABLE (unchanged).
+        collapsed = _collapse_consecutive_duplicates(cleaned).strip()
+        if len(collapsed) >= MIN_TEXT_CHARS:
+            cleaned = collapsed
 
         if len(cleaned) > MAX_TEXT_CHARS:
             cleaned = cleaned[:MAX_TEXT_CHARS]

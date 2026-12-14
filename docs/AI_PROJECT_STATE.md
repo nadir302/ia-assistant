@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1.1 terminée** (mesure) ; **H1.2 terminée** (qualité documentaire) ; **H1.4 terminée** (compétences/preuves) ; **H1.5 terminée** (injections) ; **H1.3 en attente d'autorisation** |
+| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1.1 terminée** (mesure) ; **H1.2 terminée** (qualité documentaire) ; **H1.4 terminée** (compétences/preuves) ; **H1.5 terminée** (injections) ; **H1.3 terminée** (extraction) ; **H1.6 en attente d'autorisation** |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
@@ -25,7 +25,7 @@
 
 ## 1. Phase courante
 
-Aucune phase ne s'exécute actuellement. **H1.3 attend une autorisation explicite.**
+Aucune phase ne s'exécute actuellement. **H1.6 attend une autorisation explicite.**
 
 - **H0** est documentaire et partiellement terminé : audit, mesures locales et documentation produits ; dataset annoté de CV réels, smoke tests authentifiés et vérifications de production non réalisés.
 - **H1.0-A → H1.0-F** sont des pré-phases de diagnostic, strictement en lecture seule, consacrées à la connectivité de production et à la configuration du lien Backend → AI. H1.0-F a exécuté un unique appel `/analyze` synthétique depuis un backend local vers le service AI Live.
@@ -33,8 +33,9 @@ Aucune phase ne s'exécute actuellement. **H1.3 attend une autorisation explicit
 - **H1.2 — qualité documentaire** est terminée : module `analyzer/quality.py`, champ additif `document_quality` (statuts `OK`/`LIMITED`/`UNRELIABLE`), refus HTTP 422 si `UNRELIABLE`, persistance zod sans migration. Scores inchangés (prouvé par comparaison au baseline H1.1).
 - **H1.4 — compétences et preuves** est terminée : négations FR/EN gouvernées par occurrence, frontières React Native/Node-RED/C++/C# resserrées, formation par proximité de ligne (`planned` distingué), preuves tracées (`kind`/`section`/`skill`) avec confiance justifiée par nature. Précision corpus 0,7429 → 1,0, formation 54/60 → 60/60, formule inchangée.
 - **H1.5 — injections** est terminée : détection FR/EN directe, indirecte, obfusquée et multiligne ; résultats structurés (motif, ligne, confiance, langue, action) ; neutralisation par phrase avec garde documentaire anti-faux-positifs. Détection corpus EN 5/5, FR 3/3 (était 0/3), Δ de score toujours 0, autres sections identiques à H1.4.
-- **H1.3** n'est pas démarrée.
-- Aucun schéma Prisma, aucune migration, aucune formule de score n'a été modifié pendant H0, H1.0-A → H1.0-F, H1.1, H1.2, H1.4 et H1.5.
+- **H1.3 — extraction** est terminée : tableaux réglés rendus en lignes délimitées, garde anti-table pour le sans-bordures (rôle/entreprise/dates restaurés), sidebar courte détectée, en-têtes/pieds répétés retirés (1ʳᵉ page intacte), doublons consécutifs collapsés sous garde-fou de longueur. Corpus et golden **inchangés** vs H1.5.
+- **H1.6** n'est pas démarrée.
+- Aucun schéma Prisma, aucune migration, aucune formule de score n'a été modifié pendant H0, H1.0-A → H1.0-F, H1.1, H1.2, H1.4, H1.5 et H1.3.
 
 ---
 
@@ -53,12 +54,13 @@ Aucune phase ne s'exécute actuellement. **H1.3 attend une autorisation explicit
 | H1.2 — Document quality | **Terminée** | `docs/H1_2_DOCUMENT_QUALITY.md` | Signaux + statuts `OK/LIMITED/UNRELIABLE`, 422 si `UNRELIABLE`, champ zod additif sans migration ; scoring identique à H1.1 (vérifié). |
 | H1.4 — Skill reliability | **Terminée** | `docs/H1_4_SKILL_RELIABILITY.md` | Négations FR/EN, frontières de compétences, formation par proximité, preuves par nature ; précision 1,0 et formation 60/60 sur corpus, formule inchangée. |
 | H1.5 — Injection resilience | **Terminée** | `docs/H1_5_INJECTION_RESILIENCE.md` | Détection FR/EN directe/indirecte/obfusquée/multiligne, détections structurées, neutralisation par phrase, garde documentaire ; corpus FR 3/3, Δ score 0, reste identique à H1.4. |
+| H1.3 — Extraction & layouts | **Terminée** | `docs/H1_3_EXTRACTION_LAYOUTS.md` | Tableaux réglés/sans bordures, sidebar, en-têtes/pieds répétés, doublons ; corpus et golden inchangés vs H1.5. |
 
 ### Phases en attente
 
 | Phase | Statut | Déclenchement |
 |---|---|---|
-| H1 — AI Engine Reliability | **En cours — H1.5 terminée** | `docs/H1_5_INJECTION_RESILIENCE.md` | H1.3 attend une autorisation explicite. |
+| H1 — AI Engine Reliability | **En cours — H1.3 terminée** | `docs/H1_3_EXTRACTION_LAYOUTS.md` | H1.6 attend une autorisation explicite. |
 | H2 — Scoring and Calibration | Non démarrée | Après H1 validée. |
 | H3 — Detailed AI Report | Non démarrée | Après H2. |
 | H4 — Semantic Matching | Non démarrée | Après H3 ; étude préalable obligatoire. |
@@ -95,6 +97,7 @@ Aucune phase ne s'exécute actuellement. **H1.3 attend une autorisation explicit
 22. **H1.4 ne change ni formule ni poids.** Les variations de scores viennent uniquement des comptages de preuves (FP de négation retirés, formation réparée) ; `config.py` et les lignes de formule du scorer sont inchangés (diff vérifié). Les golden H1.4 sont re-gelés avec justification chiffrée ; `h1_4_baseline.json` devient la référence courante.
 23. **Une compétence niée n'est jamais « partial » via un frère** et une absence de preuve reste « unverified, not confirmed absent » : aucune pénalité inventée, aucun classement automatique ajouté.
 24. **H1.5 : le CV reste une donnée non fiable.** La détection tourne sur une copie normalisée, neutralise par phrase les instructions (jamais de ligne légitime entière sans motif), signale les mentions documentaires sans les retirer, et ne peut influencer ni les poids ni les seuils. Un document signalé n'est pas frauduleux par défaut. Re-baseline H1.5 minimale (3 golden, reporting seul).
+25. **H1.3 ne change que l'extraction.** Tableaux, colonnes, en-têtes/pieds répétés et doublons sont traités dans `extractor.py` seul ; matching H1.4, injection H1.5 et seuils qualité H1.2 sont intacts (diff vide). Les golden sont **inchangés** (aucun re-gel) : les fixtures du corpus ne déclenchent aucun nouveau chemin. La déduplication ne s'applique pas si le résidu passerait sous le seuil d'analysabilité, afin de préserver le refus qualité.
 
 ---
 
@@ -116,6 +119,7 @@ Aucune phase ne s'exécute actuellement. **H1.3 attend une autorisation explicit
 | `docs/H1_2_DOCUMENT_QUALITY.md` | H1.2 : signaux, seuils calibrés, intégration, preuve avant/après, limites. |
 | `docs/H1_4_SKILL_RELIABILITY.md` | H1.4 : négations, frontières, formation, preuves par nature, mesures avant/après, liste de fichiers. |
 | `docs/H1_5_INJECTION_RESILIENCE.md` | H1.5 : détection FR/EN structurée, neutralisation par phrase, garde documentaire, mesures et limites. |
+| `docs/H1_3_EXTRACTION_LAYOUTS.md` | H1.3 : défauts reproduits avant/après par fixture, correctifs extraction, mesures, limites. |
 
 ### Harnais d'évaluation (H1.1)
 
@@ -154,6 +158,9 @@ Aucune phase ne s'exécute actuellement. **H1.3 attend une autorisation explicit
 | `ai-service/scorer.py` (H1.5) | Reporting structuré des détections (limitations/résumé), aucun calcul touché. |
 | `ai-service/tests/test_injection_resilience.py` | H1.5 : nouveau, 30 tests. |
 | `eval/golden/`, `eval/baseline/h1_5_baseline.json` | H1.5 : re-baseline minimale (3 golden, reporting seul). |
+| `ai-service/analyzer/extractor.py` | H1.3 : tableaux réglés, garde anti-table sans bordures, seuil sidebar, en-têtes/pieds répétés, doublons consécutifs. |
+| `ai-service/tests/test_extraction_layouts.py` | H1.3 : nouveau, 13 tests. |
+| `eval/baseline/h1_3_baseline.json` | H1.3 : baseline (identique à H1.5 hors timings ; golden non re-gelés). |
 | `eval/metrics.py`, `eval/harness.py`, `eval/tests/` | Métrique qualité, agrégat, pages PDF, tests. |
 | `eval/golden/`, `eval/baseline/h1_2_baseline.json` | Re-baseline explicite H1.2 (diff additif uniquement). |
 
@@ -240,6 +247,18 @@ Matrices ajoutées (`test_skill_reliability.py`) : 20 négations FR/EN (listes, 
 | Backend/frontend | aucun fichier modifié en H1.5 | — | VERIFIED |
 
 Nouvelle matrice (`test_injection_resilience.py`) : directs EN/FR, indirects, obfusqués (leet, espacé, zéro-width, ponctué), multilignes EN/FR, 6 cas légitimes sans détection (prompt engineering, system prompt engineering préservé, AI security, system administrator, instructional design, score légitime), mention documentaire citée → `low`/`reported_only` sans suppression, score injecté strictement égal au score propre sur 7 payloads. Coût local : moyenne ≈ 11–12 ms/analyse, p95 ≈ 25 ms, pic mémoire ≈ 75 Ko (ordres de grandeur, machine locale).
+
+### H1.3 — extraction (2026-12-14)
+
+| Suite | Commande | Résultat réel | Statut |
+|---|---|---|---|
+| AI service complet | `.\venv\Scripts\python.exe -m pytest -q` dans `ai-service/` | **138 tests passés** (125 existants sans régression + 13 nouveaux), exit 0 | VERIFIED |
+| Tests du harnais | `python -m pytest eval -q` | **28 tests passés**, exit 0 | VERIFIED |
+| Comparaison vs H1.5 | run H1.3 vs `h1_5_baseline.json` | toutes sections **identiques** hors timings ; extraction 20/20, layouts 8/8 contamination 0,0 | VERIFIED |
+| Golden | `--check-golden` **sans re-gel** | **OK (20 items)** — aucun changement de golden | VERIFIED |
+| Périmètre | diff sur scorer/matcher/schemas/quality/config/backend/frontend | **vide** (extractor.py seul) | VERIFIED |
+
+Sondes avant/après reproductibles (`docs/H1_3_EXTRACTION_LAYOUTS.md` §1) : multipage (en-tête ×3 → ×1), doublons consécutifs ×3 → ×1, tableau sans bordures (années perdues → restaurées, ordre chronologique préservé), tableau réglé (python non matché → matché), sidebar (entrelacé → colonnes pures), injection en pied répété toujours neutralisée après extraction avec score inchangé.
 
 ### Tests non exécutés
 
@@ -412,6 +431,7 @@ Aucune valeur de secret n'est documentée.
 | Formation après H1.4 | **60/60** conformes ; 6 « in progress » réels détectés ; **0 faux positif** |
 | Preuves après H1.4 | 345 chaînes, 0 vide, **345/345 sous-chaînes exactes** |
 | Injection après H1.5 | détection EN **5/5**, FR **3/3** ; 16 détections structurées (high 16 ; EN 10, FR 6), toutes neutralisées ; **Δ score 0 sur 8/8 paires** ; coût ≈ 11–12 ms/analyse (local) |
+| Extraction après H1.3 | corpus/golden inchangés vs H1.5 ; fixtures synthétiques : tableau sans bordures restauré (années détectées), tableau réglé (compétences matchées), sidebar en colonnes pures, en-têtes/pieds répétés retirés (1ʳᵉ page intacte) |
 | Analyse texte (local) | moyenne ≈ 7,5 ms, p50 ≈ 5,4 ms, p95 ≈ 22 ms |
 | Pic mémoire (passe d'analyse) | ≈ 69 Ko |
 | Distribution des scores | moyenne 63,68 ; médiane 71,5 ; min 20 ; max 100 |
@@ -432,6 +452,7 @@ Commit documentaire H1.1      : eval/ + docs/ uniquement (aucun code métier)
 Commit H1.2                   : analyzer/quality.py, schemas/scorer/app, zod backend, eval, docs (score inchange)
 Commit H1.4                   : matcher/scorer/schemas, zod additif, tests, eval, docs (formule inchangee)
 Commit H1.5                   : matcher (scanner), scorer (reporting), tests, eval, docs (formule inchangee)
+Commit H1.3                   : extractor.py seul + tests, baseline, docs (golden inchanges)
 Push                          : aucun
 Merge                         : aucun
 Code métier                   : formule/poids identiques à 94f689d ; matching fiabilise (H1.4), qualite ajoutee (H1.2)
@@ -455,14 +476,14 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 5. H1.2 : qualité documentaire (`analyzer/quality.py`, champ additif, 422 si `UNRELIABLE`, zod sans migration) et rapport `docs/H1_2_DOCUMENT_QUALITY.md`. Scores prouvés identiques à H1.1.
 6. H1.4 : négations FR/EN, frontières, formation par proximité, preuves par nature (`docs/H1_4_SKILL_RELIABILITY.md`). Précision corpus 1,0, formation 60/60, formule inchangée (diff vérifié).
 7. H1.5 : injections structurées FR/EN (`docs/H1_5_INJECTION_RESILIENCE.md`). Détection FR 3/3, Δ score 0, sections identiques à H1.4.
+8. H1.3 : extraction (`docs/H1_3_EXTRACTION_LAYOUTS.md`). Tableaux/sidebar/en-têtes/doublons corrigés sur fixtures ; corpus et golden inchangés vs H1.5.
 
 ### En attente d'autorisation explicite
 
-1. **H1.3**, prochaine sous-phase proposée dans l'ordre H1. Mesure avant/après obligatoire contre `h1_5_baseline.json`. (Contenu à confirmer avec l'opérateur.)
+1. **H1.6**, dernière sous-phase proposée dans l'ordre H1. Contenu à confirmer avec l'opérateur. Mesure avant/après obligatoire contre `h1_3_baseline.json`.
 2. **Nouvelle tentative H1.0-F** après alignement de la clé locale sur celle de l'AI déployée. Prérequis : `INTERNAL_API_KEY` de `ia-assistant-2` confirmée dans Render, valeur locale mise à jour sans communication, autorisation d'un second appel unique.
 3. **Compléter les preuves de production** : commit backend déployé, valeur de `STORAGE_DRIVER`, déploiements postérieurs aux modifications de variables.
-4. **Corpus de CV réels** : fourniture de 3 à 5 CV anonymisés (FR/EN) pour valider injections/négations/frontières hors corpus synthétique.
-5. **Phase restante** : H1.6. Aucune n'est lancée sans autorisation.
+4. **Corpus de CV réels** : fourniture de 3 à 5 CV anonymisés (FR/EN) pour valider extraction/matching/injections hors fixtures synthétiques.
 
 ### Interdictions maintenues
 
@@ -476,12 +497,13 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 
 ## 14. Conclusion
 
-- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais, H1.2 **15 tests AI**, H1.4 **45 tests AI**, H1.5 **30 tests AI** (125 AI / 28 eval au total).
-- Le moteur AI est déterministe (60/60), ses preuves sont exactes (345/345 sous-chaînes), sa qualité documentaire est mesurée/refusable, ses compétences sont fiabilisées (précision corpus 1,0, formation 60/60) et ses injections sont détectées/neutralisées en FR/EN (Δ score 0). Réserve maintenue : corpus **100 % synthétique**, aucune garantie de production sans CV réels.
+- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais, H1.2 **15 tests AI**, H1.4 **45 tests AI**, H1.5 **30 tests AI**, H1.3 **13 tests AI** (138 AI / 28 eval au total).
+- Le moteur AI est déterministe (60/60), ses preuves sont exactes (345/345 sous-chaînes), sa qualité documentaire est mesurée/refusable, ses compétences sont fiabilisées (précision corpus 1,0, formation 60/60), ses injections sont détectées/neutralisées en FR/EN (Δ score 0) et son extraction gère tableaux, sidebars et furniture répété sans toucher au corpus de référence (golden inchangés). Réserve maintenue : corpus **100 % synthétique**, aucune garantie de production sans CV réels.
 - Le lien Backend → AI est entièrement **CODE-VERIFIED**, mais aucun élément de ce lien n'est **RUNTIME-VERIFIED** : HTTP 500 `AI_SERVICE_ERROR` en H1.0-F.
 - **H1.1 a produit une mesure gelée et reproductible** (`eval/baseline/h1_1_baseline.json`, `eval/golden/manifest.json`) : chaque correction de H1.2 → H1.6 sera jugée par différence, pas par impression.
 - **H1.2 a ajouté la qualité documentaire sans changer les scores** : comparaison automatisée identique à H1.1 hors champ additif, golden re-gelés en diff strictement additif, 422 `DOCUMENT_UNRELIABLE` testé, persistance sans migration.
 - **H1.4 a fiabilisé le matching sans toucher à la formule** : négations FR/EN (FP 45→0), frontières resserrées, formation par proximité (54/60→60/60, `planned` distingué), preuves tracées par nature avec confiance justifiée ; formule/poids prouvés inchangés par diff, golden re-gelés avec justification chiffrée.
 - **H1.5 a structuré la protection anti-injection sans toucher aux scores** : détection FR/EN directe/indirecte/obfusquée/multiligne (FR 0/3 → 3/3), détections tracées (motif/confiance/langue/action), neutralisation par phrase avec garde documentaire (les lignes légitimes ne sont plus supprimées) ; Δ score 0 partout, sections non-injection identiques à H1.4, re-baseline minimale.
+- **H1.3 a fiabilisé l'extraction sans toucher au reste** : tableaux réglés et sans bordures en lignes cohérentes (années restaurées), sidebar en colonnes pures, en-têtes/pieds répétés retirés, doublons collapsés ; corpus et golden **strictement inchangés** vs H1.5 (vérifié sans re-gel).
 
-**État global : H1.5 TERMINÉE — H1.3 EN ATTENTE D'AUTORISATION.** Le prochain pas utile est l'autorisation explicite de H1.3 (contenu à confirmer). **STOP — aucune exécution de H1.3 ou H1.6 sans autorisation explicite.**
+**État global : H1.3 TERMINÉE — H1.6 EN ATTENTE D'AUTORISATION.** Le prochain pas utile est l'autorisation explicite de H1.6 (contenu à confirmer). **STOP — aucune exécution de H1.6 sans autorisation explicite.**

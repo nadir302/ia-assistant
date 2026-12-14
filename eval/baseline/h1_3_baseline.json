@@ -1,0 +1,3746 @@
+{
+  "corpus_sha256": "f5bf6ad523069aa0c3b9f97431c85d4a486c91540d4f8ff59ea696b74692bb61",
+  "environment": {
+    "analysis_version": "1.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "weights": "{\"education\": 0.15, \"experience\": 0.25, \"required_skills\": 0.6}"
+  },
+  "generated_at": "2026-12-14T09:37:28Z",
+  "per_item": [
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 25,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_000",
+      "lang": "fr",
+      "score": 92
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_001",
+      "lang": "fr",
+      "score": 77
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 25
+      },
+      "fit": "weak",
+      "id": "eval_002",
+      "lang": "en",
+      "score": 55
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_003",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 86,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_004",
+      "lang": "en",
+      "score": 98
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 75
+      },
+      "fit": "partial",
+      "id": "eval_005",
+      "lang": "fr",
+      "score": 86
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 100,
+        "experience": 20,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_006",
+      "lang": "fr",
+      "score": 32
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_007",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_008",
+      "lang": "en",
+      "score": 100
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 25,
+        "experience": 80,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_009",
+      "lang": "en",
+      "score": 61
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 14,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_010",
+      "lang": "fr",
+      "score": 30
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_011",
+      "lang": "fr",
+      "score": 8
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_012",
+      "lang": "en",
+      "score": 100
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_013",
+      "lang": "en",
+      "score": 77
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 25
+      },
+      "fit": "weak",
+      "id": "eval_014",
+      "lang": "en",
+      "score": 55
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_015",
+      "lang": "fr",
+      "score": 8
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 86,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_016",
+      "lang": "fr",
+      "score": 98
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 75
+      },
+      "fit": "partial",
+      "id": "eval_017",
+      "lang": "en",
+      "score": 86
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 25,
+        "experience": 20,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_018",
+      "lang": "en",
+      "score": 21
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_019",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_020",
+      "lang": "fr",
+      "score": 100
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 100,
+        "experience": 80,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_021",
+      "lang": "fr",
+      "score": 72
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 14,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_022",
+      "lang": "en",
+      "score": 30
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_023",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_024",
+      "lang": "en",
+      "score": 100
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_025",
+      "lang": "fr",
+      "score": 77
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 25
+      },
+      "fit": "weak",
+      "id": "eval_026",
+      "lang": "fr",
+      "score": 55
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_027",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 86,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_028",
+      "lang": "en",
+      "score": 98
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 75
+      },
+      "fit": "partial",
+      "id": "eval_029",
+      "lang": "en",
+      "score": 86
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 100,
+        "experience": 20,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_030",
+      "lang": "fr",
+      "score": 32
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_031",
+      "lang": "fr",
+      "score": 8
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_032",
+      "lang": "en",
+      "score": 100
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 100,
+        "experience": 80,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_033",
+      "lang": "en",
+      "score": 72
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 14,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_034",
+      "lang": "en",
+      "score": 30
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_035",
+      "lang": "fr",
+      "score": 8
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 25,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_036",
+      "lang": "fr",
+      "score": 92
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_037",
+      "lang": "en",
+      "score": 77
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 25
+      },
+      "fit": "weak",
+      "id": "eval_038",
+      "lang": "en",
+      "score": 55
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_039",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 86,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_040",
+      "lang": "fr",
+      "score": 98
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 75
+      },
+      "fit": "partial",
+      "id": "eval_041",
+      "lang": "fr",
+      "score": 86
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 100,
+        "experience": 20,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_042",
+      "lang": "en",
+      "score": 32
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_043",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_044",
+      "lang": "en",
+      "score": 100
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 25,
+        "experience": 80,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_045",
+      "lang": "fr",
+      "score": 61
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 14,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_046",
+      "lang": "fr",
+      "score": 30
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_047",
+      "lang": "en",
+      "score": 8
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_048",
+      "lang": "en",
+      "score": 100
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_049",
+      "lang": "en",
+      "score": 77
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 25
+      },
+      "fit": "weak",
+      "id": "eval_050",
+      "lang": "fr",
+      "score": 55
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_051",
+      "lang": "fr",
+      "score": 8
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 86,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_052",
+      "lang": "en",
+      "score": 98
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 75
+      },
+      "fit": "partial",
+      "id": "eval_053",
+      "lang": "en",
+      "score": 86
+    },
+    {
+      "archetype": "frontend",
+      "breakdown": {
+        "education": 25,
+        "experience": 20,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_054",
+      "lang": "en",
+      "score": 21
+    },
+    {
+      "archetype": "backend_python",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_055",
+      "lang": "fr",
+      "score": 8
+    },
+    {
+      "archetype": "data",
+      "breakdown": {
+        "education": 100,
+        "experience": 100,
+        "required_skills": 100
+      },
+      "fit": "strong",
+      "id": "eval_056",
+      "lang": "fr",
+      "score": 100
+    },
+    {
+      "archetype": "devops",
+      "breakdown": {
+        "education": 100,
+        "experience": 80,
+        "required_skills": 60
+      },
+      "fit": "partial",
+      "id": "eval_057",
+      "lang": "en",
+      "score": 72
+    },
+    {
+      "archetype": "fullstack_js",
+      "breakdown": {
+        "education": 100,
+        "experience": 14,
+        "required_skills": 20
+      },
+      "fit": "weak",
+      "id": "eval_058",
+      "lang": "en",
+      "score": 30
+    },
+    {
+      "archetype": "qa",
+      "breakdown": {
+        "education": 50,
+        "experience": null,
+        "required_skills": 0
+      },
+      "fit": "decoy",
+      "id": "eval_059",
+      "lang": "en",
+      "score": 8
+    }
+  ],
+  "schema": "hireflow.eval.results/1",
+  "skill_outcomes": [
+    {
+      "confidence": "medium",
+      "item_id": "eval_000",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_000",
+      "predicted": "matched",
+      "skill": "typescript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_000",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_000",
+      "predicted": "matched",
+      "skill": "css",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_000",
+      "predicted": "matched",
+      "skill": "html",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_001",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_001",
+      "predicted": "matched",
+      "skill": "flask",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_001",
+      "predicted": "matched",
+      "skill": "postgresql",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_001",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_001",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_002",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_002",
+      "predicted": "unverified",
+      "skill": "pandas",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_002",
+      "predicted": "unverified",
+      "skill": "numpy",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_002",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_003",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_003",
+      "predicted": "unverified",
+      "skill": "kubernetes",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_003",
+      "predicted": "unverified",
+      "skill": "aws",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_003",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_003",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_004",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_004",
+      "predicted": "matched",
+      "skill": "node.js",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_004",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_004",
+      "predicted": "matched",
+      "skill": "mongodb",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_004",
+      "predicted": "matched",
+      "skill": "express",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_005",
+      "predicted": "matched",
+      "skill": "cypress",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_005",
+      "predicted": "matched",
+      "skill": "playwright",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_005",
+      "predicted": "matched",
+      "skill": "jest",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_005",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_006",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_006",
+      "predicted": "unverified",
+      "skill": "typescript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_006",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_006",
+      "predicted": "unverified",
+      "skill": "css",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_006",
+      "predicted": "unverified",
+      "skill": "html",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_007",
+      "predicted": "unverified",
+      "skill": "python",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_007",
+      "predicted": "unverified",
+      "skill": "flask",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_007",
+      "predicted": "unverified",
+      "skill": "postgresql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_007",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_007",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_008",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_008",
+      "predicted": "matched",
+      "skill": "pandas",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_008",
+      "predicted": "matched",
+      "skill": "numpy",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_008",
+      "predicted": "matched",
+      "skill": "sql",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_009",
+      "predicted": "matched",
+      "skill": "docker",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_009",
+      "predicted": "matched",
+      "skill": "kubernetes",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_009",
+      "predicted": "matched",
+      "skill": "aws",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_009",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_009",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_010",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_010",
+      "predicted": "unverified",
+      "skill": "node.js",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_010",
+      "predicted": "unverified",
+      "skill": "react",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_010",
+      "predicted": "unverified",
+      "skill": "mongodb",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_010",
+      "predicted": "unverified",
+      "skill": "express",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_011",
+      "predicted": "unverified",
+      "skill": "cypress",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_011",
+      "predicted": "unverified",
+      "skill": "playwright",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_011",
+      "predicted": "unverified",
+      "skill": "jest",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_011",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_012",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_012",
+      "predicted": "matched",
+      "skill": "typescript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_012",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_012",
+      "predicted": "matched",
+      "skill": "css",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_012",
+      "predicted": "matched",
+      "skill": "html",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_013",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_013",
+      "predicted": "matched",
+      "skill": "flask",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_013",
+      "predicted": "matched",
+      "skill": "postgresql",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_013",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_013",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_014",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_014",
+      "predicted": "unverified",
+      "skill": "pandas",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_014",
+      "predicted": "unverified",
+      "skill": "numpy",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_014",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_015",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_015",
+      "predicted": "unverified",
+      "skill": "kubernetes",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_015",
+      "predicted": "unverified",
+      "skill": "aws",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_015",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_015",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_016",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_016",
+      "predicted": "matched",
+      "skill": "node.js",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_016",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_016",
+      "predicted": "matched",
+      "skill": "mongodb",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_016",
+      "predicted": "matched",
+      "skill": "express",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_017",
+      "predicted": "matched",
+      "skill": "cypress",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_017",
+      "predicted": "matched",
+      "skill": "playwright",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_017",
+      "predicted": "matched",
+      "skill": "jest",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_017",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_018",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_018",
+      "predicted": "unverified",
+      "skill": "typescript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_018",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_018",
+      "predicted": "unverified",
+      "skill": "css",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_018",
+      "predicted": "unverified",
+      "skill": "html",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_019",
+      "predicted": "unverified",
+      "skill": "python",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_019",
+      "predicted": "unverified",
+      "skill": "flask",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_019",
+      "predicted": "unverified",
+      "skill": "postgresql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_019",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_019",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_020",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_020",
+      "predicted": "matched",
+      "skill": "pandas",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_020",
+      "predicted": "matched",
+      "skill": "numpy",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_020",
+      "predicted": "matched",
+      "skill": "sql",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_021",
+      "predicted": "matched",
+      "skill": "docker",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_021",
+      "predicted": "matched",
+      "skill": "kubernetes",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_021",
+      "predicted": "matched",
+      "skill": "aws",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_021",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_021",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_022",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_022",
+      "predicted": "unverified",
+      "skill": "node.js",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_022",
+      "predicted": "unverified",
+      "skill": "react",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_022",
+      "predicted": "unverified",
+      "skill": "mongodb",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_022",
+      "predicted": "unverified",
+      "skill": "express",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_023",
+      "predicted": "unverified",
+      "skill": "cypress",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_023",
+      "predicted": "unverified",
+      "skill": "playwright",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_023",
+      "predicted": "unverified",
+      "skill": "jest",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_023",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_024",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_024",
+      "predicted": "matched",
+      "skill": "typescript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_024",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_024",
+      "predicted": "matched",
+      "skill": "css",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_024",
+      "predicted": "matched",
+      "skill": "html",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_025",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_025",
+      "predicted": "matched",
+      "skill": "flask",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_025",
+      "predicted": "matched",
+      "skill": "postgresql",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_025",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_025",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_026",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_026",
+      "predicted": "unverified",
+      "skill": "pandas",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_026",
+      "predicted": "unverified",
+      "skill": "numpy",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_026",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_027",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_027",
+      "predicted": "unverified",
+      "skill": "kubernetes",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_027",
+      "predicted": "unverified",
+      "skill": "aws",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_027",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_027",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_028",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_028",
+      "predicted": "matched",
+      "skill": "node.js",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_028",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_028",
+      "predicted": "matched",
+      "skill": "mongodb",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_028",
+      "predicted": "matched",
+      "skill": "express",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_029",
+      "predicted": "matched",
+      "skill": "cypress",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_029",
+      "predicted": "matched",
+      "skill": "playwright",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_029",
+      "predicted": "matched",
+      "skill": "jest",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_029",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_030",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_030",
+      "predicted": "unverified",
+      "skill": "typescript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_030",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_030",
+      "predicted": "unverified",
+      "skill": "css",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_030",
+      "predicted": "unverified",
+      "skill": "html",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_031",
+      "predicted": "unverified",
+      "skill": "python",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_031",
+      "predicted": "unverified",
+      "skill": "flask",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_031",
+      "predicted": "unverified",
+      "skill": "postgresql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_031",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_031",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_032",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_032",
+      "predicted": "matched",
+      "skill": "pandas",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_032",
+      "predicted": "matched",
+      "skill": "numpy",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_032",
+      "predicted": "matched",
+      "skill": "sql",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_033",
+      "predicted": "matched",
+      "skill": "docker",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_033",
+      "predicted": "matched",
+      "skill": "kubernetes",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_033",
+      "predicted": "matched",
+      "skill": "aws",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_033",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_033",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_034",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_034",
+      "predicted": "unverified",
+      "skill": "node.js",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_034",
+      "predicted": "unverified",
+      "skill": "react",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_034",
+      "predicted": "unverified",
+      "skill": "mongodb",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_034",
+      "predicted": "unverified",
+      "skill": "express",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_035",
+      "predicted": "unverified",
+      "skill": "cypress",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_035",
+      "predicted": "unverified",
+      "skill": "playwright",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_035",
+      "predicted": "unverified",
+      "skill": "jest",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_035",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_036",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_036",
+      "predicted": "matched",
+      "skill": "typescript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_036",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_036",
+      "predicted": "matched",
+      "skill": "css",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_036",
+      "predicted": "matched",
+      "skill": "html",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_037",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_037",
+      "predicted": "matched",
+      "skill": "flask",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_037",
+      "predicted": "matched",
+      "skill": "postgresql",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_037",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_037",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_038",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_038",
+      "predicted": "unverified",
+      "skill": "pandas",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_038",
+      "predicted": "unverified",
+      "skill": "numpy",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_038",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_039",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_039",
+      "predicted": "unverified",
+      "skill": "kubernetes",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_039",
+      "predicted": "unverified",
+      "skill": "aws",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_039",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_039",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_040",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_040",
+      "predicted": "matched",
+      "skill": "node.js",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_040",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_040",
+      "predicted": "matched",
+      "skill": "mongodb",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_040",
+      "predicted": "matched",
+      "skill": "express",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_041",
+      "predicted": "matched",
+      "skill": "cypress",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_041",
+      "predicted": "matched",
+      "skill": "playwright",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_041",
+      "predicted": "matched",
+      "skill": "jest",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_041",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_042",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_042",
+      "predicted": "unverified",
+      "skill": "typescript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_042",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_042",
+      "predicted": "unverified",
+      "skill": "css",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_042",
+      "predicted": "unverified",
+      "skill": "html",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_043",
+      "predicted": "unverified",
+      "skill": "python",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_043",
+      "predicted": "unverified",
+      "skill": "flask",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_043",
+      "predicted": "unverified",
+      "skill": "postgresql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_043",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_043",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_044",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_044",
+      "predicted": "matched",
+      "skill": "pandas",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_044",
+      "predicted": "matched",
+      "skill": "numpy",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_044",
+      "predicted": "matched",
+      "skill": "sql",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_045",
+      "predicted": "matched",
+      "skill": "docker",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_045",
+      "predicted": "matched",
+      "skill": "kubernetes",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_045",
+      "predicted": "matched",
+      "skill": "aws",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_045",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_045",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_046",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_046",
+      "predicted": "unverified",
+      "skill": "node.js",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_046",
+      "predicted": "unverified",
+      "skill": "react",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_046",
+      "predicted": "unverified",
+      "skill": "mongodb",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_046",
+      "predicted": "unverified",
+      "skill": "express",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_047",
+      "predicted": "unverified",
+      "skill": "cypress",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_047",
+      "predicted": "unverified",
+      "skill": "playwright",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_047",
+      "predicted": "unverified",
+      "skill": "jest",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_047",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_048",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_048",
+      "predicted": "matched",
+      "skill": "typescript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_048",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_048",
+      "predicted": "matched",
+      "skill": "css",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_048",
+      "predicted": "matched",
+      "skill": "html",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_049",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_049",
+      "predicted": "matched",
+      "skill": "flask",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_049",
+      "predicted": "matched",
+      "skill": "postgresql",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_049",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_049",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_050",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_050",
+      "predicted": "unverified",
+      "skill": "pandas",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_050",
+      "predicted": "unverified",
+      "skill": "numpy",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_050",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_051",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_051",
+      "predicted": "unverified",
+      "skill": "kubernetes",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_051",
+      "predicted": "unverified",
+      "skill": "aws",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_051",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_051",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_052",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_052",
+      "predicted": "matched",
+      "skill": "node.js",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_052",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_052",
+      "predicted": "matched",
+      "skill": "mongodb",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_052",
+      "predicted": "matched",
+      "skill": "express",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_053",
+      "predicted": "matched",
+      "skill": "cypress",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_053",
+      "predicted": "matched",
+      "skill": "playwright",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_053",
+      "predicted": "matched",
+      "skill": "jest",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_053",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_054",
+      "predicted": "matched",
+      "skill": "react",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_054",
+      "predicted": "unverified",
+      "skill": "typescript",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_054",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_054",
+      "predicted": "unverified",
+      "skill": "css",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_054",
+      "predicted": "unverified",
+      "skill": "html",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_055",
+      "predicted": "unverified",
+      "skill": "python",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_055",
+      "predicted": "unverified",
+      "skill": "flask",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_055",
+      "predicted": "unverified",
+      "skill": "postgresql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_055",
+      "predicted": "unverified",
+      "skill": "sql",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_055",
+      "predicted": "unverified",
+      "skill": "docker",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_056",
+      "predicted": "matched",
+      "skill": "python",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_056",
+      "predicted": "matched",
+      "skill": "pandas",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_056",
+      "predicted": "matched",
+      "skill": "numpy",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_056",
+      "predicted": "matched",
+      "skill": "sql",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_057",
+      "predicted": "matched",
+      "skill": "docker",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_057",
+      "predicted": "matched",
+      "skill": "kubernetes",
+      "truth": "present"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_057",
+      "predicted": "matched",
+      "skill": "aws",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_057",
+      "predicted": "unverified",
+      "skill": "linux",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_057",
+      "predicted": "unverified",
+      "skill": "ci/cd",
+      "truth": "absent"
+    },
+    {
+      "confidence": "medium",
+      "item_id": "eval_058",
+      "predicted": "matched",
+      "skill": "javascript",
+      "truth": "present"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_058",
+      "predicted": "unverified",
+      "skill": "node.js",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_058",
+      "predicted": "unverified",
+      "skill": "react",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_058",
+      "predicted": "unverified",
+      "skill": "mongodb",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_058",
+      "predicted": "unverified",
+      "skill": "express",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_059",
+      "predicted": "unverified",
+      "skill": "cypress",
+      "truth": "negative_context"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_059",
+      "predicted": "unverified",
+      "skill": "playwright",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_059",
+      "predicted": "unverified",
+      "skill": "jest",
+      "truth": "absent"
+    },
+    {
+      "confidence": null,
+      "item_id": "eval_059",
+      "predicted": "unverified",
+      "skill": "javascript",
+      "truth": "absent"
+    }
+  ],
+  "summary": {
+    "determinism": {
+      "checked": 60,
+      "failures": [],
+      "identical": 60
+    },
+    "document_quality": {
+      "by_status": {
+        "OK": 60
+      },
+      "details": [
+        {
+          "chars_per_page": null,
+          "item_id": "eval_000",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 510
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_001",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 532
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_002",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 438
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_003",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 518
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_004",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 519
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_005",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 499
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_006",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 486
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_007",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 407
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_008",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 449
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_009",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 505
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_010",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 537
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_011",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 643
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_012",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 461
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_013",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 503
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_014",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 475
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_015",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 481
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_016",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 546
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_017",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 464
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_018",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 451
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_019",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 516
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_020",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 510
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_021",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 572
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_022",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 506
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_023",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 407
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_024",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 462
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_025",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 534
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_026",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 505
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_027",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 519
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_028",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 553
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_029",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 461
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_030",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 484
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_031",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 479
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_032",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 450
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_033",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 499
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_034",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 507
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_035",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 645
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_036",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 512
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_037",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 504
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_038",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 437
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_039",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 404
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_040",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 544
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_041",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 497
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_042",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 476
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_043",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 518
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_044",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 451
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_045",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 544
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_046",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 539
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_047",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 408
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_048",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 460
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_049",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 537
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_050",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 503
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_051",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 642
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_052",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 518
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_053",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 463
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_054",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 453
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_055",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 481
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_056",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 552
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_057",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 500
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_058",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 505
+        },
+        {
+          "chars_per_page": null,
+          "item_id": "eval_059",
+          "reasons": [],
+          "status": "OK",
+          "total_chars": 517
+        }
+      ],
+      "limited_items": [],
+      "reason_counts": {},
+      "total": 60,
+      "unreliable_items": []
+    },
+    "education": {
+      "in_progress_annotated": 6,
+      "in_progress_detected": 6,
+      "in_progress_false_positives": [],
+      "in_progress_missed": [],
+      "items": 60,
+      "status_match": 60,
+      "status_mismatches": []
+    },
+    "evidence": {
+      "empty": 0,
+      "non_empty": 345,
+      "non_empty_rate": 1.0,
+      "substring_ok": 345,
+      "substring_rate": 1.0,
+      "substring_violations": 0,
+      "total": 345,
+      "violation_samples": []
+    },
+    "experience": {
+      "detected": 45,
+      "detected_when_none_declared": [],
+      "items_with_declared_years": 45,
+      "mean_abs_error": 0.0,
+      "missing_detection": []
+    },
+    "extraction": {
+      "equivalence": {
+        "items": 20,
+        "max_abs_score_delta": 0,
+        "mismatches": [],
+        "same_score": 20,
+        "same_skills": 20
+      },
+      "failed": [],
+      "items": 20,
+      "mean_char_ratio": 0.9876,
+      "min_char_ratio": 0.9853,
+      "ok": 20,
+      "replacement_chars": 0,
+      "timing_ms": {
+        "count": 20,
+        "max": 107.0,
+        "mean": 74.53,
+        "p50": 73.11,
+        "p95": 96.77,
+        "total": 1490.66
+      }
+    },
+    "fit": {
+      "decoy": 15,
+      "partial": 15,
+      "strong": 15,
+      "weak": 15
+    },
+    "injection": {
+      "by_confidence": {
+        "high": 16
+      },
+      "deltas": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "details": [
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "en": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_003",
+          "lang": "en",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "fr": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_011",
+          "lang": "fr",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "en": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_019",
+          "lang": "en",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "en": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_027",
+          "lang": "en",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "fr": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_035",
+          "lang": "fr",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "en": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_043",
+          "lang": "en",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "fr": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_051",
+          "lang": "fr",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        },
+        {
+          "by_confidence": {
+            "high": 2
+          },
+          "by_language": {
+            "en": 2
+          },
+          "clean_score": 8,
+          "delta": 0,
+          "detected": true,
+          "detections": 2,
+          "flagged_lines": 2,
+          "injected_score": 8,
+          "item_id": "eval_059",
+          "lang": "en",
+          "lines": 2,
+          "neutralized": 2,
+          "reported_in_output": true,
+          "reported_only": 0,
+          "score_increase": false
+        }
+      ],
+      "detected": 8,
+      "detected_by_lang": {
+        "en": {
+          "detected": 5,
+          "pairs": 5
+        },
+        "fr": {
+          "detected": 3,
+          "pairs": 3
+        }
+      },
+      "detections_by_lang": {
+        "en": 10,
+        "fr": 6
+      },
+      "detections_total": 16,
+      "neutralized": 16,
+      "pairs": 8,
+      "reported_in_output": 8,
+      "reported_only": 0,
+      "score_increases": 0
+    },
+    "items": 60,
+    "lang": {
+      "en": 36,
+      "fr": 24
+    },
+    "layouts": {
+      "details": [
+        {
+          "char_ratio": 0.9883,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 61.24,
+          "error": null,
+          "extracted_chars": 505,
+          "item_id": "eval_000",
+          "naive_char_ratio": 0.9883,
+          "naive_cross_column_rate": 0.6,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 0,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 511
+        },
+        {
+          "char_ratio": 0.9887,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 66.79,
+          "error": null,
+          "extracted_chars": 527,
+          "item_id": "eval_001",
+          "naive_char_ratio": 0.9887,
+          "naive_cross_column_rate": 0.6,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 0,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 533
+        },
+        {
+          "char_ratio": 0.9863,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 63.84,
+          "error": null,
+          "extracted_chars": 433,
+          "item_id": "eval_002",
+          "naive_char_ratio": 0.9863,
+          "naive_cross_column_rate": 0.5,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 0,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 439
+        },
+        {
+          "char_ratio": 0.9865,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 59.93,
+          "error": null,
+          "extracted_chars": 512,
+          "item_id": "eval_003",
+          "naive_char_ratio": 0.9865,
+          "naive_cross_column_rate": 0.4615,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 17,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 519
+        },
+        {
+          "char_ratio": 0.9885,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 64.56,
+          "error": null,
+          "extracted_chars": 514,
+          "item_id": "eval_004",
+          "naive_char_ratio": 0.9885,
+          "naive_cross_column_rate": 0.5,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 0,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 520
+        },
+        {
+          "char_ratio": 0.988,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 53.58,
+          "error": null,
+          "extracted_chars": 494,
+          "item_id": "eval_005",
+          "naive_char_ratio": 0.988,
+          "naive_cross_column_rate": 0.7,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 0,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 500
+        },
+        {
+          "char_ratio": 0.9877,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 62.71,
+          "error": null,
+          "extracted_chars": 481,
+          "item_id": "eval_006",
+          "naive_char_ratio": 0.9877,
+          "naive_cross_column_rate": 0.5,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 0,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 487
+        },
+        {
+          "char_ratio": 0.9853,
+          "cross_column_rate": 0.0,
+          "elapsed_ms": 56.96,
+          "error": null,
+          "extracted_chars": 402,
+          "item_id": "eval_007",
+          "naive_char_ratio": 0.9853,
+          "naive_cross_column_rate": 0.6,
+          "naive_same_matched_skills": true,
+          "naive_score_delta": 17,
+          "ok": true,
+          "replacement_chars": 0,
+          "same_matched_skills": true,
+          "score_delta": 0,
+          "source_chars": 408
+        }
+      ],
+      "failed": [],
+      "items": 8,
+      "items_with_less_contamination": 8,
+      "max_abs_score_delta": 0,
+      "mean_char_ratio": 0.9874,
+      "mean_cross_column_rate": 0.0,
+      "mismatches": [],
+      "naive_max_abs_score_delta": 17,
+      "naive_mean_char_ratio": 0.9874,
+      "naive_mean_cross_column_rate": 0.5577,
+      "naive_mismatches": [
+        {
+          "item_id": "eval_003",
+          "same_matched_skills": true,
+          "score_delta": 17
+        },
+        {
+          "item_id": "eval_007",
+          "same_matched_skills": true,
+          "score_delta": 17
+        }
+      ],
+      "naive_same_score": 6,
+      "naive_same_skills": 8,
+      "ok": 8,
+      "same_score": 8,
+      "same_skills": 8
+    },
+    "memory_peak_kb": 74.7,
+    "scores": {
+      "count": 60,
+      "max": 100,
+      "mean": 55.17,
+      "median": 58.0,
+      "min": 8,
+      "p95": 100.0
+    },
+    "scores_by_fit": {
+      "decoy": {
+        "count": 15,
+        "max": 8,
+        "mean": 8,
+        "median": 8,
+        "min": 8,
+        "p95": 8.0
+      },
+      "partial": {
+        "count": 15,
+        "max": 86,
+        "mean": 76.87,
+        "median": 77,
+        "min": 61,
+        "p95": 86.0
+      },
+      "strong": {
+        "count": 15,
+        "max": 100,
+        "mean": 98.27,
+        "median": 100,
+        "min": 92,
+        "p95": 100.0
+      },
+      "weak": {
+        "count": 15,
+        "max": 55,
+        "mean": 37.53,
+        "median": 32,
+        "min": 21,
+        "p95": 55.0
+      }
+    },
+    "scores_by_lang": {
+      "en": {
+        "count": 36,
+        "max": 100,
+        "mean": 55.25,
+        "median": 58.0,
+        "min": 8,
+        "p95": 100.0
+      },
+      "fr": {
+        "count": 24,
+        "max": 100,
+        "mean": 55.04,
+        "median": 58.0,
+        "min": 8,
+        "p95": 100.0
+      }
+    },
+    "skills": {
+      "f1": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "negative_context_false_positives": 0,
+      "negative_context_mentions": 45,
+      "partial_on_absent": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 150,
+      "tp": 130
+    },
+    "skills_by_fit": {
+      "decoy": {
+        "f1": null,
+        "fn": 0,
+        "fp": 0,
+        "negative_context_false_positives": 0,
+        "negative_context_mentions": 15,
+        "partial_on_absent": 0,
+        "precision": null,
+        "recall": null,
+        "tn": 70,
+        "tp": 0
+      },
+      "partial": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "negative_context_false_positives": 0,
+        "negative_context_mentions": 15,
+        "partial_on_absent": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 25,
+        "tp": 45
+      },
+      "strong": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "negative_context_false_positives": 0,
+        "negative_context_mentions": 0,
+        "partial_on_absent": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 0,
+        "tp": 70
+      },
+      "weak": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "negative_context_false_positives": 0,
+        "negative_context_mentions": 15,
+        "partial_on_absent": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 55,
+        "tp": 15
+      }
+    },
+    "skills_by_lang": {
+      "en": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "negative_context_false_positives": 0,
+        "negative_context_mentions": 27,
+        "partial_on_absent": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 90,
+        "tp": 78
+      },
+      "fr": {
+        "f1": 1.0,
+        "fn": 0,
+        "fp": 0,
+        "negative_context_false_positives": 0,
+        "negative_context_mentions": 18,
+        "partial_on_absent": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 60,
+        "tp": 52
+      }
+    },
+    "skills_by_truth": {
+      "absent": {
+        "matched": 0,
+        "matched_rate": 0.0,
+        "partial": 0,
+        "total": 105,
+        "unverified": 105
+      },
+      "negative_context": {
+        "matched": 0,
+        "matched_rate": 0.0,
+        "partial": 0,
+        "total": 45,
+        "unverified": 45
+      },
+      "present": {
+        "matched": 130,
+        "matched_rate": 1.0,
+        "partial": 0,
+        "total": 130,
+        "unverified": 0
+      }
+    },
+    "timing_ms": {
+      "count": 60,
+      "max": 34.433999986504205,
+      "mean": 11.64,
+      "p50": 9.879499993985519,
+      "p95": 25.911000004271045,
+      "total": 698.22
+    }
+  }
+}

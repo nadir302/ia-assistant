@@ -64,8 +64,9 @@ Options utiles : `--limit N`, `--pdf-limit N`, `--layout-limit N`,
 
 Le résultat complet est écrit dans `eval/results/latest.json` (non versionné).
 Les baselines de référence sont `eval/baseline/h1_1_baseline.json` (H1.1),
-`eval/baseline/h1_2_baseline.json` (H1.2), `eval/baseline/h1_4_baseline.json` (H1.4)
-et `eval/baseline/h1_5_baseline.json` (courant).
+`eval/baseline/h1_2_baseline.json` (H1.2), `eval/baseline/h1_4_baseline.json` (H1.4),
+`eval/baseline/h1_5_baseline.json` (H1.5) et `eval/baseline/h1_3_baseline.json`
+(courant ; golden inchangés depuis H1.5).
 
 ## Corpus
 
@@ -142,7 +143,11 @@ score obtenu sur le texte extrait à celui du texte d'origine. Pour la mise en p
 2 colonnes, `cross_column_rate` mesure la part de lignes extraites qui mélangent
 des mots exclusifs aux deux colonnes (0 = lecture correcte, ~0,5 = entrelacement).
 Le même PDF est aussi lu par l'ordre naïf de `pdfplumber` (`naive_*`) : c'est le
-point de comparaison, pas un comportement du service.
+point de comparaison, pas un comportement du service. Depuis H1.3, les tableaux
+réglés sont rendus en lignes, les tableaux sans bordures restent en lecture par
+lignes (garde anti-table), les en-têtes/pieds répétés sont retirés des pages
+suivantes et les doublons consécutifs sont collapsés ; le corpus du harnais ne
+déclenche aucun de ces chemins (résultats inchangés vs H1.5, golden non re-gelés).
 
 ### Qualité documentaire (H1.2)
 
@@ -160,11 +165,11 @@ séparée sous `tracemalloc` (pic du passage d'analyse, hors PDF).
 
 ## Baseline de référence
 
-Voir `eval/baseline/h1_5_baseline.json` (référence courante, H1.5), les rapports
+Voir `eval/baseline/h1_3_baseline.json` (référence courante, H1.3 ; golden inchangés depuis H1.5), les rapports
 `docs/H1_1_MEASUREMENT_HARNESS.md` (H1.1), `docs/H1_2_DOCUMENT_QUALITY.md` (H1.2),
-`docs/H1_4_SKILL_RELIABILITY.md` (H1.4) et `docs/H1_5_INJECTION_RESILIENCE.md`
-(H1.5). Les baselines antérieurs sont conservés comme archives ; le re-gel H1.5 est
-minimal (3 golden, reporting des injections) et justifié au rapport H1.5. Les chiffres de référence sont figés avec
+`docs/H1_4_SKILL_RELIABILITY.md` (H1.4), `docs/H1_5_INJECTION_RESILIENCE.md` (H1.5)
+et `docs/H1_3_EXTRACTION_LAYOUTS.md` (H1.3). Les baselines antérieurs sont conservés
+comme archives. Les chiffres de référence sont figés avec
 `eval/golden/manifest.json` (empreinte SHA-256 du corpus incluse) : toute
 modification du corpus ou du moteur fait échouer `--check-golden` et les tests de
 déterminisme, ce qui force une décision explicite de re-baseline.
