@@ -136,6 +136,38 @@ function RecruiterApplications() {
 
   useEffect(() => { load() }, [status, page, jobId]) // eslint-disable-line
 
+  // Candidate comparison (Master Prompt V3 §4): same job, same scoring
+  // configuration, informational only — never an automatic ranking.
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [comparing, setComparing] = useState(false)
+  const [compareError, setCompareError] = useState<string | null>(null)
+  const [compareRows, setCompareRows] = useState<{ app: RecruiterApp; analysis: any }[]>([])
+  const toggleCompare = (id: string) =>
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 3 ? prev : [...prev, id]))
+  const loadCompare = async () => {
+    setComparing(true); setCompareError(null)
+    try {
+      const picked = selectedIds
+        .map((aid) => apps.find((a) => a.id === aid))
+        .filter((a): a is RecruiterApp => !!a)
+      if (new Set(picked.map((a) => a.job?.id)).size > 1) {
+        setCompareError('Select applications for the same job so the same scoring configuration applies.')
+        setCompareRows([])
+        return
+      }
+      const rows: { app: RecruiterApp; analysis: any }[] = []
+      for (const app of picked) {
+        try {
+          const d = await apiFetch<{ analysis: any }>(`/api/applications/${app.id}/analysis`)
+          rows.push({ app, analysis: d.analysis })
+        } catch { /* skip unloadable analysis */ }
+      }
+      setCompareRows(rows)
+    } finally { setComparing(false) }
+  }
+  const fmtMetric = (v: any) => (v === null || v === undefined ? 'Not applicable / unverified' : String(v))
+  const fmtPct = (v: any) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : 'Not applicable / unverified')
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -193,6 +225,7 @@ function RecruiterApplications() {
                       <th className="py-3 pr-4 font-medium">Date</th>
                       <th className="py-3 pr-4 font-medium">Status</th>
                       <th className="py-3 pr-4 font-medium">AI</th>
+                      <th className="py-3 pr-4 font-medium">Compare</th>
                       <th className="py-3 font-medium text-right">Action</th>
                     </tr>
                   </thead>
@@ -210,6 +243,9 @@ function RecruiterApplications() {
                           ) : (
                             <span className="text-xs text-slate-400">Not analyzed</span>
                           )}
+                        </td>
+                        <td className="py-4 pr-4">
+                          <input type="checkbox" checked={selectedIds.includes(a.id)} disabled={!a.hasAnalysis} onChange={() => toggleCompare(a.id)} className="h-4 w-4" title={a.hasAnalysis ? 'Select for comparison (max 3)' : 'Analysis required'} />
                         </td>
                         <td className="py-4 text-right"><Link href={`/dashboard/applications/${a.id}`} className="text-primary font-medium hover:underline">Review</Link></td>
                       </tr>
@@ -245,6 +281,52 @@ function RecruiterApplications() {
                 </div>
               </div>
             </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-base">Candidate comparison</CardTitle>
+            <p className="mt-1 text-xs text-slate-500">Select up to 3 analyzed applications for the same job. Each analysis carries its own recorded scoring configuration; this view is informational, not a ranking.</p>
+          </div>
+          <Button size="sm" disabled={selectedIds.length < 2 || comparing} onClick={loadCompare} loading={comparing}>Compare selected ({selectedIds.length}/3)</Button>
+        </CardHeader>
+        <CardContent>
+          {compareError && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{compareError}</div>}
+          {!compareError && compareRows.length === 0 && (
+            <p className="text-sm text-slate-500">No comparison loaded yet. Tick “Compare” on analyzed rows above, then compare.</p>
+          )}
+          {!compareError && compareRows.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-slate-500">
+                    <th className="py-3 pr-4 font-medium">Metric</th>
+                    {compareRows.map((r) => <th key={r.app.id} className="py-3 pr-4 font-medium">{r.app.candidate?.name || 'Candidate'}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ['Match score', (a: any) => fmtMetric(a.match_score)],
+                    ['Required skills', (a: any) => fmtMetric(a.score_breakdown?.required_skills)],
+                    ['Experience', (a: any) => fmtMetric(a.score_breakdown?.experience)],
+                    ['Education', (a: any) => fmtMetric(a.score_breakdown?.education)],
+                    ['Preferred bonus', (a: any) => fmtMetric(a.score_breakdown?.preferred_bonus ?? 0)],
+                    ['Confidence', (a: any) => fmtMetric(a.confidence_level)],
+                    ['Evidence coverage', (a: any) => fmtPct(a.evidence_coverage)],
+                    ['Verification coverage', (a: any) => fmtPct(a.verification_coverage)],
+                    ['Scoring version', (a: any) => fmtMetric(a.scoring_version)],
+                  ].map(([label, fn]: any) => (
+                    <tr key={label} className="border-b border-slate-100 last:border-0">
+                      <td className="py-3 pr-4 font-medium text-slate-900">{label}</td>
+                      {compareRows.map((r) => <td key={r.app.id} className="py-3 pr-4 text-slate-700">{fn(r.analysis)}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

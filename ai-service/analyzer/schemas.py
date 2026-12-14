@@ -9,6 +9,12 @@ class JobInput(BaseModel):
     preferred_skills: List[str] = Field(default_factory=list)
     experience_level: str = ""
     education_requirement: str = ""
+    # Full pass (additive): recruiter calibration. Weights must sum to 1.0;
+    # mandatory_skills is a subset of required_skills (flagging only, the
+    # existing formula is unchanged unless a valid weights override is given).
+    scoring_weights: Optional[Dict[str, float]] = None
+    mandatory_skills: List[str] = Field(default_factory=list)
+    calibration_template: Optional[str] = None
 
 
 class EvidenceItem(BaseModel):
@@ -17,6 +23,8 @@ class EvidenceItem(BaseModel):
     # H1.4 additive traceability: which skill this evidence concerns and its nature.
     skill: Optional[str] = None
     kind: Optional[Literal["declared", "project", "experience"]] = None
+    # Full pass: 1-based document page of the evidence when known.
+    page: Optional[int] = None
 
 
 class SkillMatch(BaseModel):
@@ -89,6 +97,48 @@ class RequirementReport(BaseModel):
     section: Optional[str] = None
     found: Optional[str] = None
     explanation: str = ""
+    # Unified status model (single vocabulary, see docs/HIREFLOW_BASELINE.md)
+    unified_status: Literal["MATCH", "PARTIAL_MATCH", "NO_EVIDENCE", "NOT_VERIFIABLE", "NOT_APPLICABLE"] = "NOT_VERIFIABLE"
+    mandatory: bool = False
+    page: Optional[int] = None
+
+
+class RoleExperience(BaseModel):
+    title: str = ""
+    company: str = ""
+    start_year: Optional[int] = None
+    end_year: Optional[int] = None
+    currently_employed: bool = False
+    duration_years: Optional[float] = None
+    relevance: Literal["relevant", "partially_relevant", "not_related", "insufficient_info"] = "insufficient_info"
+    skills_used: List[str] = Field(default_factory=list)
+    evidence: str = ""
+
+
+class AchievementItem(BaseModel):
+    text: str
+    section: str = ""
+
+
+class CandidateInfoItem(BaseModel):
+    name: str
+    evidence: str = ""
+    section: str = ""
+
+
+class ProjectItem(BaseModel):
+    name: str
+    skills_used: List[str] = Field(default_factory=list)
+    evidence: str = ""
+    section: str = ""
+
+
+class InterviewFocus(BaseModel):
+    requirement: str
+    category: Literal["skill", "experience", "education"]
+    status: Literal["matched", "partial", "unverified"]
+    question: str
+    mandatory: bool = False
 
 
 class ScoreBreakdown(BaseModel):
@@ -126,3 +176,17 @@ class AnalysisResult(BaseModel):
     requirements_report: List[RequirementReport] = Field(default_factory=list)
     gaps: List[str] = Field(default_factory=list)
     interview_questions: List[str] = Field(default_factory=list)
+    # Full pass: global confidence + decomposed coverages + scoring provenance
+    confidence_level: Literal["LOW", "MEDIUM", "HIGH"] = "LOW"
+    evidence_coverage: Optional[float] = Field(default=None, ge=0, le=1)
+    verification_coverage: Optional[float] = Field(default=None, ge=0, le=1)
+    scoring_version: str = "2.0"
+    scoring_config: Optional[Dict] = None
+    # Full pass: structured candidate information (evidence-based only)
+    experience_roles: List[RoleExperience] = Field(default_factory=list)
+    achievements: List[AchievementItem] = Field(default_factory=list)
+    languages: List[CandidateInfoItem] = Field(default_factory=list)
+    certifications: List[CandidateInfoItem] = Field(default_factory=list)
+    projects: List[ProjectItem] = Field(default_factory=list)
+    interview_structure: List[InterviewFocus] = Field(default_factory=list)
+    protected_attributes_detected: List[str] = Field(default_factory=list)

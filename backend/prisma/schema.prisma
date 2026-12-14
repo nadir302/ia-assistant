@@ -117,6 +117,7 @@ model RecruiterProfile {
   updatedAt   DateTime @updatedAt
 
   jobs        Job[]
+  interviewFeedback InterviewFeedback[]
 }
 
 model Job {
@@ -138,6 +139,10 @@ model Job {
   salaryMin          Int?
   salaryMax          Int?
   salaryCurrency     String?
+  // Recruiter calibration (H2 full pass, additive; null = historical defaults)
+  scoringWeights     Json?
+  mandatorySkills    String[]
+  calibrationTemplate String @default("default")
   applicationDeadline DateTime?
   status             JobStatus   @default(DRAFT)
   createdAt          DateTime @default(now())
@@ -254,7 +259,8 @@ model Application {
   appliedAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
-  aiAnalysis   AIAnalysis?
+  aiAnalysis   AIAnalysis[]
+  interviewFeedback InterviewFeedback[]
   statusHistory ApplicationStatusHistory[]
 
   @@unique([candidateId, jobId]) // duplicate protection: one application per candidate + job
@@ -265,15 +271,32 @@ model Application {
 
 model AIAnalysis {
   id                   String   @id @default(uuid())
-  applicationId        String   @unique
+  applicationId        String
   application          Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   matchScore           Int      // 0-100, informational only
   qualificationSummary String
   scoreBreakdown       Json     // { required_skills, experience, education } (nullable component values allowed)
   analysis             Json     // full validated AI response
   analysisVersion      String
+  scoringVersion       String   @default("1.0")
+  scoringConfig        Json?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
+
+  @@index([applicationId])
+  @@index([applicationId, createdAt])
+}
+
+model InterviewFeedback {
+  id            String   @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  recruiterId   String
+  recruiter     RecruiterProfile @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  focusArea     String?
+  rating        Int
+  comment       String?
+  createdAt     DateTime @default(now())
 
   @@index([applicationId])
 }

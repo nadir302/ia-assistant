@@ -1,7 +1,7 @@
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import List, Dict, Any, Tuple
 
 import pdfplumber
@@ -20,6 +20,9 @@ class ExtractionError(Exception):
 class ExtractionResult:
     text: str
     pages: int
+    # Char offsets (in final text) where each non-empty extracted page starts.
+    # Used only to attribute evidence to document pages (additive).
+    page_starts: List[int] = field(default_factory=list)
 
 
 def _group_words_into_lines(words: List[Dict[str, Any]], y_tolerance: float = 3.0) -> List[List[Dict[str, Any]]]:
@@ -362,14 +365,26 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> ExtractionResult:
 
         texts = _strip_repeated_headfoot(texts)
 
-        raw = "\n".join(texts).strip()
-        cleaned = "\n".join(line.rstrip() for line in raw.splitlines()).strip()
+        def _clean_segment(segment: str, collapse: bool) -> str:
+            cleaned_seg = "\n".join(line.rstrip() for line in segment.splitlines()).strip()
+            if collapse:
+                cleaned_seg = _collapse_consecutive_duplicates(cleaned_seg).strip()
+            return cleaned_seg
+
+        raw_segments = [_clean_segment(t, collapse=False) for t in texts]
+        deduped_segments = [_clean_segment(t, collapse=True) for t in texts]
         # Collapse consecutive-duplicate artifacts only when the document stays
         # analyzable without them; a wholly duplicated document keeps its raw
         # text so the H1.2 quality gate refuses it as UNRELIABLE (unchanged).
-        collapsed = _collapse_consecutive_duplicates(cleaned).strip()
-        if len(collapsed) >= MIN_TEXT_CHARS:
-            cleaned = collapsed
+        use_deduped = len("\n".join(s for s in deduped_segments if s)) >= MIN_TEXT_CHARS
+        chosen = deduped_segments if use_deduped else raw_segments
+        segments = [s for s in chosen if s]
+        page_starts: List[int] = []
+        _pos = 0
+        for _seg in segments:
+            page_starts.append(_pos)
+            _pos += len(_seg) + 1
+        cleaned = "\n".join(segments)
 
         if len(cleaned) > MAX_TEXT_CHARS:
             cleaned = cleaned[:MAX_TEXT_CHARS]
@@ -385,7 +400,7 @@ def extract_text_from_pdf_bytes(pdf_bytes: bytes) -> ExtractionResult:
                 "Extracted text is too short to analyze reliably. The PDF may be scanned or incomplete.",
             )
 
-        return ExtractionResult(text=cleaned, pages=page_count)
+        return ExtractionResult(text=cleaned, pages=page_count, page_starts=page_starts)
     except ExtractionError:
         raise
     except Exception as e:

@@ -3,6 +3,9 @@
 import os
 
 ANALYSIS_VERSION = "1.0"
+# Scoring semantics version (H2.1b 0/0-null + H2.2 bonus-visible + calibration
+# support). Recorded per analysis; analysis_version stays "1.0" for compat.
+SCORING_VERSION = "2.0"
 
 # Scoring weights (must sum to 1.0). Documented in docs/AI_SCORING.md.
 WEIGHTS = {

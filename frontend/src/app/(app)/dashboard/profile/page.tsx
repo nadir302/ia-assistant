@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useRouter } from 'next/navigation'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -15,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ChangePasswordForm } from '@/components/auth/change-password-form'
+import { useAuth } from '@/lib/auth'
 import { Upload, FileText, Trash2, Star, Download, X } from 'lucide-react'
 
 const profileSchema = z.object({
@@ -40,6 +42,8 @@ function formatBytes(n: number) {
 }
 
 export default function CandidateProfilePage() {
+  const router = useRouter()
+  const { logout } = useAuth()
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [cvs, setCvs] = useState<CV[]>([])
@@ -50,6 +54,8 @@ export default function CandidateProfilePage() {
   const [actingId, setActingId] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [previewName, setPreviewName] = useState<string | null>(null)
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -154,6 +160,18 @@ export default function CandidateProfilePage() {
       await loadCvs()
     } catch (e: any) { toast.error(e.message || 'Failed to delete CV.') }
     finally { setActingId(null) }
+  }
+
+  const deleteAccount = async () => {
+    setDeletingAccount(true)
+    try {
+      await apiFetch('/api/candidates/me', { method: 'DELETE' })
+      toast.success('Account and associated data deleted.')
+      await logout()
+      router.push('/')
+    } catch (e: any) {
+      toast.error(e.message || 'Failed to delete account.')
+    } finally { setDeletingAccount(false) }
   }
 
   const downloadCv = async (cv: CV) => {
@@ -325,6 +343,17 @@ export default function CandidateProfilePage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Privacy &amp; account</CardTitle>
+          <CardDescription>Your profile, CVs, applications and their analyses are stored only for recruitment processing. You can request deletion of your account and associated data at any time.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-slate-600">Deleting your account permanently removes your profile, uploaded CVs, applications (including CV snapshots) and analysis history. This cannot be undone.</p>
+          <Button variant="destructive" onClick={() => setConfirmDeleteAccount(true)}>Delete my account and data</Button>
+        </CardContent>
+      </Card>
+
       <ConfirmDialog
         open={!!confirmDelete}
         title="Delete CV"
@@ -334,6 +363,16 @@ export default function CandidateProfilePage() {
         loading={!!actingId}
         onConfirm={deleteCv}
         onClose={() => setConfirmDelete(null)}
+      />
+      <ConfirmDialog
+        open={confirmDeleteAccount}
+        title="Delete account"
+        description="Permanently delete your account, profile, CVs, applications and analysis history? This cannot be undone."
+        confirmLabel="Delete everything"
+        confirmVariant="destructive"
+        loading={deletingAccount}
+        onConfirm={deleteAccount}
+        onClose={() => setConfirmDeleteAccount(false)}
       />
     </div>
   )

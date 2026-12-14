@@ -1,15 +1,19 @@
+import bisect
 from typing import Dict, List, Optional
 
-from config import WEIGHTS, PREFERRED_BONUS_MAX, PREFERRED_BONUS_PER_MATCH, ANALYSIS_VERSION
+from config import WEIGHTS, PREFERRED_BONUS_MAX, PREFERRED_BONUS_PER_MATCH, ANALYSIS_VERSION, SCORING_VERSION
 from analyzer.schemas import (
-    AnalysisResult, EducationAnalysis, EvidenceItem, ExperienceAnalysis,
-    JobInput, PartialMatch, RequirementReport, ScoreBreakdown, SkillMatch, UnverifiedRequirement,
+    AnalysisResult, AchievementItem, CandidateInfoItem, EducationAnalysis, EvidenceItem, ExperienceAnalysis,
+    InterviewFocus, JobInput, PartialMatch, ProjectItem, RequirementReport, RoleExperience,
+    ScoreBreakdown, SkillMatch, UnverifiedRequirement,
 )
 from analyzer.normalizer import normalize_skill_name, find_related_same_group
 from analyzer.quality import assess_document_quality
 from analyzer.matcher import (
     scan_injection, find_skill_evidence, skill_is_explicitly_negated,
-    detect_years_of_experience, detect_language,
+    detect_years_of_experience, detect_language, detect_protected_attributes,
+    extract_achievements, extract_certifications, extract_languages,
+    extract_professional_roles, extract_projects,
     infer_required_years, extract_education_evidence, detect_education_line_status,
 )
 
@@ -18,8 +22,16 @@ def _clamp(n: int, lo: int = 0, hi: int = 100) -> int:
     return max(lo, min(hi, n))
 
 
-def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None) -> AnalysisResult:
+def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None, page_starts: Optional[List[int]] = None) -> AnalysisResult:
     original_text = cv_text
+
+    def _page_of(snippet: str) -> Optional[int]:
+        if not page_starts or not snippet:
+            return None
+        idx = original_text.find(snippet)
+        if idx < 0:
+            return None
+        return bisect.bisect_right(page_starts, idx)
     # Document quality is assessed on the raw extracted text, before any
     # sanitization, so extraction defects are visible even if scoring proceeds.
     document_quality = assess_document_quality(original_text, num_pages=num_pages)
@@ -44,17 +56,19 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
 
     matched_req = 0
     requirements_report: List[RequirementReport] = []
+    _mandatory = {normalize_skill_name(s) for s in (job.mandatory_skills or [])} & set(req_skills_norm) if req_skills_norm else set()
     for skill in req_skills_norm:
         ev_result = find_skill_evidence(text, skill)
         if ev_result:
             ev, confidence, kind, section = ev_result
             matched_req += 1
             matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
-            evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind))
+            evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind, page=_page_of(ev)))
             requirements_report.append(RequirementReport(
                 requirement=skill, category="skill", status="matched", evidence=ev,
                 confidence=confidence, kind=kind, section=section,
                 explanation=f"Evidence found for '{skill}'.",
+                unified_status="MATCH", mandatory=skill in _mandatory, page=_page_of(ev),
             ))
         else:
             # Explicitly negated everywhere (H1.4): unverified, and the
@@ -88,11 +102,12 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                         f"This is treated as a partial match and not counted as meeting the '{skill}' requirement."
                     ),
                 ))
-                evidence_items.append(EvidenceItem(text=related_ev, section=related_section, skill=related_found, kind=related_kind))
+                evidence_items.append(EvidenceItem(text=related_ev, section=related_section, skill=related_found, kind=related_kind, page=_page_of(related_ev)))
                 requirements_report.append(RequirementReport(
                     requirement=skill, category="skill", status="partial", evidence=related_ev,
                     kind=related_kind, section=related_section, found=related_found,
                     explanation=f"Related evidence '{related_found}' found, but it is not equivalent to '{skill}'.",
+                    unified_status="PARTIAL_MATCH", mandatory=skill in _mandatory, page=_page_of(related_ev),
                 ))
             elif explicitly_negated:
                 unverified_requirements.append(UnverifiedRequirement(
@@ -102,6 +117,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                 requirements_report.append(RequirementReport(
                     requirement=skill, category="skill", status="unverified",
                     explanation=f"The CV explicitly states no experience with '{skill}'.",
+                    unified_status="NO_EVIDENCE", mandatory=skill in _mandatory,
                 ))
             else:
                 unverified_requirements.append(UnverifiedRequirement(
@@ -111,6 +127,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                 requirements_report.append(RequirementReport(
                     requirement=skill, category="skill", status="unverified",
                     explanation=f"No clear evidence of '{skill}' was found in the CV text.",
+                    unified_status="NO_EVIDENCE", mandatory=skill in _mandatory,
                 ))
 
     if req_skills_norm:
@@ -135,7 +152,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             # add as matching skill if not already present
             if not any(m.skill == skill for m in matching_skills):
                 matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
-                evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind))
+                evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind, page=_page_of(ev)))
     preferred_bonus = min(PREFERRED_BONUS_MAX, pref_matched * PREFERRED_BONUS_PER_MATCH)
 
     # --- Experience ---
@@ -339,6 +356,22 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         ))
 
     # --- Weighted score ---
+    # Recruiter calibration (full pass): job-specific weights only when fully
+    # valid (all components present, each in [0,1], sum == 1.0); otherwise the
+    # historical weights apply. Calibration is recorded in scoring_config.
+    _weights = dict(WEIGHTS)
+    _weights_source = "default"
+    if job.scoring_weights:
+        try:
+            _cand = {k: float(job.scoring_weights.get(k, 0.0)) for k in WEIGHTS}
+            if all(0.0 <= v <= 1.0 for v in _cand.values()) and abs(sum(_cand.values()) - 1.0) < 0.001:
+                _weights = _cand
+                _weights_source = "job"
+        except Exception:
+            pass
+    if _weights_source == "default" and job.calibration_template:
+        _weights_source = f"template:{job.calibration_template}"
+
     # Unverified components are null and contribute no points (as documented).
     def _score_val(v: Optional[int]) -> int:
         return _clamp(v) if v is not None else 0
@@ -350,9 +383,9 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         preferred_bonus=int(preferred_bonus),
     )
     raw_score = (
-        _score_val(breakdown.required_skills) * WEIGHTS["required_skills"]
-        + _score_val(breakdown.experience) * WEIGHTS["experience"]
-        + _score_val(breakdown.education) * WEIGHTS["education"]
+        _score_val(breakdown.required_skills) * _weights["required_skills"]
+        + _score_val(breakdown.experience) * _weights["experience"]
+        + _score_val(breakdown.education) * _weights["education"]
     )
     final_score = _clamp(round(raw_score + preferred_bonus), 0, 100)
 
@@ -369,10 +402,10 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         ),
     }
     _applicable_weight = sum(
-        WEIGHTS[name] for name, status in component_coverage.items() if status != "unspecified"
+        _weights[name] for name, status in component_coverage.items() if status != "unspecified"
     )
     _measured_weight = sum(
-        WEIGHTS[name] for name, status in component_coverage.items() if status == "measured"
+        _weights[name] for name, status in component_coverage.items() if status == "measured"
     )
     score_coverage = round(_measured_weight / _applicable_weight, 4) if _applicable_weight > 0 else None
 
@@ -459,6 +492,28 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
 
     # --- Per-requirement report, gaps, interview questions (full pass) ---
     detected_language = detect_language(original_text)
+    # Unified status model: a component the job does not specify is
+    # NOT_APPLICABLE (not a gap, not evidence against the candidate). It is
+    # reported as a row so every component has a consistent status, and it
+    # never produces a gap or interview question below.
+    if not req_skills_norm:
+        requirements_report.insert(0, RequirementReport(
+            requirement="(no required skills specified)", category="skill", status="unverified",
+            explanation="The job specifies no required skills; this component is not applicable.",
+            unified_status="NOT_APPLICABLE",
+        ))
+    if not (job.experience_level or "").strip():
+        requirements_report.append(RequirementReport(
+            requirement="Experience (unspecified)", category="experience", status="unverified",
+            explanation="The job specifies no experience level; this component is not applicable.",
+            unified_status="NOT_APPLICABLE",
+        ))
+    if not edu_req:
+        requirements_report.append(RequirementReport(
+            requirement="Education (unspecified)", category="education", status="unverified",
+            explanation="The job specifies no education requirement; this component is not applicable.",
+            unified_status="NOT_APPLICABLE",
+        ))
     if (job.experience_level or "").strip():
         if any(e.status == "matched" for e in experience_analysis):
             exp_status = "matched"
@@ -467,53 +522,129 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         else:
             exp_status = "unverified"
         exp_entry = next((e for e in experience_analysis if e.status == exp_status), experience_analysis[0] if experience_analysis else None)
+        exp_evidence = (exp_entry.evidence if exp_entry else "") or ""
+        exp_unified = (
+            "MATCH" if exp_status == "matched"
+            else "PARTIAL_MATCH" if exp_status == "partial"
+            else ("NOT_VERIFIABLE" if document_quality.status in ("LIMITED", "UNRELIABLE") else "NO_EVIDENCE")
+        )
         requirements_report.append(RequirementReport(
             requirement=f"Experience ({job.experience_level})", category="experience", status=exp_status,  # type: ignore[arg-type]
-            evidence=(exp_entry.evidence if exp_entry else "") or "",
+            evidence=exp_evidence,
             explanation=(exp_entry.note if exp_entry else ""),
+            unified_status=exp_unified, page=_page_of(exp_evidence),
         ))
     if edu_req:
         edu_entry = education_analysis[0] if education_analysis else None
+        edu_note = edu_entry.note if edu_entry else ""
+        edu_unified = (
+            "MATCH" if (edu_entry and edu_entry.status == "matched")
+            else "PARTIAL_MATCH" if (edu_entry and edu_entry.status == "partial")
+            else ("NOT_VERIFIABLE" if "planned" in edu_note.lower() else "NO_EVIDENCE")
+        )
         requirements_report.append(RequirementReport(
             requirement=f"Education ({edu_req})", category="education",
             status=(edu_entry.status if edu_entry else "unverified"),  # type: ignore[arg-type]
             evidence=(edu_entry.evidence if edu_entry else "") or "",
-            explanation=(edu_entry.note if edu_entry else ""),
+            explanation=edu_note,
+            unified_status=edu_unified, page=_page_of(edu_entry.evidence if edu_entry else ""),
         ))
 
     gaps: List[str] = []
     interview_questions: List[str] = []
+    interview_structure: List[InterviewFocus] = []
     _fr = detected_language == "fr"
-    for entry in requirements_report:
-        if entry.status == "matched":
-            continue
+    _ordered_entries = (
+        [e for e in requirements_report if e.unified_status != "NOT_APPLICABLE" and e.mandatory and e.status != "matched"]
+        + [e for e in requirements_report if e.unified_status != "NOT_APPLICABLE" and not e.mandatory and e.status != "matched"]
+    )
+    for entry in _ordered_entries:
+        question = ""
         if entry.category == "skill":
             if entry.status == "partial":
                 gaps.append(f"Only related evidence for '{entry.requirement}' (found '{entry.found}').")
-                interview_questions.append(
+                question = (
                     f"Pouvez-vous décrire votre expérience avec {entry.requirement} ?" if _fr
                     else f"Can you describe your experience with {entry.requirement}?"
                 )
             else:
                 gaps.append(f"No verified evidence for required skill '{entry.requirement}'.")
-                interview_questions.append(
+                question = (
                     f"Pouvez-vous décrire un projet où vous avez utilisé {entry.requirement} ?" if _fr
                     else f"Can you describe a project where you used {entry.requirement}?"
                 )
         elif entry.category == "experience":
             gaps.append("No verified relevant experience for the stated level.")
-            interview_questions.append(
+            question = (
                 "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?" if _fr
                 else "Can you walk me through your most relevant role and its duration?"
             )
         elif entry.category == "education":
             _label = entry.requirement.removeprefix("Education (").removesuffix(")")
             gaps.append(f"Education requirement '{_label}' not verified.")
-            interview_questions.append(
+            question = (
                 f"Pouvez-vous nous en dire plus sur votre formation ({_label}) ?" if _fr
                 else f"Can you tell us more about your studies ({_label})?"
             )
+        if question:
+            interview_questions.append(question)
+            interview_structure.append(InterviewFocus(
+                requirement=entry.requirement, category=entry.category,
+                status=entry.status, question=question, mandatory=entry.mandatory,
+            ))
     interview_questions = interview_questions[:8]
+    interview_structure = interview_structure[:8]
+
+    # Evidence vs verification coverage + global confidence (H2 full pass).
+    _evidence_parts: Dict[str, float] = {}
+    if req_skills_norm:
+        _evidence_parts["required_skills"] = (matched_req + len(partial_matches)) / len(req_skills_norm)
+    if component_coverage.get("experience") != "unspecified":
+        _evidence_parts["experience"] = 1.0 if component_coverage.get("experience") == "measured" else 0.0
+    if component_coverage.get("education") != "unspecified":
+        _evidence_parts["education"] = 1.0 if component_coverage.get("education") == "measured" else 0.0
+    _evidence_den = sum(_weights[k] for k in _evidence_parts)
+    if _evidence_parts and _evidence_den > 0:
+        evidence_coverage = round(sum(_weights[k] * v for k, v in _evidence_parts.items()) / _evidence_den, 4)
+    elif _evidence_parts:
+        # Applicable components carry zero weight under this calibration:
+        # fall back to the unweighted mean so coverage stays defined.
+        evidence_coverage = round(sum(_evidence_parts.values()) / len(_evidence_parts), 4)
+    else:
+        evidence_coverage = None
+    verification_coverage = score_coverage
+    if verification_coverage is None:
+        confidence_level = "LOW"
+    elif verification_coverage >= 0.99 and (evidence_coverage or 0.0) >= 0.8:
+        confidence_level = "HIGH"
+    elif verification_coverage >= 0.6 and (evidence_coverage or 0.0) > 0:
+        confidence_level = "MEDIUM"
+    else:
+        confidence_level = "LOW"
+
+    scoring_config = {
+        "weights": {k: round(float(v), 4) for k, v in _weights.items()},
+        "mandatory_skills": sorted(_mandatory),
+        "template": job.calibration_template or "default",
+        "source": _weights_source,
+        "scoring_version": SCORING_VERSION,
+    }
+    # Structured extraction runs on the neutralized text so injected
+    # instructions can never create roles/achievements; the protected-
+    # attribute notice is computed on the document as submitted (reporting
+    # only, never scored).
+    experience_roles = [RoleExperience(**r) for r in extract_professional_roles(text, job)]
+    achievements = [AchievementItem(**a) for a in extract_achievements(text)]
+    languages = [CandidateInfoItem(**x) for x in extract_languages(text)]
+    certifications = [CandidateInfoItem(**x) for x in extract_certifications(text)]
+    projects = [ProjectItem(**x) for x in extract_projects(text)]
+    protected_attributes_detected = detect_protected_attributes(original_text)
+    if protected_attributes_detected:
+        limitations.append(
+            "Protected-attribute mentions detected in the CV ("
+            + ", ".join(protected_attributes_detected)
+            + "); not used in scoring."
+        )
 
     return AnalysisResult(
         match_score=final_score,
@@ -535,4 +666,16 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         requirements_report=requirements_report,
         gaps=gaps,
         interview_questions=interview_questions,
+        confidence_level=confidence_level,  # type: ignore[arg-type]
+        evidence_coverage=evidence_coverage,
+        verification_coverage=verification_coverage,
+        scoring_version=SCORING_VERSION,
+        scoring_config=scoring_config,
+        experience_roles=experience_roles,
+        achievements=achievements,
+        languages=languages,
+        certifications=certifications,
+        projects=projects,
+        interview_structure=interview_structure,
+        protected_attributes_detected=protected_attributes_detected,
     )

@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import List, Optional, Tuple, Dict
 
 from analyzer.normalizer import load_taxonomy, normalize_skill_name, find_related_same_group
@@ -312,6 +313,7 @@ def scan_injection(text: str) -> InjectionScan:
     )
 
 
+@lru_cache(maxsize=1024)
 def _compile_skill_pattern(skill: str) -> re.Pattern:
     # escape and allow some flexible whitespace/punctuation for multiword skills
     s = skill.strip().lower()
@@ -1131,6 +1133,219 @@ def detect_education_line_status(text: str, evidence: Optional[str]) -> str:
                 return "in_progress"
             return "completed"
     return "completed"
+
+
+# --- Structured candidate information (full-implementation pass) --------------
+
+
+def detect_protected_attributes(text: str) -> List[str]:
+    """Detect explicit protected-attribute mentions (reporting only, never scored).
+
+    Deliberately narrow: age statements/dates of birth, nationality mentions,
+    and photo references. Gender is never inferred. The result only feeds a
+    recruiter-facing notice; it must not influence any score.
+    """
+    if not text:
+        return []
+    folded = _fold_for_detection(text, leet=False)
+    kinds: List[str] = []
+    if re.search(r"\b(age|date de naissance|date of birth)\b|\b\d{1,3}\s*(ans|years old)\b|\bne[e]?\s+en\s+(19|20)\d{2}\b|\bborn in\s+(19|20)\d{2}\b", folded):
+        kinds.append("age")
+    if re.search(r"\bnationalit", folded):
+        kinds.append("nationality")
+    head = "\n".join(text.splitlines()[:10]).lower()
+    if re.search(r"\bphoto\b", head):
+        kinds.append("photo")
+    return kinds
+
+
+def _skills_mentioned_in(block: str, canonicals) -> List[str]:
+    tax = load_taxonomy()
+    found: List[str] = []
+    low = block  # patterns are IGNORECASE
+    for canonical in canonicals:
+        terms = [canonical] + [a for a, c in tax.alias_to_canonical.items() if c == canonical and a != canonical]
+        if any(_compile_skill_pattern(t).search(low) for t in terms):
+            found.append(canonical)
+        if len(found) >= 20:
+            break
+    return found
+
+
+def extract_professional_roles(text: str, job=None) -> List[Dict[str, object]]:
+    """Structured roles from experience sections (title, company, dates, relevance)."""
+    sections = _split_sections(text)
+    job_keywords = _job_relevance_keywords(job) if job is not None else []
+    skill_kws: set = set()
+    title_kws: set = set()
+    if job is not None:
+        try:
+            from analyzer.normalizer import normalize_skill_name as _norm
+            for _attr in ("required_skills", "preferred_skills"):
+                for _s in (getattr(job, _attr, None) or []):
+                    skill_kws.add(_norm(str(_s)))
+        except Exception:
+            pass
+        title_kws = {t.lower() for t in _tokenize_keywords(str(getattr(job, "title", "") or ""))}
+    tax = load_taxonomy()
+    roles: List[Dict[str, object]] = []
+    for sec in sections:
+        if not _section_is_experience(sec["heading"]):
+            continue
+        if _normalize_heading(sec["heading"]) in _PROJECT_SECTIONS:
+            continue
+        body = sec["body"]
+        blocks = re.split(r"\n\s*\n", body)
+        if len(blocks) == 1:
+            blocks = []
+            current: List[str] = []
+            for line in body.splitlines():
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                starts_new = (
+                    current
+                    and _DATE_RANGE_RE.search(stripped)
+                    and any(_DATE_RANGE_RE.search(x) for x in current)
+                    and not stripped.startswith(("-", "\u2022"))
+                )
+                if starts_new:
+                    blocks.append("\n".join(current))
+                    current = [line]
+                else:
+                    current.append(line)
+            if current:
+                blocks.append("\n".join(current))
+        for block in blocks:
+            block = block.strip()
+            if not block:
+                continue
+            ranges = _extract_date_ranges(block)
+            first_line = next((l.strip() for l in block.splitlines() if l.strip()), "")
+            title_part = _DATE_RANGE_RE.split(first_line)[0].strip(" -\u2022\t:;,()") if first_line else ""
+            if " - " in title_part:
+                title, company = title_part.split(" - ", 1)
+                title, company = title.strip(), company.strip()
+            else:
+                title, company = title_part, ""
+            if ranges:
+                duration = _merge_year_ranges([(s, e) for s, e, _sn in ranges])
+                start_year = min(s for s, _e, _sn in ranges)
+                end_year = max(e for _s, e, _sn in ranges)
+                currently = any(
+                    (m.group(2).lower() in _PRESENT_TOKENS)
+                    for m in _DATE_RANGE_RE.finditer(block)
+                )
+            else:
+                duration, start_year, end_year, currently = None, None, None, False
+            if not ranges:
+                relevance = "insufficient_info"
+            elif not job_keywords:
+                relevance = "relevant"
+            else:
+                _rel, found = _role_block_is_relevant(block, job_keywords)
+                skill_hits = [k for k in found if k.lower() in skill_kws]
+                title_hits = [k for k in found if k.lower() in title_kws]
+                if skill_hits and title_hits:
+                    relevance = "relevant"
+                elif skill_hits or title_hits:
+                    relevance = "partially_relevant"
+                else:
+                    relevance = "not_related"
+            roles.append({
+                "title": title[:80],
+                "company": company[:80],
+                "start_year": start_year,
+                "end_year": end_year,
+                "currently_employed": currently,
+                "duration_years": duration,
+                "relevance": relevance,
+                "skills_used": _skills_mentioned_in(block, sorted(tax.canonicals)),
+                "evidence": block.splitlines()[0].strip()[:200] if block.splitlines() else "",
+            })
+    return roles
+
+
+_ACHIEVEMENT_RE = re.compile(
+    r"\d+(?:[.,]\d+)?\s*(%|％|x\b|k\b|m\b|€|\$|users|utilisateurs|clients|points|pts|ms\b|secondes|minutes|heures|hours|jours|days|mois|months)",
+    re.IGNORECASE,
+)
+
+
+def extract_achievements(text: str) -> List[Dict[str, object]]:
+    """Measurable achievement lines from experience sections (never inferred)."""
+    out: List[Dict[str, object]] = []
+    for sec in _split_sections(text):
+        if not _section_is_experience(sec["heading"]):
+            continue
+        for line in sec["body"].splitlines():
+            stripped = line.strip(" -\u2022\t")
+            if stripped and _ACHIEVEMENT_RE.search(stripped):
+                out.append({"text": stripped[:200], "section": sec["heading"]})
+                if len(out) >= 20:
+                    return out
+    return out
+
+
+_KNOWN_LANGUAGES = {
+    "francais", "french", "anglais", "english", "arabe", "arabic", "espagnol", "spanish",
+    "allemand", "german", "italien", "italian", "portugais", "portuguese", "neelandais", "dutch",
+    "chinois", "chinese", "japonais", "japanese", "coreen", "korean", "russe", "russian",
+    "hindi", "turc", "turkish", "polonais", "polish", "suedois", "swedish", "norvegien", "norwegian",
+    "danois", "danish", "finnois", "finnish", "grec", "greek", "hebreu", "hebrew",
+}
+
+
+def extract_languages(text: str) -> List[Dict[str, object]]:
+    out: List[Dict[str, object]] = []
+    for sec in _split_sections(text):
+        if _normalize_heading(sec["heading"]) not in ("languages", "langues"):
+            continue
+        for line in sec["body"].splitlines():
+            for token in re.split(r"[,;/\u2022\u00b7-]", line):
+                name = token.strip()
+                folded = _fold_for_detection(name, leet=False)
+                if folded in _KNOWN_LANGUAGES:
+                    out.append({"name": name, "evidence": line.strip()[:200], "section": sec["heading"]})
+    return out[:20]
+
+
+def extract_certifications(text: str) -> List[Dict[str, object]]:
+    out: List[Dict[str, object]] = []
+    for sec in _split_sections(text):
+        if _normalize_heading(sec["heading"]) not in ("certifications", "certificats"):
+            continue
+        for line in sec["body"].splitlines():
+            stripped = line.strip(" -\u2022\t")
+            if stripped:
+                out.append({"name": stripped[:120], "evidence": stripped[:200], "section": sec["heading"]})
+                if len(out) >= 20:
+                    return out
+    return out
+
+
+def extract_projects(text: str) -> List[Dict[str, object]]:
+    tax = load_taxonomy()
+    out: List[Dict[str, object]] = []
+    for sec in _split_sections(text):
+        if _normalize_heading(sec["heading"]) not in _PROJECT_SECTIONS:
+            continue
+        blocks = re.split(r"\n\s*\n", sec["body"])
+        if len(blocks) == 1:
+            blocks = [sec["body"]] if sec["body"].strip() else []
+        for block in blocks:
+            lines = [l.strip() for l in block.splitlines() if l.strip()]
+            if not lines:
+                continue
+            out.append({
+                "name": lines[0][:120],
+                "skills_used": _skills_mentioned_in(block, sorted(tax.canonicals)),
+                "evidence": " ".join(lines[:2])[:200],
+                "section": sec["heading"],
+            })
+            if len(out) >= 20:
+                return out
+    return out
 
 
 def extract_education_evidence(text: str, requirement: str) -> Tuple[str, Optional[str]]:

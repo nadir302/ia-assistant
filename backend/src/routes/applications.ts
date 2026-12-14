@@ -8,6 +8,7 @@ import { prisma } from '../lib/prisma'
 import { authenticate, requireRole, AuthRequest } from '../middleware/auth'
 import { storage, sha256, cvSnapshotDir, cvUploadDir } from '../lib/storage'
 import { getAiServiceUrl, getInternalApiKey, getAiTimeoutMs } from '../lib/aiConfig'
+import { resolveCalibration } from '../lib/calibration'
 import { analyzeRateLimiter } from '../middleware/rateLimiter'
 
 const router = Router()
@@ -232,7 +233,7 @@ router.get('/', authenticate, requireRole('RECRUITER'), async (req: AuthRequest,
       include: {
         candidate: { select: { name: true } },
         job: { select: { id: true, title: true } },
-        aiAnalysis: { select: { id: true } },
+        aiAnalysis: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 },
       },
       orderBy: { appliedAt: 'desc' }, // submission date newest first (default)
       skip, take,
@@ -247,7 +248,7 @@ router.get('/', authenticate, requireRole('RECRUITER'), async (req: AuthRequest,
       appliedAt: a.appliedAt,
       candidate: { name: a.candidate.name },
       job: { id: a.job.id, title: a.job.title },
-      hasAnalysis: !!a.aiAnalysis,
+      hasAnalysis: Array.isArray(a.aiAnalysis) ? a.aiAnalysis.length > 0 : !!a.aiAnalysis,
     })),
     pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
   })
@@ -317,7 +318,7 @@ router.get('/:id', authenticate, requireRole('CANDIDATE', 'RECRUITER'), async (r
         },
       },
       statusHistory: { orderBy: { changedAt: 'asc' } },
-      aiAnalysis: { select: { id: true } },
+      aiAnalysis: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 },
     },
   })
   if (!app || app.job.companyId !== recruiter.companyId) {
@@ -331,7 +332,7 @@ router.get('/:id', authenticate, requireRole('CANDIDATE', 'RECRUITER'), async (r
       appliedAt: app.appliedAt,
       message: app.message,
       cvSnapshotName: app.cvSnapshotName,
-      hasAnalysis: !!app.aiAnalysis,
+      hasAnalysis: Array.isArray(app.aiAnalysis) ? app.aiAnalysis.length > 0 : !!app.aiAnalysis,
       job: { id: app.job.id, title: app.job.title, company: app.job.company.name, location: app.job.location },
       candidate: safeCandidateProfile(app.candidate),
       statusHistory: app.statusHistory.map((h) => ({ id: h.id, previous: h.previous, new: h.new, changedBy: h.changedBy, changedAt: h.changedAt, note: (h as any).note ?? null })),
@@ -446,6 +447,7 @@ const aiAnalysisSchema = z.object({
     text: z.string(), section: z.string(),
     skill: z.string().nullable().optional(),
     kind: z.enum(['declared','project','experience']).nullable().optional(),
+    page: z.number().int().positive().nullable().optional(),
   })),
   analysis_version: z.string(),
   // H1.2 additive: persisted inside the AIAnalysis.analysis Json. Optional so
@@ -480,9 +482,34 @@ const aiAnalysisSchema = z.object({
     section: z.string().nullable().optional(),
     found: z.string().nullable().optional(),
     explanation: z.string().optional(),
+    unified_status: z.string().optional(),
+    mandatory: z.boolean().optional(),
+    page: z.number().int().positive().nullable().optional(),
   })).optional(),
   gaps: z.array(z.string()).optional(),
   interview_questions: z.array(z.string()).optional(),
+  // Full-implementation pass (additive, optional)
+  confidence_level: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+  evidence_coverage: z.number().min(0).max(1).nullable().optional(),
+  verification_coverage: z.number().min(0).max(1).nullable().optional(),
+  scoring_version: z.string().optional(),
+  scoring_config: z.object({}).passthrough().nullable().optional(),
+  experience_roles: z.array(z.object({
+    title: z.string().optional(), company: z.string().optional(),
+    start_year: z.number().int().nullable().optional(), end_year: z.number().int().nullable().optional(),
+    currently_employed: z.boolean().optional(), duration_years: z.number().nullable().optional(),
+    relevance: z.string().optional(), skills_used: z.array(z.string()).optional(), evidence: z.string().optional(),
+  })).optional(),
+  achievements: z.array(z.object({ text: z.string(), section: z.string().optional() })).optional(),
+  languages: z.array(z.object({ name: z.string(), evidence: z.string().optional(), section: z.string().optional() })).optional(),
+  certifications: z.array(z.object({ name: z.string(), evidence: z.string().optional(), section: z.string().optional() })).optional(),
+  projects: z.array(z.object({
+    name: z.string(), skills_used: z.array(z.string()).optional(), evidence: z.string().optional(), section: z.string().optional(),
+  })).optional(),
+  interview_structure: z.array(z.object({
+    requirement: z.string(), category: z.string(), status: z.string(), question: z.string(), mandatory: z.boolean().optional(),
+  })).optional(),
+  protected_attributes_detected: z.array(z.string()).optional(),
 })
 
 type AiAnalysis = z.infer<typeof aiAnalysisSchema>
@@ -493,6 +520,7 @@ function isConnectionError(e: any) {
 }
 
 async function callAiService(pdfBuffer: Buffer, fileName: string, job: any): Promise<{ ok: true; data: AiAnalysis } | { ok: false; status: number; body: any }> {
+  const calibration = resolveCalibration(job)
   const jobPayload = {
     title: job.title || '',
     description: job.description || '',
@@ -500,6 +528,9 @@ async function callAiService(pdfBuffer: Buffer, fileName: string, job: any): Pro
     preferred_skills: Array.isArray(job.preferredSkills) ? job.preferredSkills : [],
     experience_level: job.experienceLevel || '',
     education_requirement: job.educationRequirement || '',
+    scoring_weights: calibration.scoringWeights,
+    mandatory_skills: calibration.mandatorySkills,
+    calibration_template: calibration.template,
   }
 
   const makeRequest = async () => {
@@ -587,31 +618,103 @@ router.post('/:id/analyze', analyzeRateLimiter, authenticate, requireRole('RECRU
     const result = await callAiService(pdfBuffer, appRow.cvSnapshotName || 'cv.pdf', appRow.job)
     if (!result.ok) return res.status(result.status).json(result.body)
     const analysis = result.data
-    const saved = await prisma.aIAnalysis.upsert({
-      where: { applicationId: appRow.id },
-      create: { applicationId: appRow.id, matchScore: analysis.match_score, qualificationSummary: analysis.qualification_summary, scoreBreakdown: analysis.score_breakdown as any, analysis: analysis as any, analysisVersion: analysis.analysis_version },
-      update: { matchScore: analysis.match_score, qualificationSummary: analysis.qualification_summary, scoreBreakdown: analysis.score_breakdown as any, analysis: analysis as any, analysisVersion: analysis.analysis_version, createdAt: new Date() },
+    // Versioned history (never overwrite): each analysis is a new row carrying
+    // its scoring version + the calibration actually used.
+    const saved = await prisma.aIAnalysis.create({
+      data: {
+        applicationId: appRow.id,
+        matchScore: analysis.match_score,
+        qualificationSummary: analysis.qualification_summary,
+        scoreBreakdown: analysis.score_breakdown as any,
+        analysis: analysis as any,
+        analysisVersion: analysis.analysis_version,
+        scoringVersion: (analysis as any).scoring_version ?? '1.0',
+        scoringConfig: ((analysis as any).scoring_config ?? null) as any,
+      },
     })
-    return res.status(200).json({ analysis: { id: saved.id, applicationId: saved.applicationId, matchScore: saved.matchScore, analysisVersion: saved.analysisVersion, createdAt: saved.createdAt, ...analysis } })
+    return res.status(200).json({ analysis: { id: saved.id, applicationId: saved.applicationId, matchScore: saved.matchScore, analysisVersion: saved.analysisVersion, scoringVersion: saved.scoringVersion, createdAt: saved.createdAt, ...analysis } })
   } finally {
     aiInFlight.delete(appRow.id)
   }
 })
 
-// GET /api/applications/:id/analysis
+// GET /api/applications/:id/analysis (latest version)
 router.get('/:id/analysis', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
-  const appRow = await prisma.application.findUnique({ where: { id: req.params.id }, include: { job: true, aiAnalysis: true } })
+  const appRow = await prisma.application.findUnique({ where: { id: req.params.id }, include: { job: true } })
   if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
   const companyId = await getRecruiterCompanyId(req.user!.userId)
   if (!companyId || appRow.job.companyId !== companyId) {
     return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
   }
-  if (!appRow.aiAnalysis) {
+  const saved = await prisma.aIAnalysis.findFirst({
+    where: { applicationId: appRow.id },
+    orderBy: { createdAt: 'desc' },
+  })
+  if (!saved) {
     return res.status(404).json({ error: { code: 'NOT_ANALYZED', message: 'This application has not been analyzed yet.' } })
   }
-  const saved = appRow.aiAnalysis
   const payload = saved.analysis as any
-  return res.status(200).json({ analysis: { id: saved.id, applicationId: saved.applicationId, matchScore: saved.matchScore, analysisVersion: saved.analysisVersion, createdAt: saved.createdAt, ...(payload && typeof payload === 'object' ? payload : { qualification_summary: saved.qualificationSummary, score_breakdown: saved.scoreBreakdown }) } })
+  return res.status(200).json({ analysis: { id: saved.id, applicationId: saved.applicationId, matchScore: saved.matchScore, analysisVersion: saved.analysisVersion, scoringVersion: saved.scoringVersion, createdAt: saved.createdAt, ...(payload && typeof payload === 'object' ? payload : { qualification_summary: saved.qualificationSummary, score_breakdown: saved.scoreBreakdown }) } })
+})
+
+// GET /api/applications/:id/analyses (version history, summaries only)
+router.get('/:id/analyses', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const appRow = await prisma.application.findUnique({ where: { id: req.params.id }, include: { job: true } })
+  if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+  const companyId = await getRecruiterCompanyId(req.user!.userId)
+  if (!companyId || appRow.job.companyId !== companyId) {
+    return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+  }
+  const rows = await prisma.aIAnalysis.findMany({
+    where: { applicationId: appRow.id },
+    orderBy: { createdAt: 'desc' },
+    select: { id: true, matchScore: true, analysisVersion: true, scoringVersion: true, createdAt: true },
+  })
+  return res.status(200).json({ analyses: rows })
+})
+
+// Interview feedback (structured recruiter notes tied to requirements)
+const interviewFeedbackSchema = z.object({
+  focusArea: z.string().max(120).optional().nullable(),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().max(1000).optional().nullable(),
+})
+
+async function getApplicationForRecruiter(req: AuthRequest, id: string) {
+  const appRow = await prisma.application.findUnique({ where: { id }, include: { job: true } })
+  if (!appRow) return null
+  const companyId = await getRecruiterCompanyId(req.user!.userId)
+  if (!companyId || appRow.job.companyId !== companyId) return null
+  return appRow
+}
+
+router.post('/:id/interview-feedback', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const parse = interviewFeedbackSchema.safeParse(req.body)
+  if (!parse.success) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid input', fields: formatZod(parse.error) } })
+  const appRow = await getApplicationForRecruiter(req, req.params.id)
+  if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+  const recruiter = await getRecruiter(req.user!.userId)
+  if (!recruiter) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Recruiter profile not found.' } })
+  const feedback = await prisma.interviewFeedback.create({
+    data: {
+      applicationId: appRow.id,
+      recruiterId: recruiter.id,
+      focusArea: parse.data.focusArea || null,
+      rating: parse.data.rating,
+      comment: parse.data.comment || null,
+    },
+  })
+  return res.status(201).json({ feedback })
+})
+
+router.get('/:id/interview-feedback', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const appRow = await getApplicationForRecruiter(req, req.params.id)
+  if (!appRow) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Application not found.' } })
+  const rows = await prisma.interviewFeedback.findMany({
+    where: { applicationId: appRow.id },
+    orderBy: { createdAt: 'desc' },
+  })
+  return res.status(200).json({ feedback: rows })
 })
 
 // GET /api/applications/:id/cv - serves SNAPSHOT (owner candidate or recruiter of job's company)

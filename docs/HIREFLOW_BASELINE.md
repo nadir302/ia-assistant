@@ -515,4 +515,27 @@ Note: `COOKIE_DOMAIN` is declared but not used by `COOKIE_OPTIONS`; `JWT_SECRET`
 - No code was changed during H0. The only repository additions are this baseline and `docs/AI_PROJECT_STATE.md`.
 - **H0 is partially complete:** the audit and documentation are done; the initial annotated dataset, authenticated production smoke tests and several production configuration checks were not performed.
 
-**STOP — awaiting explicit authorization before H1.**
+**STOP - awaiting explicit authorization before H1.**
+
+---
+
+## 16. Unified evaluation status model (added in the Master Prompt V3 pass)
+
+Single vocabulary for every per-requirement verdict, used by the AI
+(`RequirementReport.unified_status`), persisted inside `AIAnalysis.analysis`,
+validated additively by the backend zod schema, and displayed by the
+recruiter UI. The legacy `matched`/`partial`/`unverified` field remains for
+compatibility and is never shown as a second, conflicting semantics.
+
+| Status | Definition | Transition / entry rules |
+|---|---|---|
+| `MATCH` | Clear positive evidence for the requirement | Skill evidenced in positive context; experience matched level; completed matching education |
+| `PARTIAL_MATCH` | Related-but-not-equivalent evidence only | Same taxonomy group sibling found (0 points, decision D3); experience partially aligned; education partially confirmed (50/25 credit rules unchanged) |
+| `NO_EVIDENCE` | Requirement specified, document readable, no qualifying evidence | Includes explicitly negated skills ("no experience with X"); absence is **unverified**, never proof of absence |
+| `NOT_VERIFIABLE` | Evidence may exist but cannot be verified from this document | `LIMITED`/`UNRELIABLE` document quality for experience; planned (not yet started) education |
+| `NOT_APPLICABLE` | The job does not specify this component | Experience level empty, education requirement empty, or no required skills; component score is `null`, no gap/question generated |
+
+Rules: statuses are per-requirement rows (`requirements_report`), never
+inferred from the global score; `NOT_APPLICABLE` rows exist so every
+component always has exactly one status; protected attributes
+(age/nationality/photo mentions) never change a status or score.

@@ -92,7 +92,7 @@ def analyze():
         status = 422 if e.code in ("NO_TEXT_EXTRACTED", "UNREADABLE_PDF") else 400
         return jsonify({"error": {"code": e.code, "message": e.message}}), status
 
-    result = analyze_cv_text(extraction.text, job, num_pages=extraction.pages)
+    result = analyze_cv_text(extraction.text, job, num_pages=extraction.pages, page_starts=extraction.page_starts or None)
 
     # H1.2: refuse instead of scoring text that cannot support a dependable
     # analysis. The backend transmits 422 codes/messages unchanged.

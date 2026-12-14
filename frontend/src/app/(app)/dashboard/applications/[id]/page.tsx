@@ -57,6 +57,18 @@ type Analysis = {
   detected_language?: string
   gaps?: string[]
   interview_questions?: string[]
+  confidence_level?: string
+  evidence_coverage?: number | null
+  verification_coverage?: number | null
+  scoring_version?: string
+  experience_roles?: { title: string; company: string; start_year: number | null; end_year: number | null; currently_employed: boolean; duration_years: number | null; relevance: string; skills_used: string[]; evidence: string }[]
+  achievements?: { text: string; section?: string }[]
+  languages?: { name: string; evidence?: string }[]
+  certifications?: { name: string; evidence?: string }[]
+  projects?: { name: string; skills_used: string[]; evidence?: string }[]
+  interview_structure?: { requirement: string; category: string; status: string; question: string; mandatory?: boolean }[]
+  protected_attributes_detected?: string[]
+  requirements_report?: { requirement: string; category: string; status: string; evidence?: string; confidence?: string | null; kind?: string | null; section?: string | null; found?: string | null; explanation?: string; unified_status?: string; mandatory?: boolean; page?: number | null }[]
   createdAt?: string
 }
 
@@ -212,6 +224,12 @@ function RecruiterView({ id }: { id: string }) {
   const [note, setNote] = useState('')
   const [cvUrl, setCvUrl] = useState<string | null>(null)
   const [cvError, setCvError] = useState<string | null>(null)
+  const [feedbackItems, setFeedbackItems] = useState<any[]>([])
+  const [fbRating, setFbRating] = useState('3')
+  const [fbFocus, setFbFocus] = useState('')
+  const [fbComment, setFbComment] = useState('')
+  const [fbSubmitting, setFbSubmitting] = useState(false)
+  const [analysisHistory, setAnalysisHistory] = useState<{ id: string; matchScore: number; analysisVersion: string; scoringVersion: string; createdAt: string }[]>([])
 
   const load = async () => {
     setLoading(true); setError(null)
@@ -223,7 +241,15 @@ function RecruiterView({ id }: { id: string }) {
           const a = await apiFetch<{ analysis: Analysis }>(`/api/applications/${id}/analysis`)
           setAnalysis(a.analysis)
         } catch { /* analysis may not be loadable yet */ }
+        try {
+          const h = await apiFetch<{ analyses: { id: string; matchScore: number; analysisVersion: string; scoringVersion: string; createdAt: string }[] }>(`/api/applications/${id}/analyses`)
+          setAnalysisHistory(Array.isArray(h.analyses) ? h.analyses : [])
+        } catch { /* history is optional */ }
       }
+      try {
+        const fb = await apiFetch<{ feedback: any[] }>(`/api/applications/${id}/interview-feedback`)
+        setFeedbackItems(Array.isArray(fb.feedback) ? fb.feedback : [])
+      } catch { /* feedback is optional */ }
     } catch (e: any) { setError(e.message || 'Failed to load application.') }
     finally { setLoading(false) }
   }
@@ -257,6 +283,21 @@ function RecruiterView({ id }: { id: string }) {
     } catch (e: any) {
       setAnalysisError({ code: e?.code, message: e?.message })
     } finally { setAnalysisLoading(false) }
+  }
+
+  const submitFeedback = async () => {
+    setFbSubmitting(true)
+    try {
+      const data = await apiFetch<{ feedback: any }>(`/api/applications/${id}/interview-feedback`, {
+        method: 'POST',
+        body: JSON.stringify({ rating: Number(fbRating), focusArea: fbFocus || undefined, comment: fbComment || undefined }),
+      })
+      setFeedbackItems((prev) => [data.feedback, ...prev])
+      setFbComment('')
+      toast.success('Interview feedback saved.')
+    } catch (e: any) {
+      toast.error(e.message || 'Failed to save feedback.')
+    } finally { setFbSubmitting(false) }
   }
 
   const doStatusChange = async (next: string) => {
@@ -559,6 +600,25 @@ function RecruiterView({ id }: { id: string }) {
                   {typeof analysis.score_coverage === 'number' && (
                     <p className="text-sm text-slate-600">Score coverage: {Math.round(analysis.score_coverage * 100)}% of applicable criteria verified{analysis.detected_language ? ` · CV detected language: ${analysis.detected_language}` : ''}</p>
                   )}
+                  {Array.isArray(analysis.requirements_report) && analysis.requirements_report.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Requirement-by-requirement evaluation</p>
+                      <div className="mt-2 space-y-2">
+                        {analysis.requirements_report.map((r, i) => (
+                          <div key={i} className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-medium text-slate-900">{r.requirement}</p>
+                              {r.mandatory && <Badge variant="warning">Mandatory</Badge>}
+                              {r.unified_status && <span className="text-xs rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{r.unified_status}</span>}
+                              {typeof r.page === 'number' && <span className="text-xs text-slate-500">CV page {r.page}</span>}
+                            </div>
+                            {r.evidence ? <p className="mt-1 text-slate-600">Evidence: <span className="font-mono text-xs">{r.evidence}</span>{r.section ? <span className="text-xs text-slate-500"> ({r.section})</span> : null}</p> : null}
+                            {r.explanation && <p className="mt-1 text-slate-600">{r.explanation}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {Array.isArray(analysis.gaps) && analysis.gaps.length > 0 && (
                     <div>
                       <p className="text-sm font-medium text-slate-900">Gaps to verify</p>
@@ -576,7 +636,84 @@ function RecruiterView({ id }: { id: string }) {
                     </div>
                   )}
 
-                  <p className="text-xs text-slate-500">Analysis version: {analysis.analysis_version}{analysis.createdAt ? ` · ${new Date(analysis.createdAt).toLocaleString()}` : ''}</p>
+                  {(typeof analysis.evidence_coverage === 'number' || typeof analysis.verification_coverage === 'number' || analysis.confidence_level) && (
+                    <p className="text-sm text-slate-600">
+                      {analysis.confidence_level ? `Confidence: ${analysis.confidence_level}` : ''}
+                      {typeof analysis.evidence_coverage === 'number' ? ` · Evidence coverage: ${Math.round(analysis.evidence_coverage * 100)}%` : ''}
+                      {typeof analysis.verification_coverage === 'number' ? ` · Verification coverage: ${Math.round(analysis.verification_coverage * 100)}%` : ''}
+                      {analysis.scoring_version ? ` · Scoring v${analysis.scoring_version}` : ''}
+                    </p>
+                  )}
+                  {Array.isArray(analysis.experience_roles) && analysis.experience_roles.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Professional experience by role</p>
+                      <ul className="mt-2 space-y-1 text-sm text-slate-700 list-disc pl-5">
+                        {analysis.experience_roles.map((r, i) => (
+                          <li key={i}>{r.title}{r.company ? ` — ${r.company}` : ''}{r.start_year ? ` (${r.start_year}–${r.end_year ?? 'present'})` : ''} · {r.relevance}{typeof r.duration_years === 'number' ? ` · ${r.duration_years} yrs` : ''}{r.skills_used?.length ? ` · Skills: ${r.skills_used.join(', ')}` : ''}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {Array.isArray(analysis.achievements) && analysis.achievements.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Measurable achievements (from CV text)</p>
+                      <ul className="mt-2 space-y-1 text-sm text-slate-700 list-disc pl-5">
+                        {analysis.achievements.map((a, i) => <li key={i}>{a.text}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {(Array.isArray(analysis.languages) && analysis.languages.length > 0) && (
+                    <p className="text-sm text-slate-600">Languages: {analysis.languages.map((l) => l.name).join(', ')}</p>
+                  )}
+                  {Array.isArray(analysis.certifications) && analysis.certifications.length > 0 && (
+                    <p className="text-sm text-slate-600">Certifications: {analysis.certifications.map((c) => c.name).join('; ')}</p>
+                  )}
+                  {Array.isArray(analysis.projects) && analysis.projects.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Projects</p>
+                      <ul className="mt-2 space-y-1 text-sm text-slate-700 list-disc pl-5">
+                        {analysis.projects.map((p, i) => <li key={i}>{p.name}{p.skills_used?.length ? ` · ${p.skills_used.join(', ')}` : ''}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {Array.isArray(analysis.protected_attributes_detected) && analysis.protected_attributes_detected.length > 0 && (
+                    <p className="text-xs text-slate-500">Protected-attribute mentions detected in the CV ({analysis.protected_attributes_detected.join(', ')}) — not used in scoring.</p>
+                  )}
+
+                  <div className="space-y-3 border-t border-slate-200 pt-4">
+                    <p className="text-sm font-medium text-slate-900">Interview feedback</p>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div className="space-y-1">
+                        <label className="text-xs text-slate-600">Rating (1–5)</label>
+                        <select value={fbRating} onChange={(e) => setFbRating(e.target.value)} className="h-9 rounded-lg border border-input bg-white px-2 text-sm">
+                          {[1,2,3,4,5].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </div>
+                      <div className="space-y-1 flex-1 min-w-40">
+                        <label className="text-xs text-slate-600">Focus area (optional)</label>
+                        <input value={fbFocus} onChange={(e) => setFbFocus(e.target.value)} placeholder="Requirement or topic" className="h-9 w-full rounded-lg border border-input bg-white px-3 text-sm" />
+                      </div>
+                      <Button type="button" size="sm" onClick={submitFeedback} loading={fbSubmitting}>Add feedback</Button>
+                    </div>
+                    <input value={fbComment} onChange={(e) => setFbComment(e.target.value)} placeholder="Structured note (optional)" className="h-9 w-full rounded-lg border border-input bg-white px-3 text-sm" />
+                    {feedbackItems.length > 0 ? (
+                      <ul className="space-y-1 text-sm text-slate-700">
+                        {feedbackItems.map((f: any, i: number) => <li key={f.id || i}>★ {f.rating}{f.focusArea ? ` · ${f.focusArea}` : ''}{f.comment ? ` — ${f.comment}` : ''} <span className="text-xs text-slate-500">({new Date(f.createdAt).toLocaleString()})</span></li>)}
+                      </ul>
+                    ) : <p className="text-xs text-slate-500">No interview feedback recorded yet.</p>}
+                  </div>
+
+                  <p className="text-xs text-slate-500">Analysis version: {analysis.analysis_version}{analysis.scoring_version ? ` · Scoring v${analysis.scoring_version}` : ''}{analysis.createdAt ? ` · ${new Date(analysis.createdAt).toLocaleString()}` : ''}</p>
+                  {analysisHistory.length > 1 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Analysis history (previous versions preserved)</p>
+                      <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                        {analysisHistory.map((h) => (
+                          <li key={h.id}>{new Date(h.createdAt).toLocaleString()} · score {h.matchScore} · analysis v{h.analysisVersion} · scoring v{h.scoringVersion}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </>
               )}
             </CardContent>

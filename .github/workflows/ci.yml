@@ -1,0 +1,127 @@
+# HireFlow CI (Master Prompt V3 §12) — minimal pipeline, existing conventions.
+# Covers: Prisma schema validation, backend typecheck/build/tests (PostgreSQL
+# service + real Flask spawn for the AI integration suite), AI pytest,
+# eval harness tests + golden regression check, frontend typecheck/tests/build.
+# This file was authored during the implementation-only phase and has NOT run
+# yet; first execution happens in the separately authorized testing phase.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (typecheck, schema, tests, build)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hireflow_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public
+      DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/hireflow_test?schema=public
+      JWT_SECRET: ci-test-secret
+      INTERNAL_API_KEY: test-internal-key
+      EMAIL_DRIVER: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - name: Install Node dependencies (npm workspaces)
+        run: npm ci
+      - name: Install AI service dependencies (spawned by integration tests)
+        run: pip install -r ai-service/requirements.txt
+      - name: Prisma schema validation
+        working-directory: backend
+        run: npx prisma validate
+      - name: Backend typecheck
+        run: npm run typecheck --workspace=backend
+      - name: Backend tests
+        run: npm test --workspace=backend
+      - name: Backend build
+        run: npm run build --workspace=backend
+
+  ai:
+    name: AI service (pytest)
+    runs-on: ubuntu-latest
+    env:
+      INTERNAL_API_KEY: test-internal-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - name: Install dependencies
+        run: pip install -r ai-service/requirements.txt
+      - name: AI tests (includes fairness counterfactual tests)
+        working-directory: ai-service
+        run: python -m pytest -q
+
+  eval:
+    name: Eval harness + golden regression
+    runs-on: ubuntu-latest
+    env:
+      INTERNAL_API_KEY: test-internal-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - name: Install dependencies
+        run: pip install -r ai-service/requirements.txt
+      - name: Eval harness tests
+        run: python -m pytest eval -q
+      - name: Golden regression check (scoring regression protection)
+        run: python eval/run_eval.py --check-golden
+
+  frontend:
+    name: Frontend (typecheck, tests, build)
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install Node dependencies (npm workspaces)
+        run: npm ci
+      - name: Frontend typecheck
+        working-directory: frontend
+        run: npx tsc --noEmit
+      - name: Frontend tests
+        working-directory: frontend
+        run: npx vitest run
+      - name: Frontend build
+        run: npm run build --workspace=frontend

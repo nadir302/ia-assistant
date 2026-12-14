@@ -2,11 +2,11 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; validation externe contrôlée terminée ; diagnostic H1.0-F clos en lecture seule ; procédure opérateur Render préparée ; **H2.1a terminée** (couverture additive) ; **H2.1b terminée** (0/0 en `null`, D1/D2 appliquées) ; **H2.2 terminée** (D3 statu quo, D4 bonus visible) ; **H2.3 en attente du protocole CV réels** — auth déployée toujours UNVERIFIED, aucun CV réel validé |
+| Phase courante | **Master Prompt V3 implémenté, NON testé (§15)** — calibration/confiance/statuts unifiés/rapport H3/historique versionné/équité/CI en code ; H2.3 (CV réels) et phase de test en attente d'autorisations distinctes ; auth déployée UNVERIFIED |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
-| Code métier modifié | **Aucun** |
+| Code métier modifié | **Oui — passe Master Prompt V3 (§15 ci-dessous), implémentée et NON testée** |
 | Migration exécutée | **Aucune** |
 | Configuration de production modifiée | **Aucune** |
 | Secret lu, affiché ou journalisé | **Aucun** |
@@ -553,3 +553,27 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 - **H2.2 applique D3/D4** : partials toujours à 0 point (statu quo verrouillé), bonus préféré conservé et désormais visible dans le breakdown (91/200 items, max 3) ; scores inchangés, golden re-gelés additifs.
 
 **État global : IMPLÉMENTATION COMPLÈTE VÉRIFIÉE LOCALEMENT + TEST `/analyze` CONTRÔLÉ EXÉCUTÉ (ÉCHEC AUTH LOCAL ISOLÉ, NETTOYAGE PROPRE).** Chaîne locale complète prouvée avec le code actuel (stockage unifié inclus, préchauffages OK) ; seul blocage restant : clé du backend local désalignée — correctif opérateur uniquement (valeur jamais transmise), puis autorisation distincte pour un nouvel essai. Dépôt des CV anonymisés toujours en attente pour H2.3 ; déploiement non autorisé. **STOP — aucun nouvel essai `/analyze` sans alignement local confirmé et autorisation distincte.**
+
+---
+
+## 15. Master Prompt V3 — implémentation complète (2026-12-14, phase implémentation uniquement)
+
+Base vérifiée au démarrage : branche `feature/ai-quality` @ `54305c2`, arbre propre hors `backend/scripts/h1_0_f_live_ai_smoke.ts` (exclu des commits). Cette passe **implémente tout le reste possible** de Master Prompt V3 sans exécuter **aucun test**, aucune migration, aucun appel `/analyze`, aucun déploiement (frontière stricte §15 du prompt). Tous les comportements nouveaux sont donc **CODE-REVIEWED / UNVERIFIED** jusqu'à la phase de test séparément autorisée.
+
+- **§1 Scoring H2.3/H2.4 (mécanismes)** : calibration par offre (`scoringWeights` validés : 3 composantes, [0,1], somme 1.0 ; `mandatorySkills` ⊆ requis ; `calibrationTemplate` default/junior/senior/technical — tous résolus aux poids historiques 60/25/15), `scoring_config` + `scoring_version: 2.0` enregistrés par analyse, confiance globale LOW/MEDIUM/HIGH, couvertures preuve vs vérification distinctes (`docs/AI_SCORING.md`). **Aucune valeur calibrée sur CV réels** : H2.3 reste conditionné au dépôt de CV anonymisés dans `eval/private/` (toujours vide, vérifié non suivi par git).
+- **§2 Statuts unifiés** : `MATCH`/`PARTIAL_MATCH`/`NO_EVIDENCE`/`NOT_VERIFIABLE`/`NOT_APPLICABLE` sur chaque ligne `requirements_report` (définitions et règles de transition : `docs/HIREFLOW_BASELINE.md` §16) ; NOT_APPLICABLE = composante non spécifiée, sans gap ni question.
+- **§3 Rapport détaillé H3** : rôles structurés (titre/entreprise/dates/durée/pertinence/compétences du bloc), réalisations mesurables littérales, langues/certifications/projets par section, pages des preuves (`page` 1-based quand l'extracteur fournit les offsets), `interview_structure`. Rien n'est inventé ; l'inconnu reste absent/non vérifiable.
+- **§4 Recruteur** : formulaire d'offre (compétences obligatoires, template, poids %), panneau (statuts unifiés + pages, rôles, réalisations, feedback d'entretien structuré POST/GET autorisé par entreprise), comparaison de candidats même offre via la liste (configuration enregistrée par analyse, aucune auto-classification).
+- **§5 Équité H6** : détection d'attributs protégés à titre informatif uniquement (jamais scorés, jamais inférés pour le genre) ; fixtures contrefactuelles écrites (`ai-service/tests/test_fairness_counterfactual.py`) — **équité non prouvée tant qu'elles n'ont pas tourné**.
+- **§6 Gouvernance** : inventaire, workflow de suppression candidat (`DELETE /api/candidates/me`, cascades + nettoyage fichiers via `storage`, bouton profil), points CNDP 09-08/GDPR pour revue juridique (`docs/DATA_GOVERNANCE.md`) ; aucune conformité légale revendiquée ; rétention automatique et suppression recruteur/export restent à décider.
+- **§7 Historique versionné** : `AIAnalysis` devient une liste (index unique supprimé), chaque `/analyze` crée une ligne avec `scoringVersion`/`scoringConfig` ; `GET /:id/analysis` = dernière version, `GET /:id/analyses` = historique ; migration manuscrite `20261214130000_h2_calibration_history` **non exécutée** (test sur branche Neon requis ; `migrate deploy` au démarrage = couplé au déploiement).
+- **§8 Stockage** : unification F2 déjà livrée (`8baef62`) inchangée ; aucun accès `fs` direct dans les routes CV (vérifié par grep) ; erreurs structurées existantes conservées.
+- **§9 Candidat H7** : historique/statuts existants conservés, carte « Privacy & account » + suppression, messages existants ; multilingue UI inchangée hors périmètre approuvé.
+- **§10 Entretien H8** : questions dérivées des exigences mandatory d'abord (`interview_structure`), feedback structuré persisté (table `InterviewFeedback`), traçabilité exigence/preuve ; aucun résultat d'entretien fabriqué.
+- **§11 Sémantique H4** : étude de faisabilité sans installation (`docs/H4_SEMANTIC_FEASIBILITY.md`) — conclusion : ne pas adopter maintenant ; tailles FR et gains précision/rappel sémantiques UNVERIFIED.
+- **§12 CI** : `.github/workflows/ci.yml` (Prisma validate, typechecks, builds, tests backend sur Postgres + Flask spawn réel, pytest AI + équité, harness eval + `--check-golden`) — **jamais exécuté** (première exécution dans la phase de test suivante).
+- **§13 Production** : revue lecture seule (`docs/PRODUCTION_READINESS.md`) ; aucune configuration touchée ; risques autoDeploy/`migrate deploy` et `STORAGE_DRIVER` effectif UNVERIFIED documentés.
+- **Tests écrits non exécutés** : `ai-service/tests/test_master_prompt_v3.py`, `test_fairness_counterfactual.py`, `backend/src/lib/calibration.test.ts`, `backend/src/routes/analysis-history.test.ts` ; test d'intégration existant mis à jour pour la sémantique d'historique (remplace le test « re-analysis replaces » : vérifie 2 lignes, dernière version, historique) — aucun test supprimé/désactivé.
+- **Conséquence connue pour la phase suivante** : les champs additifs V3 modifient les sorties gelées → re-gel golden explicite requis après vérification des diffs (scores par défaut attendus inchangés hors NOT_APPLICABLE éventuels des corpus sans niveau/formation).
+
+**STOP — phase de test et validation uniquement sur autorisation explicite distincte** (suite complète, équité contrefactuelle, H2.3 CV réels si dépôt effectué, `/analyze` contrôlé si alignement local effectué). Aucun push/merge/déploiement/migration effectué dans cette passe.

@@ -15,6 +15,15 @@ const jobSchema = z.object({
   requirements: z.array(z.string().trim().min(1)).default([]),
   requiredSkills: z.array(skillSchema).default([]),
   preferredSkills: z.array(skillSchema).default([]),
+  scoringWeights: z.object({
+    required_skills: z.number().min(0).max(1),
+    experience: z.number().min(0).max(1),
+    education: z.number().min(0).max(1),
+  }).refine((w) => Math.abs(w.required_skills + w.experience + w.education - 1) < 0.001, {
+    message: 'Scoring weights must sum to 1.0.',
+  }).optional().nullable(),
+  mandatorySkills: z.array(skillSchema).default([]),
+  calibrationTemplate: z.enum(['default', 'junior', 'senior', 'technical']).default('default'),
   location: z.string().min(1, 'Location is required.').max(200),
   employmentType: z.string().min(1, 'Employment type is required.').max(100),
   experienceLevel: z.string().min(1, 'Experience level is required.').max(100),
@@ -216,6 +225,13 @@ router.post('/', authenticate, requireRole('RECRUITER'), async (req: AuthRequest
   const d = parse.data
   const requiredSkills = normalizeSkills(d.requiredSkills)
   const preferredSkills = normalizeSkills(d.preferredSkills)
+  const mandatorySkills = normalizeSkills(d.mandatorySkills || [])
+  {
+    const reqSet = new Set(requiredSkills.map((s) => s.toLowerCase()))
+    if (!mandatorySkills.every((s) => reqSet.has(s.toLowerCase()))) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid input', fields: { mandatorySkills: 'Mandatory skills must be a subset of required skills.' } } })
+    }
+  }
   const deadline = parseDeadline(d.applicationDeadline)
 
   const job = await prisma.job.create({
@@ -228,6 +244,9 @@ router.post('/', authenticate, requireRole('RECRUITER'), async (req: AuthRequest
       requirements: d.requirements,
       requiredSkills,
       preferredSkills,
+      scoringWeights: (d.scoringWeights ?? null) as any,
+      mandatorySkills,
+      calibrationTemplate: d.calibrationTemplate || 'default',
       location: d.location,
       employmentType: d.employmentType,
       experienceLevel: d.experienceLevel,
@@ -272,6 +291,16 @@ router.patch('/:id', authenticate, requireRole('RECRUITER'), async (req: AuthReq
   let preferredSkills = job.preferredSkills
   if (d.requiredSkills !== undefined) { requiredSkills = normalizeSkills(d.requiredSkills); data.requiredSkills = requiredSkills }
   if (d.preferredSkills !== undefined) { preferredSkills = normalizeSkills(d.preferredSkills); data.preferredSkills = preferredSkills }
+  if (d.scoringWeights !== undefined) data.scoringWeights = d.scoringWeights ?? null
+  if (d.calibrationTemplate !== undefined) data.calibrationTemplate = d.calibrationTemplate
+  if (d.mandatorySkills !== undefined || d.requiredSkills !== undefined) {
+    const mandatorySkills = normalizeSkills(d.mandatorySkills ?? job.mandatorySkills ?? [])
+    const reqSet = new Set(requiredSkills.map((s: string) => s.toLowerCase()))
+    if (!mandatorySkills.every((s: string) => reqSet.has(s.toLowerCase()))) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid input', fields: { mandatorySkills: 'Mandatory skills must be a subset of required skills.' } } })
+    }
+    data.mandatorySkills = mandatorySkills
+  }
 
   await prisma.job.update({ where: { id: job.id }, data })
   if (d.requiredSkills !== undefined || d.preferredSkills !== undefined) {
@@ -339,7 +368,7 @@ router.get('/:id/applications', authenticate, requireRole('RECRUITER'), async (r
     prisma.application.count({ where }),
     prisma.application.findMany({
       where,
-      include: { candidate: { select: { name: true } }, aiAnalysis: { select: { id: true } } },
+      include: { candidate: { select: { name: true } }, aiAnalysis: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
       orderBy: { appliedAt: 'desc' }, // submission date newest first; NO score sort
       skip: (page - 1) * pageSize,
       take: pageSize,
@@ -354,7 +383,7 @@ router.get('/:id/applications', authenticate, requireRole('RECRUITER'), async (r
       status: a.status,
       appliedAt: a.appliedAt,
       candidate: { name: a.candidate.name },
-      hasAnalysis: !!a.aiAnalysis,
+      hasAnalysis: Array.isArray(a.aiAnalysis) ? a.aiAnalysis.length > 0 : !!a.aiAnalysis,
     })),
     pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
   })

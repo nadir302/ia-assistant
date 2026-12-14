@@ -207,7 +207,7 @@ describe('Phase 9 - AI integration', () => {
     expect(res.body.analysis.analysis_version).toBe('1.0')
     expect(res.body.analysis.score_breakdown).toBeTruthy()
 
-    const db = await getPrisma().aIAnalysis.findUnique({ where: { applicationId: application.id } })
+    const db = await getPrisma().aIAnalysis.findFirst({ where: { applicationId: application.id }, orderBy: { createdAt: 'desc' } })
     expect(db).toBeTruthy()
     expect(db!.matchScore).toBe(res.body.analysis.matchScore)
     expect(db!.analysisVersion).toBe('1.0')
@@ -218,16 +218,27 @@ describe('Phase 9 - AI integration', () => {
     expect(getRes.body.analysis.matchScore).toBe(res.body.analysis.matchScore)
   })
 
-  it('re-analysis replaces previous result and updates timestamp', async () => {
+  it('re-analysis preserves previous result as versioned history', async () => {
     const app = createApp()
     const { recruiter, application } = await createApplication(app)
     const r1 = await recruiter.agent.post(`/api/applications/${application.id}/analyze`)
     expect(r1.status).toBe(200)
     const r2 = await recruiter.agent.post(`/api/applications/${application.id}/analyze`)
     expect(r2.status).toBe(200)
-    const rows = await getPrisma().aIAnalysis.findMany({ where: { applicationId: application.id } })
-    expect(rows.length).toBe(1)
+    // Versioned history (Master Prompt V3 §7): a new row per analysis, the
+    // previous result is never overwritten.
+    const rows = await getPrisma().aIAnalysis.findMany({ where: { applicationId: application.id }, orderBy: { createdAt: 'asc' } })
+    expect(rows.length).toBe(2)
+    expect(rows[0].id).not.toBe(rows[1].id)
     expect(new Date(r2.body.analysis.createdAt).getTime()).toBeGreaterThanOrEqual(new Date(r1.body.analysis.createdAt).getTime())
+    // Latest-version endpoint returns the newest row; history lists both.
+    const latest = await recruiter.agent.get(`/api/applications/${application.id}/analysis`)
+    expect(latest.status).toBe(200)
+    expect(latest.body.analysis.id).toBe(r2.body.analysis.id)
+    const history = await recruiter.agent.get(`/api/applications/${application.id}/analyses`)
+    expect(history.status).toBe(200)
+    expect(history.body.analyses.length).toBe(2)
+    expect(history.body.analyses[0].id).toBe(r2.body.analysis.id)
   })
 
   it('another company recruiter gets 404', async () => {

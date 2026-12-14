@@ -59,6 +59,22 @@ router.patch('/me', authenticate, requireRole('CANDIDATE'), async (req: AuthRequ
   res.json({ profile: updated })
 })
 
+// DELETE /api/candidates/me (self-deletion: profile, CVs, applications, analyses)
+router.delete('/me', authenticate, requireRole('CANDIDATE'), async (req: AuthRequest, res) => {
+  const profile = await getCandidate(req.user!.userId)
+  if (!profile) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Candidate profile not found.' } })
+  const [cvs, apps] = await Promise.all([
+    prisma.cV.findMany({ where: { candidateId: profile.id }, select: { filePath: true } }),
+    prisma.application.findMany({ where: { candidateId: profile.id }, select: { cvSnapshot: true } }),
+  ])
+  const paths = [...cvs.map((c) => c.filePath), ...apps.map((a) => a.cvSnapshot)].filter(Boolean) as string[]
+  await prisma.user.delete({ where: { id: req.user!.userId } })
+  for (const p of paths) {
+    try { await storage.remove(p) } catch { /* best-effort file cleanup */ }
+  }
+  res.json({ ok: true })
+})
+
 // GET /api/candidates/me/cvs
 router.get('/me/cvs', authenticate, requireRole('CANDIDATE'), async (req: AuthRequest, res) => {
   const profile = await getCandidate(req.user!.userId)

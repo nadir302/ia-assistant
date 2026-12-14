@@ -63,13 +63,18 @@ export function JobForm({
   onSubmit,
   isSubmitting,
 }: {
-  defaultValues?: Partial<JobFormValues> & { requiredSkills?: string[]; preferredSkills?: string[] }
+  defaultValues?: Partial<JobFormValues> & { requiredSkills?: string[]; preferredSkills?: string[]; mandatorySkills?: string[]; calibrationTemplate?: string; scoringWeights?: { required_skills: number; experience: number; education: number } | null }
   submitLabel: string
   onSubmit: (payload: any) => Promise<void>
   isSubmitting?: boolean
 }) {
   const [requiredSkills, setRequiredSkills] = useState<string[]>(defaultValues?.requiredSkills || [])
   const [preferredSkills, setPreferredSkills] = useState<string[]>(defaultValues?.preferredSkills || [])
+  const [mandatorySkills, setMandatorySkills] = useState<string[]>(defaultValues?.mandatorySkills || [])
+  const [calibrationTemplate, setCalibrationTemplate] = useState(defaultValues?.calibrationTemplate || 'default')
+  const [weightSkills, setWeightSkills] = useState(String(Math.round((defaultValues?.scoringWeights?.required_skills ?? 0.6) * 100)))
+  const [weightExperience, setWeightExperience] = useState(String(Math.round((defaultValues?.scoringWeights?.experience ?? 0.25) * 100)))
+  const [weightEducation, setWeightEducation] = useState(String(Math.round((defaultValues?.scoringWeights?.education ?? 0.15) * 100)))
   const { register, handleSubmit, formState: { errors } } = useForm<JobFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -81,6 +86,11 @@ export function JobForm({
 
   const submit = async (values: JobFormValues) => {
     const toList = (t?: string) => (t || '').split('\n').map(s => s.trim()).filter(Boolean)
+    const wSum = Number(weightSkills) + Number(weightExperience) + Number(weightEducation)
+    const scoringWeights = wSum === 100
+      ? { required_skills: Number(weightSkills) / 100, experience: Number(weightExperience) / 100, education: Number(weightEducation) / 100 }
+      : null
+    const reqSet = new Set(requiredSkills.map(s => s.toLowerCase()))
     await onSubmit({
       title: values.title,
       description: values.description,
@@ -88,6 +98,9 @@ export function JobForm({
       requirements: toList(values.requirementsText),
       requiredSkills,
       preferredSkills,
+      scoringWeights,
+      mandatorySkills: mandatorySkills.filter(s => reqSet.has(s.toLowerCase())),
+      calibrationTemplate,
       location: values.location,
       employmentType: values.employmentType,
       experienceLevel: values.experienceLevel,
@@ -163,6 +176,30 @@ export function JobForm({
         <CardContent className="space-y-5">
           <ChipsInput label="Required skills" value={requiredSkills} onChange={setRequiredSkills} placeholder="e.g. React" />
           <ChipsInput label="Preferred skills" value={preferredSkills} onChange={setPreferredSkills} placeholder="e.g. GraphQL" />
+          <ChipsInput label="Mandatory skills (subset of required)" value={mandatorySkills} onChange={setMandatorySkills} placeholder="e.g. React" />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Scoring calibration</CardTitle><CardDescription>Defaults reproduce the historical weights (60/25/15). Weights must sum to 100; the calibration used is recorded with each analysis.</CardDescription></CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2 max-w-xs">
+            <Label htmlFor="calibrationTemplate">Template</Label>
+            <select id="calibrationTemplate" value={calibrationTemplate} onChange={(e) => { setCalibrationTemplate(e.target.value); setWeightSkills('60'); setWeightExperience('25'); setWeightEducation('15') }} className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm">
+              <option value="default">Default (historical)</option>
+              <option value="junior">Junior</option>
+              <option value="senior">Senior</option>
+              <option value="technical">Technical</option>
+            </select>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-2"><Label htmlFor="weightSkills">Skills %</Label><Input id="weightSkills" type="number" min="0" max="100" value={weightSkills} onChange={(e) => setWeightSkills(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="weightExperience">Experience %</Label><Input id="weightExperience" type="number" min="0" max="100" value={weightExperience} onChange={(e) => setWeightExperience(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="weightEducation">Education %</Label><Input id="weightEducation" type="number" min="0" max="100" value={weightEducation} onChange={(e) => setWeightEducation(e.target.value)} /></div>
+          </div>
+          {Number(weightSkills) + Number(weightExperience) + Number(weightEducation) !== 100 && (
+            <p className="text-xs text-red-600">Weights must sum to 100 — otherwise the historical defaults apply.</p>
+          )}
         </CardContent>
       </Card>
 
