@@ -133,3 +133,27 @@ Dans l'ordre, sans jamais transmettre de valeur de secret à l'agent :
 démarrage de H2 sans autorisation explicite. Aucune intervention Render n'a
 été effectuée ; les actions du §6 requièrent l'opérateur et, pour le
 redéploiement et le test `/analyze`, des autorisations distinctes.**
+
+---
+
+## Addendum (2026-12-14, post-diagnostic) — restitution opérateur
+
+L'opérateur a exécuté la procédure (`docs/RENDER_OPERATOR_PROCEDURE.md`) et
+restitué uniquement le résultat de comparaison des clés déployées :
+
+- **Clés déployées backend ↔ AI : `MATCH`** (comparaison masquée dans
+  l'environnement privé de l'opérateur ; aucune valeur communiquée ;
+  aucun changement Render ni redéploiement effectué à cette occasion).
+  Statut : **OPERATOR-REPORTED** — non vérifiable par l'agent, méthode
+  conforme à la procédure.
+- Les fichiers `.env` locaux sont inchangés depuis le diagnostic
+  (horodatages 12-12 et 05-12) : le `MATCH` ne concerne donc pas la paire
+  locale, toujours en **MISMATCH** mesuré, et le rejet du backend local par
+  l'AI déployé (H1.0-F) reste expliqué par une clé locale backend différente
+  de la paire déployée.
+- Conséquence : la chaîne **déployée** backend→AI est vraisemblablement
+  fonctionnelle côté authentification ; le test contrôlé local (plan
+  `docs/ANALYZE_TEST_PLAN.md`) reste conditionné à l'alignement local par
+  l'opérateur et à une autorisation distincte. Les autres champs du
+  formulaire (commits/dates déployés, `STORAGE_DRIVER`) n'ont pas été
+  restitués à ce stade et demeurent **UNVERIFIED**.
