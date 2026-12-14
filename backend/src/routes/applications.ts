@@ -460,6 +460,13 @@ const aiAnalysisSchema = z.object({
     duplication_ratio: z.number().min(0).max(1),
     avg_line_chars: z.number().nonnegative(),
   }).optional(),
+  // H2.1a additive coverage reporting (optional: older AI deployments omit them)
+  score_coverage: z.number().min(0).max(1).nullable().optional(),
+  component_coverage: z.object({
+    required_skills: z.string().optional(),
+    experience: z.string().optional(),
+    education: z.string().optional(),
+  }).nullable().optional(),
 })
 
 type AiAnalysis = z.infer<typeof aiAnalysisSchema>

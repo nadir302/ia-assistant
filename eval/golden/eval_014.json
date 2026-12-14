@@ -1,5 +1,10 @@
 {
   "analysis_version": "1.0",
+  "component_coverage": {
+    "education": "measured",
+    "experience": "measured",
+    "required_skills": "measured"
+  },
   "document_quality": {
     "avg_line_chars": 27.9,
     "chars_per_page": null,
@@ -68,6 +73,7 @@
     "experience": 100,
     "required_skills": 25
   },
+  "score_coverage": 1.0,
   "strengths": [
     "Evidence found for: python.",
     "Experience evidence aligns with the stated level.",

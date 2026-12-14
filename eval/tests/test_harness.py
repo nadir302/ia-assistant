@@ -19,6 +19,8 @@ def test_harness_runs_on_a_small_slice():
     assert results["summary"]["layouts"]["items"] == 1
     assert results["summary"]["layouts"]["ok"] == 1
     assert results["summary"]["document_quality"]["by_status"] == {"OK": 3}
+    assert results["summary"]["score_coverage_summary"]["items"] == 3
+    assert results["summary"]["score_coverage_summary"]["full"] == 3
     assert set(results["analyses"]) == {item["id"] for item in scoped["items"]}
 
 

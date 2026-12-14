@@ -1,5 +1,10 @@
 {
   "analysis_version": "1.0",
+  "component_coverage": {
+    "education": "measured",
+    "experience": "measured",
+    "required_skills": "measured"
+  },
   "document_quality": {
     "avg_line_chars": 33.6,
     "chars_per_page": null,
@@ -68,6 +73,7 @@
     "experience": 14,
     "required_skills": 20
   },
+  "score_coverage": 1.0,
   "strengths": [
     "Evidence found for: javascript.",
     "Education evidence aligns with the stated requirement."

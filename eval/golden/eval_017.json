@@ -1,5 +1,10 @@
 {
   "analysis_version": "1.0",
+  "component_coverage": {
+    "education": "measured",
+    "experience": "measured",
+    "required_skills": "measured"
+  },
   "document_quality": {
     "avg_line_chars": 29.0,
     "chars_per_page": null,
@@ -89,6 +94,7 @@
     "experience": 100,
     "required_skills": 75
   },
+  "score_coverage": 1.0,
   "strengths": [
     "Evidence found for: cypress, playwright, jest, ci/cd.",
     "1 preferred skill(s) also evidenced.",

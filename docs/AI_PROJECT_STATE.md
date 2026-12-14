@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; validation externe contrôlée terminée ; diagnostic H1.0-F clos en lecture seule ; procédure opérateur Render préparée ; **H2 en analyse** (plan `docs/H2_SCORING_PLAN.md`, aucune option de formule approuvée) — auth déployée toujours UNVERIFIED, aucun CV réel validé |
+| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; validation externe contrôlée terminée ; diagnostic H1.0-F clos en lecture seule ; procédure opérateur Render préparée ; **H2.1a terminée** (couverture additive, scores inchangés) ; **H2.1b en attente de décision D1/D2** — auth déployée toujours UNVERIFIED, aucun CV réel validé |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
@@ -25,7 +25,7 @@
 
 ## 1. Phase courante
 
-Aucune phase ne s'exécute actuellement. **H2 attend une autorisation explicite.**
+Aucune phase ne s'exécute actuellement. **H2.1b attend une décision explicite (D1/D2).**
 
 - **H0** est documentaire et partiellement terminé : audit, mesures locales et documentation produits ; dataset annoté de CV réels, smoke tests authentifiés et vérifications de production non réalisés.
 - **H1.0-A → H1.0-F** sont des pré-phases de diagnostic, strictement en lecture seule, consacrées à la connectivité de production et à la configuration du lien Backend → AI. H1.0-F a exécuté un unique appel `/analyze` synthétique depuis un backend local vers le service AI Live.
@@ -504,6 +504,7 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 11. Clôture diagnostique H1.0-F (`docs/INTEGRATION_DIAGNOSTIC_REPORT.md`) : commit AI déployé `342e6cf` ≡ `main` (code pré-H1, vérifié par git), commit backend déployé UNVERIFIED, clés locales en **MISMATCH** booléen (aucune valeur affichée), clés déployées **UNVERIFIED**, `STORAGE_DRIVER` production UNVERIFIED (défaut code `disk`), mécanismes 401/422 CODE-VERIFIED + historique H1.0-F, health 200×2 le 2026-12-14. Aucun `/analyze`, aucune intervention Render.
 12. Procédure opérateur Render préparée (`docs/RENDER_OPERATOR_PROCEDURE.md`) : vérification lecture seule des commits/dates déployés, présence des variables par nom, comparaison des clés `MATCH`/`MISMATCH` dans l'environnement privé de l'opérateur, valeur `STORAGE_DRIVER` et conséquences par pilote, modifications proposées M1–M4 présentées séparément, décisions nécessitant une autorisation distincte listées. Aucune modification effectuée.
 13. H2 lancée en **analyse uniquement** (`docs/H2_SCORING_PLAN.md`) : sémantique de scoring mesurée par sondes (0/0 → 60, plafonds par composantes nulles sur le corpus : 67/200 items), simulations hors-code des options (renormalisation, crédit partiel 50 %), sous-phases H2.1a/H2.1b/H2.2/H2.3 proposées, décisions D1–D5 soumises à l'opérateur. Aucune formule modifiée ; bloqueurs hérités inchangés (auth déployée UNVERIFIED, aucun CV réel).
+14. H2.1a terminée (`docs/H2_1A_COVERAGE_REPORTING.md`) : champs additifs `score_coverage`/`component_coverage` (132 pleines, 68 partielles, moyenne 0,9163 sur le corpus), scores **strictement inchangés** (sections identiques à H1.6, sondes verrouillées), zod additif, golden re-gelés additifs. Décisions D1/D3/D4 toujours en attente — le cas 0/0 vaut toujours 60.
 
 ### En attente d'autorisation explicite
 
@@ -524,7 +525,7 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 
 ## 14. Conclusion
 
-- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais, H1.2 **15 tests AI**, H1.4 **45 tests AI**, H1.5 **30 tests AI**, H1.3 **13 tests AI**, H1.6 **4 tests eval** (138 AI / 32 eval au total).
+- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais, H1.2 **15 tests AI**, H1.4 **45 tests AI**, H1.5 **30 tests AI**, H1.3 **13 tests AI**, H1.6 **4 tests eval**, H2.1a **7 tests AI** (145 AI / 32 eval au total).
 - Le moteur AI est déterministe (200/200 sur le corpus étendu), ses preuves sont exactes (1114/1114 sous-chaînes), sa qualité documentaire est mesurée/refusable, ses compétences sont fiabilisées (précision corpus 1,0, formation 200/200), ses injections sont détectées/neutralisées en FR/EN (Δ score 0) et son extraction gère tableaux, sidebars et furniture répété. Réserve maintenue : corpus **100 % synthétique (200 cas)**, aucune garantie de production sans CV réels.
 - Le lien Backend → AI est entièrement **CODE-VERIFIED**, mais aucun élément de ce lien n'est **RUNTIME-VERIFIED** : HTTP 500 `AI_SERVICE_ERROR` en H1.0-F.
 - **H1.1 a produit une mesure gelée et reproductible** (`eval/baseline/h1_1_baseline.json`, `eval/golden/manifest.json`) : chaque correction de H1.2 → H1.6 sera jugée par différence, pas par impression.
@@ -533,5 +534,6 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 - **H1.5 a structuré la protection anti-injection sans toucher aux scores** : détection FR/EN directe/indirecte/obfusquée/multiligne (FR 0/3 → 3/3), détections tracées (motif/confiance/langue/action), neutralisation par phrase avec garde documentaire (les lignes légitimes ne sont plus supprimées) ; Δ score 0 partout, sections non-injection identiques à H1.4, re-baseline minimale.
 - **H1.3 a fiabilisé l'extraction sans toucher au reste** : tableaux réglés et sans bordures en lignes cohérentes (années restaurées), sidebar en colonnes pures, en-têtes/pieds répétés retirés, doublons collapsés ; corpus et golden **strictement inchangés** vs H1.5 (vérifié sans re-gel).
 - **H1.6 a étendu la mesure sans toucher au moteur** : corpus 200 cas (40 % FR, 20 catégories), précision 1,0 / rappel 0,9928 / F1 0,9964 globaux (EN 1,0 ; FR 0,9908 — 3 FN `tiny`), négation FP 0/149, formation 200/200, injection 32/32 Δ 0, non-régression 60 cas identique, golden inchangés hors manifest. Étude spaCy FR : non-adoption recommandée (décision réservée).
+- **H2.1a ajoute la couverture sans changer les scores** : `score_coverage` + statuts par composante (moyenne 0,9163 sur le corpus ; le plafond silencieux devient lisible), scores prouvés identiques (sondes verrouillées, sections corpus inchangées), golden re-gelés additifs. Décisions D1 (0/0), D3 (crédit partiel), D4 (bonus) toujours en attente.
 
-**État global : H1 TERMINÉE + VALIDATION EXTERNE + DIAGNOSTIC + PROCÉDURE TERMINÉS — H2 EN ANALYSE (PLAN PRÊT, AUCUNE OPTION APPROUVÉE).** Aucune modification de formule/poids/seuil avant approbation explicite des options D1–D5 et autorisation de H2.1a ; l'authentification déployée reste UNVERIFIED et aucun CV réel n'a été validé. **STOP — aucune implémentation H2 sans cette approbation.**
+**État global : H2.1A TERMINÉE — H2.1B EN ATTENTE DE DÉCISION (D1/D2).** Aucune modification de formule/poids/seuil avant approbation explicite ; l'authentification déployée reste UNVERIFIED et aucun CV réel n'a été validé. **STOP — aucune implémentation H2.1b sans cette approbation.**

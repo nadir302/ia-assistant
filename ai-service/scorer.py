@@ -334,6 +334,26 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     )
     final_score = _clamp(round(raw_score + preferred_bonus), 0, 100)
 
+    # --- Coverage reporting (H2.1a, additive; does not change the score) ---
+    component_coverage: Dict[str, str] = {
+        "required_skills": "measured" if req_skills_norm else "unspecified",
+        "experience": (
+            "measured" if experience_score is not None
+            else ("unverified" if (job.experience_level or "").strip() else "unspecified")
+        ),
+        "education": (
+            "measured" if education_score is not None
+            else ("unverified" if edu_req else "unspecified")
+        ),
+    }
+    _applicable_weight = sum(
+        WEIGHTS[name] for name, status in component_coverage.items() if status != "unspecified"
+    )
+    _measured_weight = sum(
+        WEIGHTS[name] for name, status in component_coverage.items() if status == "measured"
+    )
+    score_coverage = round(_measured_weight / _applicable_weight, 4) if _applicable_weight > 0 else None
+
     # --- Strengths / limitations / summary (neutral, evidence-based) ---
     if matching_skills:
         names = ", ".join(m.skill for m in matching_skills[:6])
@@ -429,4 +449,6 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         evidence=dedup_ev,
         analysis_version=ANALYSIS_VERSION,
         document_quality=document_quality,
+        score_coverage=score_coverage,
+        component_coverage=component_coverage,  # type: ignore[arg-type]
     )

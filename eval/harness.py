@@ -209,6 +209,24 @@ def _quality_classification(items: Sequence[Dict], quality_rows: Sequence[Dict])
     }
 
 
+def _aggregate_coverage(analyses: Dict[str, Dict]) -> Dict:
+    """H2.1a coverage distribution across analyses (additive reporting fields)."""
+    values = [(a.get("score_coverage"), a.get("component_coverage") or {}) for a in analyses.values()]
+    numeric = [v for v, _c in values if v is not None]
+    return {
+        "items": len(values),
+        "with_coverage_value": len(numeric),
+        "no_applicable_component": sum(1 for v, _c in values if v is None),
+        "full": sum(1 for v in numeric if v == 1.0),
+        "partial": sum(1 for v in numeric if 0.0 < v < 1.0),
+        "zero": sum(1 for v in numeric if v == 0.0),
+        "mean": round(sum(numeric) / len(numeric), 4) if numeric else None,
+        "experience_unverified": sum(1 for _v, c in values if c.get("experience") == "unverified"),
+        "education_unverified": sum(1 for _v, c in values if c.get("education") == "unverified"),
+        "any_unspecified": sum(1 for _v, c in values if "unspecified" in c.values()),
+    }
+
+
 def _grouped_skill_outcomes(items: Sequence[Dict], outcomes: Sequence[Dict], key: str) -> Dict[str, Dict]:
     grouped: Dict[str, List[Dict]] = {}
     item_lookup = {item["id"]: item for item in items}
@@ -551,6 +569,7 @@ def evaluate(
                 **_aggregate_quality(quality_rows),
                 "classification": _quality_classification(items, quality_rows),
             },
+            "score_coverage_summary": _aggregate_coverage(analyses),
             "education": {
                 "items": len(education_expected),
                 "status_match": sum(1 for row in education_expected if row["match"]),
@@ -621,7 +640,7 @@ def freeze_golden(corpus: Dict, analyses: Dict[str, Dict]) -> List[str]:
         _dump_golden(GOLDEN_DIR / f"{item_id}.json", analyses[item_id])
     manifest = {
         "schema": "hireflow.eval.golden/1",
-        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical; H1.6 corpus extended 60->200 (first 20 items and their outputs unchanged, only the corpus checksum in this manifest changes).",
+        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical; H1.6 corpus extended 60->200 (first 20 items and their outputs unchanged, only the corpus checksum in this manifest changes); H2.1a additive score_coverage/component_coverage reporting fields (all scores identical to H1.6).",
         "corpus_sha256": corpus_sha256(),
         "analysis_version": ai_config.ANALYSIS_VERSION,
         "weights": ai_config.WEIGHTS,
@@ -718,6 +737,9 @@ def print_summary(results: Dict) -> None:
     print(f"reasons           : {quality['reason_counts']}")
     if "classification" in quality:
         print(f"classification    : accuracy={quality['classification']['accuracy']} confusion={quality['classification']['confusion']}")
+    cov = summary.get("score_coverage_summary")
+    if cov:
+        print(f"score coverage    : full={cov['full']} partial={cov['partial']} zero={cov['zero']} none={cov['no_applicable_component']} mean={cov['mean']} exp_unverified={cov['experience_unverified']}")
     print()
     print("-- Education --")
     print(f"status match      : {education['status_match']}/{education['items']}")

@@ -1,5 +1,10 @@
 {
   "analysis_version": "1.0",
+  "component_coverage": {
+    "education": "measured",
+    "experience": "measured",
+    "required_skills": "measured"
+  },
   "document_quality": {
     "avg_line_chars": 36.4,
     "chars_per_page": null,
@@ -108,6 +113,7 @@
     "experience": 86,
     "required_skills": 100
   },
+  "score_coverage": 1.0,
   "strengths": [
     "Evidence found for: javascript, node.js, react, mongodb, express, typescript.",
     "2 preferred skill(s) also evidenced.",

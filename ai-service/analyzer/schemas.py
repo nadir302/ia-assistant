@@ -1,4 +1,4 @@
-from typing import List, Optional, Literal
+from typing import Dict, List, Optional, Literal
 from pydantic import BaseModel, Field
 
 
@@ -98,3 +98,8 @@ class AnalysisResult(BaseModel):
     analysis_version: str
     # Additive in H1.2; always populated by scorer.analyze_cv_text.
     document_quality: Optional[DocumentQuality] = None
+    # Additive in H2.1a (reporting only, no score change): fraction of the
+    # applicable component weight that was actually measured, and per-component
+    # coverage status. None when no component is applicable.
+    score_coverage: Optional[float] = Field(default=None, ge=0, le=1)
+    component_coverage: Optional[Dict[str, Literal["measured", "unverified", "unspecified"]]] = None

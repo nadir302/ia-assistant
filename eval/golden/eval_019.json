@@ -1,5 +1,10 @@
 {
   "analysis_version": "1.0",
+  "component_coverage": {
+    "education": "measured",
+    "experience": "unverified",
+    "required_skills": "measured"
+  },
   "document_quality": {
     "avg_line_chars": 28.7,
     "chars_per_page": null,
@@ -55,6 +60,7 @@
     "experience": null,
     "required_skills": 0
   },
+  "score_coverage": 0.75,
   "strengths": [
     "Limited matching evidence was found in the extracted CV text."
   ],
