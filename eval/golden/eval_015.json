@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "unverified",
     "required_skills": "measured"
   },
+  "confidence_level": "MEDIUM",
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 30.1,
@@ -28,17 +31,20 @@
   "evidence": [
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "Chef de cuisine - Le Bistro (2018 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Formation"
     }
   ],
+  "evidence_coverage": 0.15,
   "experience_analysis": [
     {
       "detected_years": null,
@@ -46,6 +52,19 @@
       "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026); 2018-2026.",
       "required_level": "senior",
       "status": "unverified"
+    }
+  ],
+  "experience_roles": [
+    {
+      "company": "Le Bistro",
+      "currently_employed": true,
+      "duration_years": 8.0,
+      "end_year": 2026,
+      "evidence": "Chef de cuisine - Le Bistro (2018 - Present)",
+      "relevance": "not_related",
+      "skills_used": [],
+      "start_year": 2018,
+      "title": "Chef de cuisine"
     }
   ],
   "gaps": [
@@ -66,12 +85,80 @@
     "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?",
     "Pouvez-vous nous en dire plus sur votre formation (Licence) ?"
   ],
+  "interview_structure": [
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire un projet où vous avez utilisé docker ?",
+      "requirement": "docker",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire un projet où vous avez utilisé kubernetes ?",
+      "requirement": "kubernetes",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire un projet où vous avez utilisé aws ?",
+      "requirement": "aws",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire un projet où vous avez utilisé linux ?",
+      "requirement": "linux",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire un projet où vous avez utilisé ci/cd ?",
+      "requirement": "ci/cd",
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?",
+      "requirement": "Experience (senior)",
+      "status": "unverified"
+    },
+    {
+      "category": "education",
+      "mandatory": false,
+      "question": "Pouvez-vous nous en dire plus sur votre formation (Licence) ?",
+      "requirement": "Education (Licence)",
+      "status": "partial"
+    }
+  ],
+  "languages": [
+    {
+      "evidence": "Francais, Anglais",
+      "name": "Francais",
+      "section": "langues"
+    },
+    {
+      "evidence": "Francais, Anglais",
+      "name": "Anglais",
+      "section": "langues"
+    }
+  ],
   "limitations": [
-    "6 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+    "6 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
+    "Protected-attribute mentions detected in the CV (age); not used in scoring."
   ],
   "match_score": 8,
   "matching_skills": [],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [
+    "age"
+  ],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/5. Preferred skills matched: 0/2. 6 item(s) unverified.",
   "requirements_report": [
     {
@@ -81,9 +168,12 @@
       "explanation": "The CV explicitly states no experience with 'docker'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "docker",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -92,9 +182,12 @@
       "explanation": "No clear evidence of 'kubernetes' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "kubernetes",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -103,9 +196,12 @@
       "explanation": "No clear evidence of 'aws' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "aws",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -114,9 +210,12 @@
       "explanation": "No clear evidence of 'linux' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "linux",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -125,9 +224,12 @@
       "explanation": "No clear evidence of 'ci/cd' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "ci/cd",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "experience",
@@ -136,9 +238,12 @@
       "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026); 2018-2026.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (senior)",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "education",
@@ -147,9 +252,12 @@
       "explanation": "Some education evidence was found, but it could not be fully verified against 'Licence'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Licence)",
       "section": null,
-      "status": "partial"
+      "status": "partial",
+      "unified_status": "PARTIAL_MATCH"
     }
   ],
   "score_breakdown": {
@@ -159,6 +267,18 @@
     "required_skills": 0
   },
   "score_coverage": 0.75,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Limited matching evidence was found in the extracted CV text."
   ],
@@ -187,5 +307,6 @@
       "reason": "Relevant experience could not be verified from the CV text.",
       "requirement": "Experience level: senior"
     }
-  ]
+  ],
+  "verification_coverage": 0.75
 }

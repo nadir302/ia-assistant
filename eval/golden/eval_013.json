@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "measured",
     "required_skills": "measured"
   },
+  "confidence_level": "MEDIUM",
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 31.4,
@@ -28,23 +31,27 @@
   "evidence": [
     {
       "kind": "declared",
+      "page": null,
       "section": "skills",
       "skill": "python",
       "text": "Python, Flask, Postgres, Redis, Communication and Agile"
     },
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "Backend Python Developer - Atlas Labs (2022 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Master of Science in Software Engineering"
     }
   ],
+  "evidence_coverage": 0.76,
   "experience_analysis": [
     {
       "detected_years": 4.0,
@@ -54,6 +61,23 @@
       "status": "matched"
     }
   ],
+  "experience_roles": [
+    {
+      "company": "Atlas Labs",
+      "currently_employed": true,
+      "duration_years": 4.0,
+      "end_year": 2026,
+      "evidence": "Backend Python Developer - Atlas Labs (2022 - Present)",
+      "relevance": "relevant",
+      "skills_used": [
+        "flask",
+        "postgresql",
+        "python"
+      ],
+      "start_year": 2022,
+      "title": "Backend Python Developer"
+    }
+  ],
   "gaps": [
     "No verified evidence for required skill 'sql'.",
     "No verified evidence for required skill 'docker'."
@@ -61,6 +85,34 @@
   "interview_questions": [
     "Can you describe a project where you used sql?",
     "Can you describe a project where you used docker?"
+  ],
+  "interview_structure": [
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used sql?",
+      "requirement": "sql",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used docker?",
+      "requirement": "docker",
+      "status": "unverified"
+    }
+  ],
+  "languages": [
+    {
+      "evidence": "English, French",
+      "name": "English",
+      "section": "languages"
+    },
+    {
+      "evidence": "English, French",
+      "name": "French",
+      "section": "languages"
+    }
   ],
   "limitations": [
     "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
@@ -97,6 +149,8 @@
     }
   ],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 77/100 (v1.0). Required skills matched: 3/5. Preferred skills matched: 1/3. 2 item(s) unverified.",
   "requirements_report": [
     {
@@ -106,9 +160,12 @@
       "explanation": "Evidence found for 'python'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "python",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -117,9 +174,12 @@
       "explanation": "Evidence found for 'flask'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "flask",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -128,9 +188,12 @@
       "explanation": "Evidence found for 'postgresql'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "postgresql",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -139,9 +202,12 @@
       "explanation": "The CV explicitly states no experience with 'sql'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "sql",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -150,9 +216,12 @@
       "explanation": "No clear evidence of 'docker' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "docker",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "experience",
@@ -161,9 +230,12 @@
       "explanation": "Detected approximately 4 years of relevant experience, which meets the 'mid' expectation (~3+ years).",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (mid)",
       "section": null,
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "education",
@@ -172,9 +244,12 @@
       "explanation": "Education evidence found that aligns with 'Master's degree'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Master's degree)",
       "section": null,
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     }
   ],
   "score_breakdown": {
@@ -184,6 +259,18 @@
     "required_skills": 60
   },
   "score_coverage": 1.0,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Evidence found for: python, flask, postgresql, redis.",
     "1 preferred skill(s) also evidenced.",
@@ -199,5 +286,6 @@
       "reason": "No clear evidence of 'docker' was found in the CV text (unverified, not confirmed absent).",
       "requirement": "docker"
     }
-  ]
+  ],
+  "verification_coverage": 1.0
 }

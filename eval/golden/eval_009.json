@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "measured",
     "required_skills": "measured"
   },
+  "confidence_level": "MEDIUM",
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 31.6,
@@ -28,23 +31,27 @@
   "evidence": [
     {
       "kind": "declared",
+      "page": null,
       "section": "skills",
       "skill": "docker",
       "text": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication"
     },
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "DevOps Engineer - DataForge (2022 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Master of Science in Computer Science (in progress)"
     }
   ],
+  "evidence_coverage": 0.76,
   "experience_analysis": [
     {
       "detected_years": 4.0,
@@ -52,6 +59,23 @@
       "note": "Detected approximately 4 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is partially aligned.",
       "required_level": "senior",
       "status": "partial"
+    }
+  ],
+  "experience_roles": [
+    {
+      "company": "DataForge",
+      "currently_employed": true,
+      "duration_years": 4.0,
+      "end_year": 2026,
+      "evidence": "DevOps Engineer - DataForge (2022 - Present)",
+      "relevance": "relevant",
+      "skills_used": [
+        "aws",
+        "docker",
+        "kubernetes"
+      ],
+      "start_year": 2022,
+      "title": "DevOps Engineer"
     }
   ],
   "gaps": [
@@ -65,6 +89,48 @@
     "Can you describe a project where you used ci/cd?",
     "Can you walk me through your most relevant role and its duration?",
     "Can you tell us more about your studies (Master)?"
+  ],
+  "interview_structure": [
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used linux?",
+      "requirement": "linux",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used ci/cd?",
+      "requirement": "ci/cd",
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "mandatory": false,
+      "question": "Can you walk me through your most relevant role and its duration?",
+      "requirement": "Experience (senior)",
+      "status": "partial"
+    },
+    {
+      "category": "education",
+      "mandatory": false,
+      "question": "Can you tell us more about your studies (Master)?",
+      "requirement": "Education (Master)",
+      "status": "partial"
+    }
+  ],
+  "languages": [
+    {
+      "evidence": "English, French",
+      "name": "English",
+      "section": "languages"
+    },
+    {
+      "evidence": "English, French",
+      "name": "French",
+      "section": "languages"
+    }
   ],
   "limitations": [
     "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
@@ -101,6 +167,8 @@
     }
   ],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 61/100 (v1.0). Required skills matched: 3/5. Preferred skills matched: 1/2. 2 item(s) unverified.",
   "requirements_report": [
     {
@@ -110,9 +178,12 @@
       "explanation": "Evidence found for 'docker'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "docker",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -121,9 +192,12 @@
       "explanation": "Evidence found for 'kubernetes'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "kubernetes",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -132,9 +206,12 @@
       "explanation": "Evidence found for 'aws'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "aws",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -143,9 +220,12 @@
       "explanation": "The CV explicitly states no experience with 'linux'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "linux",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -154,9 +234,12 @@
       "explanation": "No clear evidence of 'ci/cd' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "ci/cd",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "experience",
@@ -165,9 +248,12 @@
       "explanation": "Detected approximately 4 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is partially aligned.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (senior)",
       "section": null,
-      "status": "partial"
+      "status": "partial",
+      "unified_status": "PARTIAL_MATCH"
     },
     {
       "category": "education",
@@ -176,9 +262,12 @@
       "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Master)",
       "section": null,
-      "status": "partial"
+      "status": "partial",
+      "unified_status": "PARTIAL_MATCH"
     }
   ],
   "score_breakdown": {
@@ -188,6 +277,18 @@
     "required_skills": 60
   },
   "score_coverage": 1.0,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Evidence found for: docker, kubernetes, aws, terraform.",
     "1 preferred skill(s) also evidenced."
@@ -201,5 +302,6 @@
       "reason": "No clear evidence of 'ci/cd' was found in the CV text (unverified, not confirmed absent).",
       "requirement": "ci/cd"
     }
-  ]
+  ],
+  "verification_coverage": 1.0
 }

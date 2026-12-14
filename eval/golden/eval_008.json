@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "measured",
     "required_skills": "measured"
   },
+  "confidence_level": "HIGH",
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 29.9,
@@ -28,23 +31,27 @@
   "evidence": [
     {
       "kind": "declared",
+      "page": null,
       "section": "skills",
       "skill": "python",
       "text": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile"
     },
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "Data Analyst - PixelWorks (2020 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Master of Science in Data Science"
     }
   ],
+  "evidence_coverage": 1.0,
   "experience_analysis": [
     {
       "detected_years": 6.0,
@@ -54,8 +61,38 @@
       "status": "matched"
     }
   ],
+  "experience_roles": [
+    {
+      "company": "PixelWorks",
+      "currently_employed": true,
+      "duration_years": 6.0,
+      "end_year": 2026,
+      "evidence": "Data Analyst - PixelWorks (2020 - Present)",
+      "relevance": "relevant",
+      "skills_used": [
+        "numpy",
+        "pandas",
+        "python"
+      ],
+      "start_year": 2020,
+      "title": "Data Analyst"
+    }
+  ],
   "gaps": [],
   "interview_questions": [],
+  "interview_structure": [],
+  "languages": [
+    {
+      "evidence": "English, French",
+      "name": "English",
+      "section": "languages"
+    },
+    {
+      "evidence": "English, French",
+      "name": "French",
+      "section": "languages"
+    }
+  ],
   "limitations": [],
   "match_score": 100,
   "matching_skills": [
@@ -103,6 +140,8 @@
     }
   ],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 4/4. Preferred skills matched: 2/2.",
   "requirements_report": [
     {
@@ -112,9 +151,12 @@
       "explanation": "Evidence found for 'python'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "python",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -123,9 +165,12 @@
       "explanation": "Evidence found for 'pandas'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "pandas",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -134,9 +179,12 @@
       "explanation": "Evidence found for 'numpy'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "numpy",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -145,9 +193,12 @@
       "explanation": "Evidence found for 'sql'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "sql",
       "section": "skills",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "experience",
@@ -156,9 +207,12 @@
       "explanation": "Detected approximately 6 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (junior)",
       "section": null,
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "education",
@@ -167,9 +221,12 @@
       "explanation": "Education evidence found that aligns with 'Master's degree'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Master's degree)",
       "section": null,
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     }
   ],
   "score_breakdown": {
@@ -179,11 +236,24 @@
     "required_skills": 100
   },
   "score_coverage": 1.0,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Evidence found for: python, pandas, numpy, sql, machine learning, nlp.",
     "2 preferred skill(s) also evidenced.",
     "Experience evidence aligns with the stated level.",
     "Education evidence aligns with the stated requirement."
   ],
-  "unverified_requirements": []
+  "unverified_requirements": [],
+  "verification_coverage": 1.0
 }

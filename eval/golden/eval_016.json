@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "measured",
     "required_skills": "measured"
   },
+  "confidence_level": "HIGH",
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 36.4,
@@ -28,23 +31,27 @@
   "evidence": [
     {
       "kind": "declared",
+      "page": null,
       "section": "competences",
       "skill": "javascript",
       "text": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication"
     },
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Licence en informatique"
     }
   ],
+  "evidence_coverage": 1.0,
   "experience_analysis": [
     {
       "detected_years": 6.0,
@@ -54,13 +61,53 @@
       "status": "partial"
     }
   ],
+  "experience_roles": [
+    {
+      "company": "CloudNine",
+      "currently_employed": true,
+      "duration_years": 6.0,
+      "end_year": 2026,
+      "evidence": "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)",
+      "relevance": "relevant",
+      "skills_used": [
+        "javascript",
+        "node.js",
+        "react"
+      ],
+      "start_year": 2020,
+      "title": "Developpeur Fullstack JavaScript"
+    }
+  ],
   "gaps": [
     "No verified relevant experience for the stated level."
   ],
   "interview_questions": [
     "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?"
   ],
-  "limitations": [],
+  "interview_structure": [
+    {
+      "category": "experience",
+      "mandatory": false,
+      "question": "Pouvez-vous décrire votre expérience la plus pertinente et sa durée ?",
+      "requirement": "Experience (lead)",
+      "status": "partial"
+    }
+  ],
+  "languages": [
+    {
+      "evidence": "Francais, Anglais",
+      "name": "Francais",
+      "section": "langues"
+    },
+    {
+      "evidence": "Francais, Anglais",
+      "name": "Anglais",
+      "section": "langues"
+    }
+  ],
+  "limitations": [
+    "Protected-attribute mentions detected in the CV (age); not used in scoring."
+  ],
   "match_score": 98,
   "matching_skills": [
     {
@@ -114,6 +161,10 @@
     }
   ],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [
+    "age"
+  ],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 98/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 2/2.",
   "requirements_report": [
     {
@@ -123,9 +174,12 @@
       "explanation": "Evidence found for 'javascript'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "javascript",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -134,9 +188,12 @@
       "explanation": "Evidence found for 'node.js'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "node.js",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -145,9 +202,12 @@
       "explanation": "Evidence found for 'react'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "react",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -156,9 +216,12 @@
       "explanation": "Evidence found for 'mongodb'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "mongodb",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -167,9 +230,12 @@
       "explanation": "Evidence found for 'express'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "express",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "experience",
@@ -178,9 +244,12 @@
       "explanation": "Detected approximately 6 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is partially aligned.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (lead)",
       "section": null,
-      "status": "partial"
+      "status": "partial",
+      "unified_status": "PARTIAL_MATCH"
     },
     {
       "category": "education",
@@ -189,9 +258,12 @@
       "explanation": "Education evidence found that aligns with 'Licence'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Licence)",
       "section": null,
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     }
   ],
   "score_breakdown": {
@@ -201,10 +273,23 @@
     "required_skills": 100
   },
   "score_coverage": 1.0,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Evidence found for: javascript, node.js, react, mongodb, express, typescript.",
     "2 preferred skill(s) also evidenced.",
     "Education evidence aligns with the stated requirement."
   ],
-  "unverified_requirements": []
+  "unverified_requirements": [],
+  "verification_coverage": 1.0
 }

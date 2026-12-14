@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "measured",
     "required_skills": "measured"
   },
+  "confidence_level": "HIGH",
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 34.0,
@@ -28,23 +31,27 @@
   "evidence": [
     {
       "kind": "declared",
+      "page": null,
       "section": "competences",
       "skill": "react",
       "text": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication"
     },
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "Developpeur Frontend - NovaTech (2020 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Master en informatique (en cours)"
     }
   ],
+  "evidence_coverage": 1.0,
   "experience_analysis": [
     {
       "detected_years": 6.0,
@@ -54,13 +61,53 @@
       "status": "matched"
     }
   ],
+  "experience_roles": [
+    {
+      "company": "NovaTech",
+      "currently_employed": true,
+      "duration_years": 6.0,
+      "end_year": 2026,
+      "evidence": "Developpeur Frontend - NovaTech (2020 - Present)",
+      "relevance": "relevant",
+      "skills_used": [
+        "javascript",
+        "react",
+        "typescript"
+      ],
+      "start_year": 2020,
+      "title": "Developpeur Frontend"
+    }
+  ],
   "gaps": [
     "Education requirement 'Master' not verified."
   ],
   "interview_questions": [
     "Pouvez-vous nous en dire plus sur votre formation (Master) ?"
   ],
-  "limitations": [],
+  "interview_structure": [
+    {
+      "category": "education",
+      "mandatory": false,
+      "question": "Pouvez-vous nous en dire plus sur votre formation (Master) ?",
+      "requirement": "Education (Master)",
+      "status": "partial"
+    }
+  ],
+  "languages": [
+    {
+      "evidence": "Francais, Anglais",
+      "name": "Francais",
+      "section": "langues"
+    },
+    {
+      "evidence": "Francais, Anglais",
+      "name": "Anglais",
+      "section": "langues"
+    }
+  ],
+  "limitations": [
+    "Protected-attribute mentions detected in the CV (age); not used in scoring."
+  ],
   "match_score": 92,
   "matching_skills": [
     {
@@ -121,6 +168,10 @@
     }
   ],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [
+    "age"
+  ],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 92/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 3/3.",
   "requirements_report": [
     {
@@ -130,9 +181,12 @@
       "explanation": "Evidence found for 'react'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "react",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -141,9 +195,12 @@
       "explanation": "Evidence found for 'typescript'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "typescript",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -152,9 +209,12 @@
       "explanation": "Evidence found for 'javascript'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "javascript",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -163,9 +223,12 @@
       "explanation": "Evidence found for 'css'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "css",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "skill",
@@ -174,9 +237,12 @@
       "explanation": "Evidence found for 'html'.",
       "found": null,
       "kind": "declared",
+      "mandatory": false,
+      "page": null,
       "requirement": "html",
       "section": "competences",
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "experience",
@@ -185,9 +251,12 @@
       "explanation": "Detected approximately 6 years of relevant experience, which meets the 'senior' expectation (~5+ years).",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (senior)",
       "section": null,
-      "status": "matched"
+      "status": "matched",
+      "unified_status": "MATCH"
     },
     {
       "category": "education",
@@ -196,9 +265,12 @@
       "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Master)",
       "section": null,
-      "status": "partial"
+      "status": "partial",
+      "unified_status": "PARTIAL_MATCH"
     }
   ],
   "score_breakdown": {
@@ -208,10 +280,23 @@
     "required_skills": 100
   },
   "score_coverage": 1.0,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Evidence found for: react, typescript, javascript, css, html, next.js.",
     "3 preferred skill(s) also evidenced.",
     "Experience evidence aligns with the stated level."
   ],
-  "unverified_requirements": []
+  "unverified_requirements": [],
+  "verification_coverage": 1.0
 }

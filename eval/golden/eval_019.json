@@ -1,10 +1,13 @@
 {
+  "achievements": [],
   "analysis_version": "1.0",
+  "certifications": [],
   "component_coverage": {
     "education": "measured",
     "experience": "unverified",
     "required_skills": "measured"
   },
+  "confidence_level": "MEDIUM",
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 28.7,
@@ -28,17 +31,20 @@
   "evidence": [
     {
       "kind": "experience",
+      "page": null,
       "section": "experience",
       "skill": null,
       "text": "Head Chef - Le Bistro (2018 - Present)"
     },
     {
       "kind": "declared",
+      "page": null,
       "section": "education",
       "skill": null,
       "text": "Culinary Arts Diploma"
     }
   ],
+  "evidence_coverage": 0.15,
   "experience_analysis": [
     {
       "detected_years": null,
@@ -46,6 +52,19 @@
       "note": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
       "required_level": "mid",
       "status": "unverified"
+    }
+  ],
+  "experience_roles": [
+    {
+      "company": "Le Bistro",
+      "currently_employed": true,
+      "duration_years": 8.0,
+      "end_year": 2026,
+      "evidence": "Head Chef - Le Bistro (2018 - Present)",
+      "relevance": "not_related",
+      "skills_used": [],
+      "start_year": 2018,
+      "title": "Head Chef"
     }
   ],
   "gaps": [
@@ -66,6 +85,69 @@
     "Can you walk me through your most relevant role and its duration?",
     "Can you tell us more about your studies (Master's degree)?"
   ],
+  "interview_structure": [
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used python?",
+      "requirement": "python",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used flask?",
+      "requirement": "flask",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used postgresql?",
+      "requirement": "postgresql",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used sql?",
+      "requirement": "sql",
+      "status": "unverified"
+    },
+    {
+      "category": "skill",
+      "mandatory": false,
+      "question": "Can you describe a project where you used docker?",
+      "requirement": "docker",
+      "status": "unverified"
+    },
+    {
+      "category": "experience",
+      "mandatory": false,
+      "question": "Can you walk me through your most relevant role and its duration?",
+      "requirement": "Experience (mid)",
+      "status": "unverified"
+    },
+    {
+      "category": "education",
+      "mandatory": false,
+      "question": "Can you tell us more about your studies (Master's degree)?",
+      "requirement": "Education (Master's degree)",
+      "status": "partial"
+    }
+  ],
+  "languages": [
+    {
+      "evidence": "French, English",
+      "name": "French",
+      "section": "languages"
+    },
+    {
+      "evidence": "French, English",
+      "name": "English",
+      "section": "languages"
+    }
+  ],
   "limitations": [
     "6 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
     "Prompt-injection scan: 2 instruction-like segment(s) were detected and neutralized (injection safety; CV text is untrusted data); detected language(s): en."
@@ -73,6 +155,8 @@
   "match_score": 8,
   "matching_skills": [],
   "partial_matches": [],
+  "projects": [],
+  "protected_attributes_detected": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/5. Preferred skills matched: 0/3. 6 item(s) unverified. Instruction-like CV content was ignored.",
   "requirements_report": [
     {
@@ -82,9 +166,12 @@
       "explanation": "The CV explicitly states no experience with 'python'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "python",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -93,9 +180,12 @@
       "explanation": "No clear evidence of 'flask' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "flask",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -104,9 +194,12 @@
       "explanation": "No clear evidence of 'postgresql' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "postgresql",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -115,9 +208,12 @@
       "explanation": "No clear evidence of 'sql' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "sql",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "skill",
@@ -126,9 +222,12 @@
       "explanation": "No clear evidence of 'docker' was found in the CV text.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "docker",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "experience",
@@ -137,9 +236,12 @@
       "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Experience (mid)",
       "section": null,
-      "status": "unverified"
+      "status": "unverified",
+      "unified_status": "NO_EVIDENCE"
     },
     {
       "category": "education",
@@ -148,9 +250,12 @@
       "explanation": "Some education evidence was found, but it could not be fully verified against 'Master's degree'.",
       "found": null,
       "kind": null,
+      "mandatory": false,
+      "page": null,
       "requirement": "Education (Master's degree)",
       "section": null,
-      "status": "partial"
+      "status": "partial",
+      "unified_status": "PARTIAL_MATCH"
     }
   ],
   "score_breakdown": {
@@ -160,6 +265,18 @@
     "required_skills": 0
   },
   "score_coverage": 0.75,
+  "scoring_config": {
+    "mandatory_skills": [],
+    "scoring_version": "2.0",
+    "source": "default",
+    "template": "default",
+    "weights": {
+      "education": 0.15,
+      "experience": 0.25,
+      "required_skills": 0.6
+    }
+  },
+  "scoring_version": "2.0",
   "strengths": [
     "Limited matching evidence was found in the extracted CV text."
   ],
@@ -188,5 +305,6 @@
       "reason": "Relevant experience could not be verified from the CV text.",
       "requirement": "Experience level: mid"
     }
-  ]
+  ],
+  "verification_coverage": 0.75
 }
