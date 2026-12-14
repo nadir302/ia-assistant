@@ -71,6 +71,7 @@
   "score_breakdown": {
     "education": 100,
     "experience": 20,
+    "preferred_bonus": 0,
     "required_skills": 20
   },
   "score_coverage": 1.0,

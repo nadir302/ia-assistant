@@ -328,6 +328,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         required_skills=_clamp(required_skills_score) if required_skills_score is not None else None,
         experience=_clamp(experience_score) if experience_score is not None else None,
         education=_clamp(education_score) if education_score is not None else None,
+        preferred_bonus=int(preferred_bonus),
     )
     raw_score = (
         _score_val(breakdown.required_skills) * WEIGHTS["required_skills"]

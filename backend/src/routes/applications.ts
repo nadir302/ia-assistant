@@ -403,6 +403,8 @@ const scoreBreakdownSchema = z.object({
   required_skills: z.number().int().min(0).max(100).nullable(),
   experience: z.number().int().min(0).max(100).nullable(),
   education: z.number().int().min(0).max(100).nullable(),
+  // H2.2 additive (decision D4): preferred-skills bonus points, made visible
+  preferred_bonus: z.number().int().min(0).max(100).optional(),
 })
 
 const aiAnalysisSchema = z.object({

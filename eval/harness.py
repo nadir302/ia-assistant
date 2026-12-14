@@ -227,6 +227,21 @@ def _aggregate_coverage(analyses: Dict[str, Dict]) -> Dict:
     }
 
 
+def _aggregate_preferred_bonus(analyses: Dict[str, Dict]) -> Dict:
+    """H2.2: distribution of the (now visible) preferred-skills bonus."""
+    values = [
+        int((a.get("score_breakdown") or {}).get("preferred_bonus") or 0)
+        for a in analyses.values()
+    ]
+    return {
+        "items": len(values),
+        "items_with_bonus": sum(1 for v in values if v > 0),
+        "mean": round(sum(values) / len(values), 4) if values else None,
+        "max": max(values) if values else None,
+        "total_points": sum(values),
+    }
+
+
 def _grouped_skill_outcomes(items: Sequence[Dict], outcomes: Sequence[Dict], key: str) -> Dict[str, Dict]:
     grouped: Dict[str, List[Dict]] = {}
     item_lookup = {item["id"]: item for item in items}
@@ -570,6 +585,7 @@ def evaluate(
                 "classification": _quality_classification(items, quality_rows),
             },
             "score_coverage_summary": _aggregate_coverage(analyses),
+            "preferred_bonus_summary": _aggregate_preferred_bonus(analyses),
             "education": {
                 "items": len(education_expected),
                 "status_match": sum(1 for row in education_expected if row["match"]),
@@ -640,7 +656,7 @@ def freeze_golden(corpus: Dict, analyses: Dict[str, Dict]) -> List[str]:
         _dump_golden(GOLDEN_DIR / f"{item_id}.json", analyses[item_id])
     manifest = {
         "schema": "hireflow.eval.golden/1",
-        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical; H1.6 corpus extended 60->200 (first 20 items and their outputs unchanged, only the corpus checksum in this manifest changes); H2.1a additive score_coverage/component_coverage reporting fields (all scores identical to H1.6).",
+        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged; H1.5 FR/obfuscated/multiline injection detection with structured detections and sentence-scoped neutralization — FR detection 0/3->3/3, all score deltas 0, other sections identical; H1.6 corpus extended 60->200 (first 20 items and their outputs unchanged, only the corpus checksum in this manifest changes); H2.1a additive score_coverage/component_coverage reporting fields (all scores identical to H1.6); H2.1b required-skills component null when unspecified (decision D1, no corpus impact); H2.2 additive preferred_bonus breakdown field (decision D4 keep+visible, D3 partial stays 0 — all scores identical to H2.1b).",
         "corpus_sha256": corpus_sha256(),
         "analysis_version": ai_config.ANALYSIS_VERSION,
         "weights": ai_config.WEIGHTS,
@@ -740,6 +756,9 @@ def print_summary(results: Dict) -> None:
     cov = summary.get("score_coverage_summary")
     if cov:
         print(f"score coverage    : full={cov['full']} partial={cov['partial']} zero={cov['zero']} none={cov['no_applicable_component']} mean={cov['mean']} exp_unverified={cov['experience_unverified']}")
+    bonus = summary.get("preferred_bonus_summary")
+    if bonus:
+        print(f"preferred bonus   : items_with={bonus['items_with_bonus']}/{bonus['items']} mean={bonus['mean']} max={bonus['max']} total={bonus['total_points']}")
     print()
     print("-- Education --")
     print(f"status match      : {education['status_match']}/{education['items']}")

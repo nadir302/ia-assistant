@@ -81,6 +81,9 @@ class ScoreBreakdown(BaseModel):
     required_skills: Optional[int] = Field(default=None, ge=0, le=100)
     experience: Optional[int] = Field(default=None, ge=0, le=100)
     education: Optional[int] = Field(default=None, ge=0, le=100)
+    # Additive in H2.2 (decision D4: keep + make visible). Points added to the
+    # weighted score for matched preferred skills (cap PREFERRED_BONUS_MAX=5).
+    preferred_bonus: int = Field(default=0, ge=0, le=100)
 
 
 class AnalysisResult(BaseModel):
