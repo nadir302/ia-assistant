@@ -63,8 +63,9 @@ Options utiles : `--limit N`, `--pdf-limit N`, `--layout-limit N`,
 `--no-determinism`, `--no-analyses`, `--out <chemin>`.
 
 Le résultat complet est écrit dans `eval/results/latest.json` (non versionné).
-Les baselines de référence sont `eval/baseline/h1_1_baseline.json` (H1.1) et
-`eval/baseline/h1_2_baseline.json` (courant).
+Les baselines de référence sont `eval/baseline/h1_1_baseline.json` (H1.1),
+`eval/baseline/h1_2_baseline.json` (H1.2) et `eval/baseline/h1_4_baseline.json`
+(courant).
 
 ## Corpus
 
@@ -103,6 +104,9 @@ Pour chaque couple (item, compétence requise) :
 `precision = TP / (TP + FP)`, `recall = TP / (TP + FN)`, micro-agrégés sur tous
 les couples. `partial_on_absent` compte les exigences non présentes couvertes par
 une compétence *voisine* (même groupe), donc non comptées comme présentes.
+`skills_by_truth` (H1.4) donne les taux par catégorie d'annotation : taux de
+`matched` sur `present` (rappel catégoriel) et sur `negative_context`/`absent`
+(taux de faux positifs catégoriels).
 
 ### Preuves
 
@@ -152,11 +156,12 @@ séparée sous `tracemalloc` (pic du passage d'analyse, hors PDF).
 
 ## Baseline de référence
 
-Voir `eval/baseline/h1_2_baseline.json` (référence courante, H1.2), le rapport
-`docs/H1_1_MEASUREMENT_HARNESS.md` pour H1.1 et `docs/H1_2_DOCUMENT_QUALITY.md`
-pour H1.2. `h1_1_baseline.json` est conservé comme archive ; le re-gel H1.2 est
-strictement additif (champ `document_quality`, scores identiques — prouvé par
-comparaison). Les chiffres de référence sont figés avec
+Voir `eval/baseline/h1_4_baseline.json` (référence courante, H1.4), les rapports
+`docs/H1_1_MEASUREMENT_HARNESS.md` (H1.1), `docs/H1_2_DOCUMENT_QUALITY.md` (H1.2)
+et `docs/H1_4_SKILL_RELIABILITY.md` (H1.4, avant/après complet). `h1_1_baseline.json`
+et `h1_2_baseline.json` sont conservés comme archives ; le re-gel H1.4 est justifié
+par les améliorations mesurées (précision 0,7429→1,0, formation 54/60→60/60, formule
+inchangée). Les chiffres de référence sont figés avec
 `eval/golden/manifest.json` (empreinte SHA-256 du corpus incluse) : toute
 modification du corpus ou du moteur fait échouer `--check-golden` et les tests de
 déterminisme, ce qui force une décision explicite de re-baseline.

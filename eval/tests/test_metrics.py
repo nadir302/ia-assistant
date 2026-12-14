@@ -175,3 +175,20 @@ def test_document_quality_metrics_extracts_status_and_reasons():
     missing = metrics.document_quality_metrics("eval_y", {})
     assert missing["status"] == "missing"
     assert missing["reasons"] == []
+
+
+def test_skill_outcomes_by_truth_rates():
+    outcomes = [
+        {"truth": "present", "predicted": "matched"},
+        {"truth": "present", "predicted": "matched"},
+        {"truth": "present", "predicted": "unverified"},
+        {"truth": "negative_context", "predicted": "matched"},
+        {"truth": "negative_context", "predicted": "unverified"},
+        {"truth": "absent", "predicted": "partial"},
+    ]
+    result = metrics.skill_outcomes_by_truth(outcomes)
+    assert result["present"] == {"total": 3, "matched": 2, "partial": 0, "unverified": 1, "matched_rate": 0.6667}
+    assert result["negative_context"]["matched_rate"] == 0.5
+    assert result["absent"]["partial"] == 1
+    assert result["absent"]["matched_rate"] == 0.0
+    assert metrics.skill_outcomes_by_truth([]) == {}

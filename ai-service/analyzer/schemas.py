@@ -14,12 +14,18 @@ class JobInput(BaseModel):
 class EvidenceItem(BaseModel):
     text: str
     section: str
+    # H1.4 additive traceability: which skill this evidence concerns and its nature.
+    skill: Optional[str] = None
+    kind: Optional[Literal["declared", "project", "experience"]] = None
 
 
 class SkillMatch(BaseModel):
     skill: str
     evidence: str
     confidence: Literal["high", "medium", "low"]
+    # H1.4 additive: nature of the evidence and CV section it was found in.
+    kind: Optional[Literal["declared", "project", "experience"]] = None
+    section: Optional[str] = None
 
 
 class PartialMatch(BaseModel):

@@ -21,15 +21,21 @@
   ],
   "evidence": [
     {
+      "kind": "declared",
       "section": "skills",
+      "skill": "python",
       "text": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile"
     },
     {
+      "kind": "experience",
       "section": "experience",
+      "skill": null,
       "text": "Data Analyst - PixelWorks (2020 - Present)"
     },
     {
+      "kind": "declared",
       "section": "education",
+      "skill": null,
       "text": "Master of Science in Data Science"
     }
   ],
@@ -46,33 +52,45 @@
   "match_score": 100,
   "matching_skills": [
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "kind": "declared",
+      "section": "skills",
       "skill": "python"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "kind": "declared",
+      "section": "skills",
       "skill": "pandas"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "kind": "declared",
+      "section": "skills",
       "skill": "numpy"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "kind": "declared",
+      "section": "skills",
       "skill": "sql"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "kind": "declared",
+      "section": "skills",
       "skill": "machine learning"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "kind": "declared",
+      "section": "skills",
       "skill": "nlp"
     }
   ],

@@ -21,19 +21,21 @@
   ],
   "evidence": [
     {
+      "kind": "declared",
       "section": "skills",
+      "skill": "cypress",
       "text": "Cypress, Playwright, Jest, CI/CD, Git, Communication and Linux"
     },
     {
-      "section": "skills",
-      "text": "No experience with JS."
-    },
-    {
+      "kind": "experience",
       "section": "experience",
+      "skill": null,
       "text": "QA Engineer - BetaStudio (2022 - Present)"
     },
     {
+      "kind": "declared",
       "section": "education",
+      "skill": null,
       "text": "Bachelor of Science in Computer Science"
     }
   ],
@@ -46,47 +48,57 @@
       "status": "matched"
     }
   ],
-  "limitations": [],
-  "match_score": 100,
+  "limitations": [
+    "1 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+  ],
+  "match_score": 86,
   "matching_skills": [
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication and Linux",
+      "kind": "declared",
+      "section": "skills",
       "skill": "cypress"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication and Linux",
+      "kind": "declared",
+      "section": "skills",
       "skill": "playwright"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication and Linux",
+      "kind": "declared",
+      "section": "skills",
       "skill": "jest"
     },
     {
-      "confidence": "high",
-      "evidence": "No experience with JS.",
-      "skill": "javascript"
-    },
-    {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication and Linux",
+      "kind": "declared",
+      "section": "skills",
       "skill": "ci/cd"
     }
   ],
   "partial_matches": [],
-  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 4/4. Preferred skills matched: 1/2.",
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 86/100 (v1.0). Required skills matched: 3/4. Preferred skills matched: 1/2. 1 item(s) unverified.",
   "score_breakdown": {
     "education": 100,
     "experience": 100,
-    "required_skills": 100
+    "required_skills": 75
   },
   "strengths": [
-    "Evidence found for: cypress, playwright, jest, javascript, ci/cd.",
+    "Evidence found for: cypress, playwright, jest, ci/cd.",
     "1 preferred skill(s) also evidenced.",
     "Experience evidence aligns with the stated level.",
     "Education evidence aligns with the stated requirement."
   ],
-  "unverified_requirements": []
+  "unverified_requirements": [
+    {
+      "reason": "The CV explicitly states no experience with 'javascript'; treated as unverified, not confirmed absent.",
+      "requirement": "javascript"
+    }
+  ]
 }

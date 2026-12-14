@@ -412,6 +412,9 @@ const aiAnalysisSchema = z.object({
     skill: z.string(),
     evidence: z.string(),
     confidence: z.enum(['high','medium','low']),
+    // H1.4 additive traceability (optional: older AI deployments omit them)
+    kind: z.enum(['declared','project','experience']).nullable().optional(),
+    section: z.string().nullable().optional(),
   })),
   partial_matches: z.array(z.object({
     requirement: z.string(),
@@ -438,7 +441,11 @@ const aiAnalysisSchema = z.object({
   strengths: z.array(z.string()),
   limitations: z.array(z.string()),
   score_breakdown: scoreBreakdownSchema,
-  evidence: z.array(z.object({ text: z.string(), section: z.string() })),
+  evidence: z.array(z.object({
+    text: z.string(), section: z.string(),
+    skill: z.string().nullable().optional(),
+    kind: z.enum(['declared','project','experience']).nullable().optional(),
+  })),
   analysis_version: z.string(),
   // H1.2 additive: persisted inside the AIAnalysis.analysis Json. Optional so
   // older AI deployments (without the field) keep validating.

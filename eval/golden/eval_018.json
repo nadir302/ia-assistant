@@ -21,19 +21,21 @@
   ],
   "evidence": [
     {
+      "kind": "declared",
       "section": "skills",
+      "skill": "react",
       "text": "React and Communication"
     },
     {
-      "section": "skills",
-      "text": "No experience with TypeScript."
-    },
-    {
+      "kind": "experience",
       "section": "experience",
+      "skill": null,
       "text": "Frontend Engineer - NovaTech (2025 - Present)"
     },
     {
+      "kind": "declared",
       "section": "education",
+      "skill": null,
       "text": "Master of Science in Computer Science (in progress)"
     }
   ],
@@ -47,39 +49,37 @@
     }
   ],
   "limitations": [
-    "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
-    "1 requirement(s) have related-but-not-equivalent evidence and were treated as partial matches."
+    "4 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
-  "match_score": 33,
+  "match_score": 21,
   "matching_skills": [
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "react"
-    },
-    {
-      "confidence": "high",
-      "evidence": "No experience with TypeScript.",
-      "skill": "typescript"
     }
   ],
-  "partial_matches": [
-    {
-      "explanation": "The CV shows evidence of 'typescript', which is related to 'javascript' but not equivalent. This is treated as a partial match and not counted as meeting the 'javascript' requirement.",
-      "found": "typescript",
-      "requirement": "javascript"
-    }
-  ],
-  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 33/100 (v1.0). Required skills matched: 2/5. Preferred skills matched: 0/3. 2 item(s) unverified.",
+  "partial_matches": [],
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 21/100 (v1.0). Required skills matched: 1/5. Preferred skills matched: 0/3. 4 item(s) unverified.",
   "score_breakdown": {
     "education": 25,
     "experience": 20,
-    "required_skills": 40
+    "required_skills": 20
   },
   "strengths": [
-    "Evidence found for: react, typescript."
+    "Evidence found for: react."
   ],
   "unverified_requirements": [
+    {
+      "reason": "The CV explicitly states no experience with 'typescript'; treated as unverified, not confirmed absent.",
+      "requirement": "typescript"
+    },
+    {
+      "reason": "No clear evidence of 'javascript' was found in the CV text (unverified, not confirmed absent).",
+      "requirement": "javascript"
+    },
     {
       "reason": "No clear evidence of 'css' was found in the CV text (unverified, not confirmed absent).",
       "requirement": "css"

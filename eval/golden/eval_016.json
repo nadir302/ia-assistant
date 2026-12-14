@@ -21,15 +21,21 @@
   ],
   "evidence": [
     {
-      "section": "skills",
+      "kind": "declared",
+      "section": "competences",
+      "skill": "javascript",
       "text": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication"
     },
     {
+      "kind": "experience",
       "section": "experience",
+      "skill": null,
       "text": "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)"
     },
     {
+      "kind": "declared",
       "section": "education",
+      "skill": null,
       "text": "Licence en informatique"
     }
   ],
@@ -46,38 +52,52 @@
   "match_score": 98,
   "matching_skills": [
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "javascript"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "node.js"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "react"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "mongodb"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "express"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "typescript"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "kind": "declared",
+      "section": "competences",
       "skill": "graphql"
     }
   ],

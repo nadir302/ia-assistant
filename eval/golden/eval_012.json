@@ -21,15 +21,21 @@
   ],
   "evidence": [
     {
+      "kind": "declared",
       "section": "skills",
+      "skill": "react",
       "text": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication"
     },
     {
+      "kind": "experience",
       "section": "experience",
+      "skill": null,
       "text": "Frontend Engineer - NovaTech (2020 - Present)"
     },
     {
+      "kind": "declared",
       "section": "education",
+      "skill": null,
       "text": "Bachelor of Science in Computer Science"
     }
   ],
@@ -46,43 +52,59 @@
   "match_score": 100,
   "matching_skills": [
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "react"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "typescript"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "javascript"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "css"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "html"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "next.js"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "git"
     },
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API and Communication",
+      "kind": "declared",
+      "section": "skills",
       "skill": "rest api"
     }
   ],

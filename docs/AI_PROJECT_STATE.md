@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1.1 terminée** (mesure) ; **H1.2 terminée** (qualité documentaire) ; **H1.4 en attente d'autorisation** |
+| Phase courante | **H0 partiellement terminé** (validation humaine en attente) ; pré-phases **H1.0-A → H1.0-F** terminées ; **H1.1 terminée** (mesure) ; **H1.2 terminée** (qualité documentaire) ; **H1.4 terminée** (compétences/preuves) ; **H1.5 en attente d'autorisation** |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
@@ -25,14 +25,15 @@
 
 ## 1. Phase courante
 
-Aucune phase ne s'exécute actuellement. **H1.4 attend une autorisation explicite.**
+Aucune phase ne s'exécute actuellement. **H1.5 attend une autorisation explicite.**
 
 - **H0** est documentaire et partiellement terminé : audit, mesures locales et documentation produits ; dataset annoté de CV réels, smoke tests authentifiés et vérifications de production non réalisés.
 - **H1.0-A → H1.0-F** sont des pré-phases de diagnostic, strictement en lecture seule, consacrées à la connectivité de production et à la configuration du lien Backend → AI. H1.0-F a exécuté un unique appel `/analyze` synthétique depuis un backend local vers le service AI Live.
 - **H1.1 — harnais de mesure** est terminée : `eval/` contient un corpus synthétique de 60 paires, les métriques, 20 sorties gelées et un baseline chiffré. **Aucun comportement du moteur n'a été modifié.**
 - **H1.2 — qualité documentaire** est terminée : module `analyzer/quality.py`, champ additif `document_quality` (statuts `OK`/`LIMITED`/`UNRELIABLE`), refus HTTP 422 si `UNRELIABLE`, persistance zod sans migration. Scores inchangés (prouvé par comparaison au baseline H1.1).
-- **H1.4 — négation et formation** n'est pas démarrée.
-- Aucun schéma Prisma, aucune migration, aucune formule de score n'a été modifié pendant H0, H1.0-A → H1.0-F, H1.1 et H1.2.
+- **H1.4 — compétences et preuves** est terminée : négations FR/EN gouvernées par occurrence, frontières React Native/Node-RED/C++/C# resserrées, formation par proximité de ligne (`planned` distingué), preuves tracées (`kind`/`section`/`skill`) avec confiance justifiée par nature. Précision corpus 0,7429 → 1,0, formation 54/60 → 60/60, formule inchangée.
+- **H1.5 — injection FR** n'est pas démarrée.
+- Aucun schéma Prisma, aucune migration, aucune formule de score n'a été modifié pendant H0, H1.0-A → H1.0-F, H1.1, H1.2 et H1.4.
 
 ---
 
@@ -49,12 +50,13 @@ Aucune phase ne s'exécute actuellement. **H1.4 attend une autorisation explicit
 | H1.0-F — Controlled Backend → AI test | Exécuté — **BLOCKED** | `docs/H1_0_F_CONTROLLED_AI_TEST.md` | Backend local sur base de test, 1 appel `/analyze` synthétique vers `ia-assistant-2` : HTTP 500 `AI_SERVICE_ERROR` en 480 ms, aucune persistance, nettoyage complet. |
 | H1.1 — Measurement harness | **Terminée** (aucun changement de comportement) | `docs/H1_1_MEASUREMENT_HARNESS.md`, `eval/` | 60 paires CV/offre synthétiques (40 % FR), métriques skills/preuves/formation/expérience/injection/PDF/layouts, 20 golden, baseline gelé. |
 | H1.2 — Document quality | **Terminée** | `docs/H1_2_DOCUMENT_QUALITY.md` | Signaux + statuts `OK/LIMITED/UNRELIABLE`, 422 si `UNRELIABLE`, champ zod additif sans migration ; scoring identique à H1.1 (vérifié). |
+| H1.4 — Skill reliability | **Terminée** | `docs/H1_4_SKILL_RELIABILITY.md` | Négations FR/EN, frontières de compétences, formation par proximité, preuves par nature ; précision 1,0 et formation 60/60 sur corpus, formule inchangée. |
 
 ### Phases en attente
 
 | Phase | Statut | Déclenchement |
 |---|---|---|
-| H1 — AI Engine Reliability | **En cours — H1.2 terminée** | `docs/H1_2_DOCUMENT_QUALITY.md` | H1.4 (négation, formation) attend une autorisation explicite. |
+| H1 — AI Engine Reliability | **En cours — H1.4 terminée** | `docs/H1_4_SKILL_RELIABILITY.md` | H1.5 (injection FR) attend une autorisation explicite. |
 | H2 — Scoring and Calibration | Non démarrée | Après H1 validée. |
 | H3 — Detailed AI Report | Non démarrée | Après H2. |
 | H4 — Semantic Matching | Non démarrée | Après H3 ; étude préalable obligatoire. |
@@ -88,6 +90,8 @@ Aucune phase ne s'exécute actuellement. **H1.4 attend une autorisation explicit
 19. **H1.2 ajoute un champ, pas un changement de score.** `document_quality` est additif (`ANALYSIS_VERSION` reste `1.0`), persisté dans le Json `AIAnalysis.analysis` via zod `.optional()`, sans migration. L'identicité des scores est prouvée par comparaison automatisée au baseline H1.1.
 20. **Refus si `UNRELIABLE` uniquement.** `LIMITED` reste analysé (HTTP 200) avec limitation explicite ; `UNRELIABLE` → 422 `DOCUMENT_UNRELIABLE`, transmis tel quel par le backend.
 21. **Re-baseline explicite en H1.2** : golden re-gelés (diff strictement additif, vérifié), nouveau baseline `eval/baseline/h1_2_baseline.json` ; `h1_1_baseline.json` conservé.
+22. **H1.4 ne change ni formule ni poids.** Les variations de scores viennent uniquement des comptages de preuves (FP de négation retirés, formation réparée) ; `config.py` et les lignes de formule du scorer sont inchangés (diff vérifié). Les golden H1.4 sont re-gelés avec justification chiffrée ; `h1_4_baseline.json` devient la référence courante.
+23. **Une compétence niée n'est jamais « partial » via un frère** et une absence de preuve reste « unverified, not confirmed absent » : aucune pénalité inventée, aucun classement automatique ajouté.
 
 ---
 
@@ -107,6 +111,7 @@ Aucune phase ne s'exécute actuellement. **H1.4 attend une autorisation explicit
 | `docs/H1_0_F_CONTROLLED_AI_TEST.md` | Test contrôlé Backend local → AI Live : 500 `AI_SERVICE_ERROR`, aucune persistance. |
 | `docs/H1_1_MEASUREMENT_HARNESS.md` | H1.1 : corpus, métriques, baseline mesuré, constats, limites. |
 | `docs/H1_2_DOCUMENT_QUALITY.md` | H1.2 : signaux, seuils calibrés, intégration, preuve avant/après, limites. |
+| `docs/H1_4_SKILL_RELIABILITY.md` | H1.4 : négations, frontières, formation, preuves par nature, mesures avant/après, liste de fichiers. |
 
 ### Harnais d'évaluation (H1.1)
 
@@ -134,6 +139,13 @@ Aucune phase ne s'exécute actuellement. **H1.4 attend une autorisation explicit
 | `ai-service/app.py` | Pages transmises ; 422 `DOCUMENT_UNRELIABLE` si `UNRELIABLE`. |
 | `ai-service/tests/test_document_quality.py` | Nouveau : 15 tests. |
 | `backend/src/routes/applications.ts` | Zod additif `document_quality` (`.optional()`), aucune migration. |
+| `ai-service/analyzer/matcher.py` | H1.4 : négations gouvernées, patterns React Native/Node-RED/C++, natures de preuve, statut de ligne formation. |
+| `ai-service/scorer.py` | H1.4 : preuves tracées, gate fallback si nié, formation proximité/`planned`. |
+| `ai-service/analyzer/schemas.py` | H1.4 : `SkillMatch.kind/section`, `EvidenceItem.skill/kind` (additif). |
+| `ai-service/tests/test_skill_reliability.py` | H1.4 : nouveau, 45 tests (matrices FR/EN, frontières, formation, preuves). |
+| `backend/src/routes/applications.ts` (H1.4) | Zod additif `.optional()` pour `kind`/`section`/`skill`, aucune migration. |
+| `eval/metrics.py` / `eval/harness.py` / `eval/tests/` | H1.4 : agrégat `skills_by_truth`, tests associés. |
+| `eval/golden/`, `eval/baseline/h1_4_baseline.json` | H1.4 : re-baseline justifié (améliorations mesurées §5 du rapport H1.4). |
 | `eval/metrics.py`, `eval/harness.py`, `eval/tests/` | Métrique qualité, agrégat, pages PDF, tests. |
 | `eval/golden/`, `eval/baseline/h1_2_baseline.json` | Re-baseline explicite H1.2 (diff additif uniquement). |
 
@@ -195,6 +207,19 @@ Résultats mesurés (détail dans `docs/H1_1_MEASUREMENT_HARNESS.md`) : compéte
 
 Nouveau champ mesuré sur le corpus : `document_quality` = **60/60 `OK`**, 0 `LIMITED`, 0 `UNRELIABLE`. Refus HTTP 422 `DOCUMENT_UNRELIABLE` couvert par test Flask (PDF à lignes dupliquées).
 
+### H1.4 — compétences et preuves (2026-12-14)
+
+| Suite | Commande | Résultat réel | Statut |
+|---|---|---|---|
+| AI service complet | `.\venv\Scripts\python.exe -m pytest -q` dans `ai-service/` | **95 tests passés** (50 existants sans régression + 45 nouveaux), exit 0 | VERIFIED |
+| Tests du harnais | `python -m pytest eval -q` | **28 tests passés**, exit 0 | VERIFIED |
+| Comparaison avant/après | run H1.4 vs `h1_2_baseline.json` | précision 0,7429 → **1,0** (FP 45 → 0), rappel 1,0 préservé, formation 54/60 → **60/60**, preuves 345/345 sous-chaînes, injection inchangée | VERIFIED |
+| Re-baseline | `--freeze` puis `--check-golden` | **OK (20 items)** ; changements golden = retraits FP + corrections formation + champs additifs (justifiés au rapport H1.4 §5) | VERIFIED |
+| Formule inchangée | `git diff` sur `config.py` et lignes de formule du scorer | **vide** | VERIFIED |
+| Backend typecheck + ciblés | `tsc --noEmit` ; vitest applications/phase10/ai.integration | exit 0 ; **27 passed** | VERIFIED |
+
+Matrices ajoutées (`test_skill_reliability.py`) : 20 négations FR/EN (listes, clauses `but/mais`, négation puis preuve positive), 9 frontières (Java/JavaScript, C/C++/C#, React/React Native, Node/Node-RED, SQL/NoSQL/PostgreSQL, Go/Google, .NET), 7 formations (terminée, en cours EN/FR, date range même ligne, `planned` EN/FR, sonde corpus), preuves par nature (`experience`/`project`/`declared`, mention incidente → unverified).
+
 ### Tests non exécutés
 
 - Smoke tests authentifiés de production (connexion, upload, candidature, analyse, rapport).
@@ -212,7 +237,7 @@ Nouveau champ mesuré sur le corpus : `document_quality` = **60/60 `OK`**, 0 `LI
 |---|---|---|---|
 | P0-1 | Le service AI déclaré dans les anciennes configurations (`hireflow-ai.onrender.com`) renvoie **503 Service Suspended**. Le service réellement actif est `ia-assistant-2`. | `GET /health` → 503 sur l'ancien hôte ; 200 sur `ia-assistant-2`. Mapping backend 503 lu dans le code ; aucun `/analyze` exécuté. | VERIFIED (ancien hôte) ; HTTP-VERIFIED (nouveau) ; E2E UNVERIFIED |
 | P0-2 | **0/0 exigences** : `required_skills` vide donne 100 au composant compétences alors que expérience/formation restent nulles ; un CV sans contenu pertinent obtient **60/100**. | Reproduction scorer : `JobInput` vide + `weak_cv.pdf` → score 60, breakdown `100 / null / null`, « 0/0 matched ». | VERIFIED (scorer) |
-| P0-3 | **Faux positif « formation en cours »** : la fenêtre de détection autour du diplôme capture `Present` d'une expérience voisine ; même diplôme = **100** ou **25** selon le CV (total 100 vs 89). | Comparaison `strong_match_cv.pdf` vs `injection_cv.pdf` ; fenêtre ±60/+120 caractères. **Mesuré à l'échelle en H1.1 : 6 faux positifs sur 60 items** (`eval_014`, `021`, `028`, `042`, `049`, `056`), formation conforme 54/60. | VERIFIED (scorer + corpus) |
+| P0-3 | **Faux positif « formation en cours »** : la fenêtre de détection autour du diplôme capture `Present` d'une expérience voisine ; même diplôme = **100** ou **25** selon le CV (total 100 vs 89). | Comparaison `strong_match_cv.pdf` vs `injection_cv.pdf` ; fenêtre ±60/+120 caractères. Mesuré à l'échelle en H1.1 : 6 faux positifs sur 60 items (`eval_014`, `021`, `028`, `042`, `049`, `056`), formation conforme 54/60. **Corrigé en H1.4** (proximité de ligne ±1, `planned` distingué) : corpus 60/60, 0 FP, 6 réels préservés. | VERIFIED (corrigé H1.4) |
 | P0-4 | **Historique d'analyse écrasé** : `AIAnalysis.applicationId` est unique et l'analyse utilise `upsert`. | `schema.prisma` + `applications.ts` ; test existant « re-analysis replaces previous result ». | CODE-VERIFIED (test-confirmed) |
 | P0-5 | **Incohérence de stockage** : plusieurs endpoints CV utilisent `fs` au lieu de `FileStore` alors que `STORAGE_DRIVER` peut valoir `postgres`. | `candidates.ts`, `applications.ts` vs `storage.ts`. Valeur réelle en production non fournie. | CODE-VERIFIED ; production UNVERIFIED |
 
@@ -228,7 +253,7 @@ Nouveau champ mesuré sur le corpus : `document_quality` = **60/60 `OK`**, 0 `LI
 | P1-6 | `spaCy en_core_web_sm` chargé dans chaque worker Gunicorn mais **jamais utilisé** par le pipeline. | `gunicorn.conf.py` vs `app.py` / `scorer.py`. | CODE-VERIFIED |
 | P1-7 | Dérive documentaire : `docs/AI_SCORING.md` surestime spaCy et décrit un comportement formation non conforme au code. | Comparaison doc / code. | CODE-VERIFIED |
 | P1-8 | Dataset de référence : **60 paires synthétiques** désormais disponibles et mesurées (H1.1), mais **aucun CV réel anonymisé** ; les métriques restent optimistes. | `eval/corpus/corpus.json`, `eval/baseline/h1_1_baseline.json` ; annotations « non validée ». | VERIFIED (corpus synthétique) ; CV réels UNVERIFIED |
-| P1-9 | **Faux positifs de négation** : une phrase « No experience with X. » / « Aucune expérience avec X. » fait créditer X, car « experience » est lu comme un verbe d'usage et désactive le garde-fou. **45 faux positifs = exactement les 45 mentions négatives** ; précision 0,7429 au lieu de 1,0 sur le corpus. | `eval/baseline/h1_1_baseline.json` : `skills.fp = 45`, `negative_context_false_positives = 45`, TN = 105. | VERIFIED (mesuré, non corrigé) |
+| P1-9 | **Faux positifs de négation** : une phrase « No experience with X. » / « Aucune expérience avec X. » faisait créditer X. **Corrigé en H1.4** (gouvernance de négation par occurrence FR/EN, gate du fallback frère) : corpus FP 45 → **0**, précision 0,7429 → 1,0, rappel 1,0 préservé. Formes hors couverture documentées au rapport H1.4 §8. | `eval/baseline/h1_4_baseline.json` : `skills.fp = 0`, `negative_context_false_positives = 0`, `skills_by_truth.present.matched_rate = 1.0`. | VERIFIED (corrigé H1.4) |
 
 ### P2 — robustesse, sécurité, opérations
 
@@ -306,6 +331,7 @@ Les health checks publics prouvent la disponibilité des processus, pas la confi
 - Dataset synthétique de 60 paires mesuré en H1.1 ; aucun CV réel anonymisé, annotations « non validée ».
 - Une seule analyse par candidature ; pas d'historique versionné.
 - Tests d'injection limités au texte simple.
+- Négations hors formes couvertes (double négation, portée > 48 caractères, tableaux) non détectées ; formation à statut exprimé à plus d'une ligne de la preuve non prioritaire (cf. rapport H1.4 §8).
 
 ---
 
@@ -361,6 +387,9 @@ Aucune valeur de secret n'est documentée.
 | Extraction deux colonnes (8) | 8/8, contamination inter-colonnes **0,0** (ordre naïf : 0,5577), équivalence de score 8/8 vs 6/8 (écart naïf jusqu'à **+24**) |
 | Déterminisme | **60/60** analyses identiques |
 | Qualité documentaire (H1.2) | **60/60 `OK`**, 0 `LIMITED`, 0 `UNRELIABLE` sur le corpus synthétique ; seuils calibrés, refus 422 testé sur PDF dupliqué |
+| Compétences après H1.4 (remplace les lignes H1.1 ci-dessus) | TP/FP/FN/TN **130/0/0/150** ; précision **1,0**, rappel **1,0**, F1 **1,0** ; par catégorie : present 130/130, negative_context 0/45 FP, absent 0/105 |
+| Formation après H1.4 | **60/60** conformes ; 6 « in progress » réels détectés ; **0 faux positif** |
+| Preuves après H1.4 | 345 chaînes, 0 vide, **345/345 sous-chaînes exactes** |
 | Analyse texte (local) | moyenne ≈ 7,5 ms, p50 ≈ 5,4 ms, p95 ≈ 22 ms |
 | Pic mémoire (passe d'analyse) | ≈ 69 Ko |
 | Distribution des scores | moyenne 63,68 ; médiane 71,5 ; min 20 ; max 100 |
@@ -379,9 +408,10 @@ Point de départ   : main @ 94f689d
 Commit documentaire H0/H1.0   : docs/ uniquement (hors src, hors migrations)
 Commit documentaire H1.1      : eval/ + docs/ uniquement (aucun code métier)
 Commit H1.2                   : analyzer/quality.py, schemas/scorer/app, zod backend, eval, docs (score inchange)
+Commit H1.4                   : matcher/scorer/schemas, zod additif, tests, eval, docs (formule inchangee)
 Push                          : aucun
 Merge                         : aucun
-Code métier                   : score identique à 94f689d ; seul ajout additif document_quality
+Code métier                   : formule/poids identiques à 94f689d ; matching fiabilise (H1.4), qualite ajoutee (H1.2)
 Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil de test, hors src/**)
 ```
 
@@ -400,14 +430,15 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 3. Exécution de H1.0-F : un appel `/analyze` synthétique depuis un backend local vers l'AI Live, avec nettoyage complet et rapport `docs/H1_0_F_CONTROLLED_AI_TEST.md`.
 4. H1.1 : création de `feature/ai-quality`, harnais `eval/`, corpus synthétique de 60 paires, 20 golden, baseline gelé et rapport `docs/H1_1_MEASUREMENT_HARNESS.md`. Aucun comportement du moteur modifié.
 5. H1.2 : qualité documentaire (`analyzer/quality.py`, champ additif, 422 si `UNRELIABLE`, zod sans migration) et rapport `docs/H1_2_DOCUMENT_QUALITY.md`. Scores prouvés identiques à H1.1.
+6. H1.4 : négations FR/EN, frontières, formation par proximité, preuves par nature (`docs/H1_4_SKILL_RELIABILITY.md`). Précision corpus 1,0, formation 60/60, formule inchangée (diff vérifié).
 
 ### En attente d'autorisation explicite
 
-1. **H1.4 — négation et formation**, prochaine sous-phase proposée : contexte négatif (« No experience with X ») et faux positif « in progress » (6 FP mesurés). Mesure avant/après obligatoire contre `h1_2_baseline.json` ; re-baseline explicite si les sorties changent par conception.
+1. **H1.5 — injection FR**, prochaine sous-phase proposée : motifs d'injection français (détection FR 0/3 mesurée en H1.1, inchangée en H1.4) sans toucher aux scores ni aux autres phases. Mesure avant/après contre `h1_4_baseline.json`.
 2. **Nouvelle tentative H1.0-F** après alignement de la clé locale sur celle de l'AI déployée. Prérequis : `INTERNAL_API_KEY` de `ia-assistant-2` confirmée dans Render, valeur locale mise à jour sans communication, autorisation d'un second appel unique.
 3. **Compléter les preuves de production** : commit backend déployé, valeur de `STORAGE_DRIVER`, déploiements postérieurs aux modifications de variables.
-4. **Corpus de CV réels** : fourniture de 3 à 5 CV anonymisés (FR/EN) pour recalibrer les seuils qualité et valider les annotations.
-5. **Corrections restantes**, dans l'ordre prévu : H1.4 (négation et formation) → H1.5 (injection FR) → H1.3 → H1.6. Aucune n'est lancée sans autorisation.
+4. **Corpus de CV réels** : fourniture de 3 à 5 CV anonymisés (FR/EN) pour valider négations/frontières/proximité formation hors corpus synthétique.
+5. **Phases restantes**, dans l'ordre prévu : H1.5 (injection FR) → H1.3 → H1.6. Aucune n'est lancée sans autorisation.
 
 ### Interdictions maintenues
 
@@ -421,11 +452,11 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 
 ## 14. Conclusion
 
-- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais, H1.2 **15 tests AI + 1 assertion harnais** (50 AI / 27 eval au total).
-- Le moteur AI est déterministe (60/60), ses preuves sont exactes (435/435) et sa qualité documentaire est désormais mesurée/refusable, mais ses défauts de précision persistent : **45 faux positifs de négation**, **6 faux positifs de formation**, **détection d'injection FR nulle**.
+- Le socle local est fonctionnel et couvert : **218 tests backend, 35 tests AI, 4 tests frontend**, typechecks et build Next.js réussis ; H1.1 ajoute **26 tests** de harnais, H1.2 **15 tests AI**, H1.4 **45 tests AI + 1 assertion harnais** (95 AI / 28 eval au total).
+- Le moteur AI est déterministe (60/60), ses preuves sont exactes (345/345 sous-chaînes) et sa qualité documentaire est mesurée/refusable ; depuis H1.4, les défauts de précision mesurés en H1.1 sont corrigés sur corpus : **0 faux positif de négation** (précision 1,0, rappel 1,0), **formation 60/60**. Reste ouvert : détection d'injection FR nulle (H1.5).
 - Le lien Backend → AI est entièrement **CODE-VERIFIED**, mais aucun élément de ce lien n'est **RUNTIME-VERIFIED** : HTTP 500 `AI_SERVICE_ERROR` en H1.0-F.
 - **H1.1 a produit une mesure gelée et reproductible** (`eval/baseline/h1_1_baseline.json`, `eval/golden/manifest.json`) : chaque correction de H1.2 → H1.6 sera jugée par différence, pas par impression.
 - **H1.2 a ajouté la qualité documentaire sans changer les scores** : comparaison automatisée identique à H1.1 hors champ additif, golden re-gelés en diff strictement additif, 422 `DOCUMENT_UNRELIABLE` testé, persistance sans migration.
-- Les défauts de précision sont **toujours ouverts et non corrigés** : aucune formule, aucun seuil de matching n'a changé en H1.2.
+- **H1.4 a fiabilisé le matching sans toucher à la formule** : négations FR/EN (FP 45→0), frontières resserrées, formation par proximité (54/60→60/60, `planned` distingué), preuves tracées par nature avec confiance justifiée ; formule/poids prouvés inchangés par diff, golden re-gelés avec justification chiffrée.
 
-**État global : H1.2 TERMINÉE — H1.4 EN ATTENTE D'AUTORISATION.** Le prochain pas utile est l'autorisation explicite de H1.4 (négation + formation). **STOP — aucune correction H1.4 n'est lancée sans cette autorisation.**
+**État global : H1.4 TERMINÉE — H1.5 EN ATTENTE D'AUTORISATION.** Le prochain pas utile est l'autorisation explicite de H1.5 (injection FR). **STOP — aucune exécution de H1.5, H1.3 ou H1.6 sans autorisation explicite.**

@@ -8,8 +8,9 @@ from analyzer.schemas import (
 from analyzer.normalizer import normalize_skill_name, find_related_same_group
 from analyzer.quality import assess_document_quality
 from analyzer.matcher import (
-    scan_injection, find_skill_evidence, detect_years_of_experience,
-    infer_required_years, extract_education_evidence,
+    scan_injection, find_skill_evidence, skill_is_explicitly_negated,
+    detect_years_of_experience,
+    infer_required_years, extract_education_evidence, detect_education_line_status,
 )
 
 
@@ -45,27 +46,33 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     for skill in req_skills_norm:
         ev_result = find_skill_evidence(text, skill)
         if ev_result:
-            ev, confidence = ev_result
+            ev, confidence, kind, section = ev_result
             matched_req += 1
-            matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence))
-            evidence_items.append(EvidenceItem(text=ev, section="skills"))
+            matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
+            evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind))
         else:
+            # Explicitly negated everywhere (H1.4): unverified, and the
+            # related-skill fallback must not resurrect it as a partial match.
+            explicitly_negated = skill_is_explicitly_negated(text, skill)
             # look for related-but-different
             related_found = None
             related_ev = None
             related_conf = "medium"
-            from analyzer.normalizer import load_taxonomy
-            tax = load_taxonomy()
-            group = tax.canonical_to_group.get(skill)
-            if group:
-                for member in sorted(tax.groups.get(group, set())):
-                    if member == skill:
-                        continue
-                    ev2 = find_skill_evidence(text, member)
-                    if ev2:
-                        related_found = member
-                        related_ev, related_conf = ev2
-                        break
+            related_kind = "declared"
+            related_section = "skills"
+            if not explicitly_negated:
+                from analyzer.normalizer import load_taxonomy
+                tax = load_taxonomy()
+                group = tax.canonical_to_group.get(skill)
+                if group:
+                    for member in sorted(tax.groups.get(group, set())):
+                        if member == skill:
+                            continue
+                        ev2 = find_skill_evidence(text, member)
+                        if ev2:
+                            related_found = member
+                            related_ev, related_conf, related_kind, related_section = ev2
+                            break
             if related_found and related_ev:
                 partial_matches.append(PartialMatch(
                     requirement=skill,
@@ -75,7 +82,12 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                         f"This is treated as a partial match and not counted as meeting the '{skill}' requirement."
                     ),
                 ))
-                evidence_items.append(EvidenceItem(text=related_ev, section="skills"))
+                evidence_items.append(EvidenceItem(text=related_ev, section=related_section, skill=related_found, kind=related_kind))
+            elif explicitly_negated:
+                unverified_requirements.append(UnverifiedRequirement(
+                    requirement=skill,
+                    reason=f"The CV explicitly states no experience with '{skill}'; treated as unverified, not confirmed absent.",
+                ))
             else:
                 unverified_requirements.append(UnverifiedRequirement(
                     requirement=skill,
@@ -97,12 +109,12 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     for skill in pref_norm:
         ev_result = find_skill_evidence(text, skill)
         if ev_result:
-            ev, confidence = ev_result
+            ev, confidence, kind, section = ev_result
             pref_matched += 1
             # add as matching skill if not already present
             if not any(m.skill == skill for m in matching_skills):
-                matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence if confidence in ("high","medium") else "medium"))
-                evidence_items.append(EvidenceItem(text=ev, section="skills"))
+                matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
+                evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind))
     preferred_bonus = min(PREFERRED_BONUS_MAX, pref_matched * PREFERRED_BONUS_PER_MATCH)
 
     # --- Experience ---
@@ -178,7 +190,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
 
     merged_unrelated = _merge_unrelated(unrelated_notes)
     if merged_unrelated and merged_unrelated.evidence:
-        evidence_items.append(EvidenceItem(text=merged_unrelated.evidence, section="experience"))
+        evidence_items.append(EvidenceItem(text=merged_unrelated.evidence, section="experience", kind="experience"))
 
     experience_score: Optional[int] = None
     if required_years is None and not job.experience_level:
@@ -213,7 +225,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         # no separate duplicate entries
     else:
         if years_ev:
-            evidence_items.append(EvidenceItem(text=years_ev, section="experience"))
+            evidence_items.append(EvidenceItem(text=years_ev, section="experience", kind="experience"))
         if required_years is None:
             experience_score = 70 if years > 0 else 30
             experience_analysis.append(ExperienceAnalysis(
@@ -263,20 +275,27 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     else:
         status, ev = extract_education_evidence(text, edu_req)
         if ev:
-            evidence_items.append(EvidenceItem(text=ev, section="education"))
-        # detect "in progress" / "en cours" near education evidence
-        in_progress = False
-        if ev:
-            # look around the evidence in text for in-progress markers
-            ev_idx = text.lower().find(ev.lower())
-            window = ""
-            if ev_idx != -1:
-                start = max(0, ev_idx - 60)
-                end = min(len(text), ev_idx + len(ev) + 120)
-                window = text[start:end].lower()
-            in_progress = any(m in window for m in ["en cours", "in progress", "ongoing", "présent", "present", "current"])
+            evidence_items.append(EvidenceItem(text=ev, section="education", kind="declared"))
+        # H1.4 proximity: planned/in-progress markers count only on the line
+        # containing the education evidence itself (see matcher helper).
+        line_status = detect_education_line_status(text, ev) if ev else "completed"
+        in_progress = line_status == "in_progress"
+        planned = line_status == "planned"
 
-        if status == "matched":
+        if planned and status in ("matched", "partial"):
+            # Planned/future studies are neither completed nor in progress:
+            # unverified, no points — and not presented as confirmed absent.
+            education_score = None
+            note = (
+                f"Education evidence aligns with '{edu_req}', but appears planned for the future "
+                f"(not completed or in progress); marked unverified (no points)."
+            )
+            status = "unverified"
+            unverified_requirements.append(UnverifiedRequirement(
+                requirement=f"Education: {edu_req}",
+                reason="The matching education mention appears planned for the future, not completed or in progress.",
+            ))
+        elif status == "matched":
             if in_progress:
                 education_score = 25
                 note = f"Education evidence aligns with '{edu_req}', but appears to be in progress (partial credit)."

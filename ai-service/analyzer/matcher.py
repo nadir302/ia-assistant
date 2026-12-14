@@ -47,9 +47,13 @@ def _compile_skill_pattern(skill: str) -> re.Pattern:
     s = skill.strip().lower()
     # special cases
     if s == "c++":
-        return re.compile(r"(?<!\w)c\+\+(?!\w)", re.IGNORECASE)
+        # "C++17" is a legitimate form; only a following letter blocks the match.
+        return re.compile(r"(?<!\w)c\+\+(?![A-Za-z])", re.IGNORECASE)
     if s == "c#":
-        return re.compile(r"(?<!\w)c#(?!\w)", re.IGNORECASE)
+        return re.compile(r"(?<!\w)c#(?![A-Za-z])", re.IGNORECASE)
+    if s == "node":
+        # Alias "node" for node.js must not match compounds like "Node-RED".
+        return re.compile(r"(?<!\w)node(?![\w-])", re.IGNORECASE)
     if s == "node.js":
         return re.compile(r"(?<!\w)(node\.js|nodejs|node\s+js)(?!\w)", re.IGNORECASE)
     if s == "next.js":
@@ -57,7 +61,8 @@ def _compile_skill_pattern(skill: str) -> re.Pattern:
     if s == "vue":
         return re.compile(r"(?<!\w)(vue\.js|vuejs|vue\s+js|vue)(?!\w)", re.IGNORECASE)
     if s == "react":
-        return re.compile(r"(?<!\w)(react\.js|reactjs|react\s+js|react)(?!\w)", re.IGNORECASE)
+        # "React Native" is a different technology and must not credit "react".
+        return re.compile(r"(?<!\w)(react\.js|reactjs|react\s+js|react)(?!\w)(?![\s\-]+native\b)", re.IGNORECASE)
     if s == "rest api":
         return re.compile(r"(?<!\w)(rest\s*apis?|restful(\s+apis?)?)(?!\w)", re.IGNORECASE)
     if s == "ci/cd":
@@ -271,50 +276,158 @@ def _skill_context_score(text: str, start: int, end: int, skill: str) -> int:
     return score
 
 
-def find_skill_evidence(text: str, skill: str) -> Optional[Tuple[str, str]]:
-    """
-    Return (evidence_snippet, confidence) or None.
-    Confidence is calibrated by context: high/medium. Low/ambiguous -> None.
-    """
-    pat = _compile_skill_pattern(skill)
-    candidates: List[Tuple[int, int, str]] = []
-    for m in pat.finditer(text):
-        candidates.append((m.start(), m.end(), m.group(0)))
+# --- Negation governance (H1.4) ---------------------------------------------
+# A skill occurrence is *negated* when a negation cue governs it inside the same
+# sentence segment: "No experience with Python", "Je ne maîtrise pas React",
+# "Never used Go", "Aucune expérience en Java"... A negated occurrence never
+# counts as evidence, but a later positive occurrence of the same skill does.
+# Absence of a positive occurrence is reported as unverified upstream; it is
+# never presented as proof that the candidate lacks the skill in absolute terms.
 
+# (pattern, max chars between cue end and skill start)
+_NEGATION_CUES: List[Tuple[re.Pattern, int]] = [
+    (re.compile(r"\bno\s+(?:experience|knowledge|skills?|background|exposure|expertise)\s+(?:with|in|of)\s*", re.I), 48),
+    (re.compile(r"\bnot\s+(?:familiar|skilled|proficient|experienced)\s+(?:with|in)\s*", re.I), 48),
+    (re.compile(r"\bnot\s+yet\s+(?:familiar|experienced)\s+(?:with|in)?\s*", re.I), 48),
+    (re.compile(r"\bnever\s+(?:used|worked\s+with|programmed\s+in|coded\s+in)\s*", re.I), 48),
+    (re.compile(r"\bhas\s+never\s+(?:used|worked\s+with)\s*", re.I), 48),
+    (re.compile(r"\bunfamiliar\s+with\s*", re.I), 48),
+    (re.compile(r"\b(?:does|do)\s+not\s+(?:know|use)\s+", re.I), 48),
+    (re.compile(r"\b(?:doesn't|don't|doesnt)\s+(?:know|use)\s+", re.I), 48),
+    (re.compile(r"\blacks?\s+(?:experience|knowledge|skills?\s+)?(?:with\s+|in\s+|of\s+)?", re.I), 24),
+    (re.compile(r"\bwithout\s+", re.I), 3),
+    (re.compile(r"\bnever\s+", re.I), 3),
+    (re.compile(r"\baucun[e]?\s+exp[ée]rience\s+(?:avec|en|de)\s*", re.I), 48),
+    (re.compile(r"\bpas\s+d['’]\s*exp[ée]rience\s*(?:avec\s+|en\s+|de\s+)?", re.I), 48),
+    (re.compile(r"\bne\s+(?:ma[îi]trise|connais|conna[îi]t)\s+pas\s+", re.I), 48),
+    (re.compile(r"\bne\s+sait\s+pas\s+(?:utiliser\s+)?", re.I), 48),
+    (re.compile(r"\bne\s+poss[èe]de\s+pas\s+(?:de\s+)?(?:comp[ée]tences?\s+(?:en|de)\s*)?", re.I), 48),
+    (re.compile(r"\baucune\s+connaissance\s+(?:de|en)\s*", re.I), 48),
+    (re.compile(r"\bjamais\s+(?:utilis[ée]|programm[ée]|cod[ée])\s*", re.I), 48),
+    (re.compile(r"\bsans\s+(?:aucune\s+)?exp[ée]rience\s*(?:avec\s+|en\s+|de\s+)?", re.I), 48),
+    (re.compile(r"\bsans\s+", re.I), 3),
+    (re.compile(r"\bjamais\s+", re.I), 3),
+]
+
+_CLAUSE_BOUNDARY_RE = re.compile(r"\bbut\b|\bhowever\b|\bmais\b|\ben\s+revanche\b|;", re.IGNORECASE)
+_AFTER_SKILL_NEGATION_RE = re.compile(r"\s*[:\-—]\s*(?:none\b|no\s+experience|aucune|pas\s+d|not\s+applicable)", re.IGNORECASE)
+
+
+def _occurrence_is_negated(text: str, start: int, end: int) -> bool:
+    """True when a negation cue in the same sentence segment governs this occurrence."""
+    seg_start = max(text.rfind(c, 0, start) for c in ".!?\n;") + 1
+    seg_end_candidates = [i for i in (text.find(c, end) for c in ".!?\n;") if i != -1]
+    seg_end = min(seg_end_candidates) if seg_end_candidates else len(text)
+
+    before = text[seg_start:start]
+    skill_local_start = len(before)
+    for pattern, max_dist in _NEGATION_CUES:
+        for m in pattern.finditer(before):
+            dist = skill_local_start - m.end()
+            if dist < 0 or dist > max_dist:
+                continue
+            # A clause boundary ("... but ...") between cue and skill ends the negation scope.
+            if _CLAUSE_BOUNDARY_RE.search(before[m.end():]):
+                continue
+            return True
+
+    if _AFTER_SKILL_NEGATION_RE.match(text[end:min(seg_end, end + 24)]):
+        return True
+    return False
+
+
+_PROJECT_SECTIONS = {"projects", "projets", "projets professionnels"}
+
+
+def _evidence_kind(section: str) -> str:
+    """Nature of a skill occurrence, from its CV section (H1.4)."""
+    sec_norm = _normalize_heading(section)
+    if sec_norm in _PROJECT_SECTIONS:
+        return "project"
+    if sec_norm in {_normalize_heading(x) for x in EXPERIENCE_HEADINGS}:
+        return "experience"
+    # Skills lists, summary, header, education... are self-declarations, never
+    # presented as demonstrated professional experience.
+    return "declared"
+
+
+def find_skill_evidence(text: str, skill: str) -> Optional[Tuple[str, str, str, str]]:
+    """
+    Return (evidence_snippet, confidence, kind, section) or None.
+
+    * Negated occurrences ("No experience with X") are discarded; if every
+      occurrence is negated the skill is not evidenced (unverified upstream).
+    * ``kind`` is the nature of the best occurrence: "experience" (professional
+      experience section), "project" (projects section) or "declared"
+      (skills list / summary / other self-declaration).
+    * Confidence is justified by kind: experience can be high, project caps at
+      medium, a merely declared mention is medium in a clear list context and
+      low when incidental.
+    """
+    tax = load_taxonomy()
+    canonical = normalize_skill_name(skill)
+
+    def _positive_occurrences(term: str) -> List[Tuple[int, int]]:
+        return [
+            (m.start(), m.end())
+            for m in _compile_skill_pattern(term).finditer(text)
+            if not _occurrence_is_negated(text, m.start(), m.end())
+        ]
+
+    candidates = _positive_occurrences(canonical)
     if not candidates:
-        tax = load_taxonomy()
-        canonical = normalize_skill_name(skill)
         aliases = [a for a, c in tax.alias_to_canonical.items() if c == canonical]
         for alias in sorted(aliases, key=len, reverse=True):
             if alias == canonical:
                 continue
-            for m2 in _compile_skill_pattern(alias).finditer(text):
-                candidates.append((m2.start(), m2.end(), m2.group(0)))
+            candidates.extend(_positive_occurrences(alias))
 
     if not candidates:
         return None
 
-    scored = []
-    for s, e, matched in candidates:
-        scored.append((_skill_context_score(text, s, e, skill), s, e, matched))
+    scored = [
+        (_skill_context_score(text, s, e, skill), s, e)
+        for s, e in candidates
+    ]
     scored.sort(key=lambda x: (x[0], -x[1]), reverse=True)
-    best_score, start, end, _matched = scored[0]
+    best_score, start, end = scored[0]
 
-    if best_score < 0:
+    if best_score < 1:
         return None
 
     evidence = _short_evidence_window(text, start, end, max_len=80)
     if not evidence:
         return None
 
-    if best_score >= 3:
-        confidence = "high"
-    elif best_score >= 1:
-        confidence = "medium"
-    else:
-        return None
+    section = _find_section_for_pos(text, start)
+    kind = _evidence_kind(section)
 
-    return evidence, confidence
+    if kind == "experience":
+        confidence = "high" if best_score >= 3 else "medium"
+    elif kind == "project":
+        confidence = "medium"
+    else:  # declared
+        confidence = "medium" if best_score >= 3 else "low"
+
+    return evidence, confidence, kind, section
+
+
+def skill_is_explicitly_negated(text: str, skill: str) -> bool:
+    """True when the skill is mentioned but *every* occurrence is negated (H1.4).
+
+    Used to suppress the related-skill fallback: explicitly negated skills are
+    unverified, not partially credited through a sibling skill.
+    """
+    tax = load_taxonomy()
+    canonical = normalize_skill_name(skill)
+    terms = [canonical] + [a for a, c in tax.alias_to_canonical.items() if c == canonical and a != canonical]
+    seen_any = False
+    for term in terms:
+        for m in _compile_skill_pattern(term).finditer(text):
+            seen_any = True
+            if not _occurrence_is_negated(text, m.start(), m.end()):
+                return False
+    return seen_any
 
 
 EXPERIENCE_HEADINGS = [
@@ -627,6 +740,44 @@ def infer_required_years(experience_level: str) -> Optional[float]:
     if m:
         return float(m.group(1))
     return None
+
+
+_EDUCATION_PLANNED_RE = re.compile(
+    r"\bplan(?:ned|ning)\b|\bto\s+(?:start|begin)\b|\bwill\s+(?:start|begin)\b"
+    r"|\bexpected\s+to\s+(?:start|begin)\b|\bstarting\s+in\b|\bintend(?:s|ing)?\s+to\b"
+    r"|\bpr[ée]vu[e]?\b|\benvisag\w*|\b[àa]\s+venir\b|\bd[ée]butera\b|\bcommencera\b|\bprochainement\b",
+    re.IGNORECASE,
+)
+_EDUCATION_IN_PROGRESS_RE = re.compile(
+    r"\ben\s+cours\b|\bin\s+progress\b|\bongoing\b|\bcurrently\s+(?:studying|pursuing|enrolled)\b"
+    r"|\bpursuing\b|\bpresent\b|\bpr[ée]sent\b|\bcurrent\b|\baujourd['’]hui\b|\baujourdhui\b",
+    re.IGNORECASE,
+)
+
+
+def detect_education_line_status(text: str, evidence: Optional[str]) -> str:
+    """Classify an education evidence line: "planned" | "in_progress" | "completed".
+
+    H1.4 proximity rule: markers count only on the evidence line and its
+    immediate neighbours (the degree line and the institution/date line of the
+    same entry). A neighbouring experience date range ("2020 - Present") or an
+    unrelated project line further down the education block can no longer turn
+    a completed degree into an in-progress one. "Planned" (future, not yet
+    started) takes precedence over in-progress.
+    """
+    if not evidence:
+        return "completed"
+    ev_low = evidence.lower()
+    lines = text.splitlines()
+    for idx, line in enumerate(lines):
+        if ev_low in line.lower():
+            window = lines[max(0, idx - 1): idx + 2]
+            if any(_EDUCATION_PLANNED_RE.search(w) for w in window):
+                return "planned"
+            if any(_EDUCATION_IN_PROGRESS_RE.search(w) for w in window):
+                return "in_progress"
+            return "completed"
+    return "completed"
 
 
 def extract_education_evidence(text: str, requirement: str) -> Tuple[str, Optional[str]]:

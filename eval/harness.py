@@ -467,6 +467,7 @@ def evaluate(
             "skills": skill_summary,
             "skills_by_lang": _grouped_skill_outcomes(items, outcomes, "lang"),
             "skills_by_fit": _grouped_skill_outcomes(items, outcomes, "fit"),
+            "skills_by_truth": metrics.skill_outcomes_by_truth(outcomes),
             "evidence": _aggregate_evidence(evidence_rows),
             "document_quality": _aggregate_quality(quality_rows),
             "education": {
@@ -539,7 +540,7 @@ def freeze_golden(corpus: Dict, analyses: Dict[str, Dict]) -> List[str]:
         _dump_golden(GOLDEN_DIR / f"{item_id}.json", analyses[item_id])
     manifest = {
         "schema": "hireflow.eval.golden/1",
-        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 re-freeze for the additive document_quality field, scoring outcomes unchanged).",
+        "note": "Frozen analysis outputs. Regenerate only with an explicit re-baseline decision (H1.1 initial freeze; H1.2 additive document_quality; H1.4 negation/education/boundary fixes and evidence kind/section fields — precision 0.7429->1.0, education 54/60->60/60 on the corpus, formula unchanged).",
         "corpus_sha256": corpus_sha256(),
         "analysis_version": ai_config.ANALYSIS_VERSION,
         "weights": ai_config.WEIGHTS,
@@ -621,6 +622,7 @@ def print_summary(results: Dict) -> None:
     print(f"f1                : {fmt(skills['f1'])}")
     print(f"partial on absent : {skills['partial_on_absent']}")
     print(f"negative-context  : mentions={skills['negative_context_mentions']} false_positives={skills['negative_context_false_positives']}")
+    print(f"by truth (H1.4)   : {summary['skills_by_truth']}")
     print()
     print("-- Evidence --")
     print(f"strings           : {evidence['total']} (empty {evidence['empty']}, non-empty {evidence['non_empty']})")

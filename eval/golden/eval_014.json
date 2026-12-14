@@ -14,26 +14,28 @@
   "education_analysis": [
     {
       "evidence": "Master of Science in Data Science",
-      "note": "Education evidence aligns with 'Master's degree', but appears to be in progress (partial credit).",
+      "note": "Education evidence found that aligns with 'Master's degree'.",
       "requirement": "Master's degree",
-      "status": "partial"
+      "status": "matched"
     }
   ],
   "evidence": [
     {
+      "kind": "declared",
       "section": "skills",
+      "skill": "python",
       "text": "Python, Git, Communication and Scrum"
     },
     {
-      "section": "skills",
-      "text": "No experience with pandas."
-    },
-    {
+      "kind": "experience",
       "section": "experience",
+      "skill": null,
       "text": "Data Analyst - PixelWorks (2025 - Present)"
     },
     {
+      "kind": "declared",
       "section": "education",
+      "skill": null,
       "text": "Master of Science in Data Science"
     }
   ],
@@ -47,33 +49,35 @@
     }
   ],
   "limitations": [
-    "2 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
+    "3 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
-  "match_score": 59,
+  "match_score": 55,
   "matching_skills": [
     {
-      "confidence": "high",
+      "confidence": "medium",
       "evidence": "Python, Git, Communication and Scrum",
+      "kind": "declared",
+      "section": "skills",
       "skill": "python"
-    },
-    {
-      "confidence": "high",
-      "evidence": "No experience with pandas.",
-      "skill": "pandas"
     }
   ],
   "partial_matches": [],
-  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 59/100 (v1.0). Required skills matched: 2/4. Preferred skills matched: 0/2. 2 item(s) unverified.",
+  "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 55/100 (v1.0). Required skills matched: 1/4. Preferred skills matched: 0/2. 3 item(s) unverified.",
   "score_breakdown": {
-    "education": 25,
+    "education": 100,
     "experience": 100,
-    "required_skills": 50
+    "required_skills": 25
   },
   "strengths": [
-    "Evidence found for: python, pandas.",
-    "Experience evidence aligns with the stated level."
+    "Evidence found for: python.",
+    "Experience evidence aligns with the stated level.",
+    "Education evidence aligns with the stated requirement."
   ],
   "unverified_requirements": [
+    {
+      "reason": "The CV explicitly states no experience with 'pandas'; treated as unverified, not confirmed absent.",
+      "requirement": "pandas"
+    },
     {
       "reason": "No clear evidence of 'numpy' was found in the CV text (unverified, not confirmed absent).",
       "requirement": "numpy"

@@ -99,6 +99,25 @@ def skill_outcomes(item: Dict, analysis: Dict) -> List[Dict]:
     return rows
 
 
+def skill_outcomes_by_truth(outcomes: Sequence[Dict]) -> Dict:
+    """Decision rates per annotation category (present / negative_context / absent).
+
+    This is the H1.4 category view: ``matched_rate`` on ``present`` is the
+    category recall, on ``negative_context``/``absent`` it is a false-positive
+    rate. ``partial`` outcomes (related skill found) are never counted as matched.
+    """
+    grouped: Dict[str, Dict] = {}
+    for row in outcomes:
+        bucket = grouped.setdefault(
+            row["truth"], {"total": 0, "matched": 0, "partial": 0, "unverified": 0}
+        )
+        bucket["total"] += 1
+        bucket[row["predicted"]] = bucket.get(row["predicted"], 0) + 1
+    for bucket in grouped.values():
+        bucket["matched_rate"] = round(safe_div(bucket["matched"], bucket["total"]) or 0.0, 4)
+    return {key: grouped[key] for key in sorted(grouped)}
+
+
 def aggregate_skill_outcomes(outcomes: Sequence[Dict]) -> Dict:
     tp = fp = fn = tn = 0
     partial_on_absent = 0
