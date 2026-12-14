@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |---|---|
-| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; validation externe contrôlée terminée ; diagnostic H1.0-F clos en lecture seule ; procédure opérateur Render préparée ; **H2.1a terminée** (couverture additive, scores inchangés) ; **H2.1b en attente de décision D1/D2** — auth déployée toujours UNVERIFIED, aucun CV réel validé |
+| Phase courante | **H1 terminée** (H1.1→H1.6, corpus synthétique) ; validation externe contrôlée terminée ; diagnostic H1.0-F clos en lecture seule ; procédure opérateur Render préparée ; **H2.1a terminée** (couverture additive) ; **H2.1b terminée** (0/0 en `null`, D1/D2 appliquées) ; **H2.2 en attente de décision D3/D4** — auth déployée toujours UNVERIFIED, aucun CV réel validé |
 | Date de mise à jour | 2026-12-14 |
 | Branche de travail | `feature/ai-quality` (créée depuis `feature/ai-baseline` @ `0402851`) |
 | HEAD de départ | `94f689d` — `fix(frontend): use API_URL for candidate CV operations` |
@@ -505,6 +505,7 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 12. Procédure opérateur Render préparée (`docs/RENDER_OPERATOR_PROCEDURE.md`) : vérification lecture seule des commits/dates déployés, présence des variables par nom, comparaison des clés `MATCH`/`MISMATCH` dans l'environnement privé de l'opérateur, valeur `STORAGE_DRIVER` et conséquences par pilote, modifications proposées M1–M4 présentées séparément, décisions nécessitant une autorisation distincte listées. Aucune modification effectuée.
 13. H2 lancée en **analyse uniquement** (`docs/H2_SCORING_PLAN.md`) : sémantique de scoring mesurée par sondes (0/0 → 60, plafonds par composantes nulles sur le corpus : 67/200 items), simulations hors-code des options (renormalisation, crédit partiel 50 %), sous-phases H2.1a/H2.1b/H2.2/H2.3 proposées, décisions D1–D5 soumises à l'opérateur. Aucune formule modifiée ; bloqueurs hérités inchangés (auth déployée UNVERIFIED, aucun CV réel).
 14. H2.1a terminée (`docs/H2_1A_COVERAGE_REPORTING.md`) : champs additifs `score_coverage`/`component_coverage` (132 pleines, 68 partielles, moyenne 0,9163 sur le corpus), scores **strictement inchangés** (sections identiques à H1.6, sondes verrouillées), zod additif, golden re-gelés additifs. Décisions D1/D3/D4 toujours en attente — le cas 0/0 vaut toujours 60.
+15. H2.1b terminée (`docs/H2_1B_ZERO_ZERO_SEMANTICS.md`) : décisions opérateur **D1 = composante `null` sans renormalisation, D2 = non** appliquées — offres sans compétences requises : score 60 → 0 (0/0+éducation 75 → 15) ; corpus 200 et golden **inchangés** (aucun job 0/0) ; 146 tests AI. D3/D4 (crédit partiel, bonus) toujours en attente.
 
 ### En attente d'autorisation explicite
 
@@ -536,4 +537,4 @@ Non commité (volontairement)  : backend/scripts/h1_0_f_live_ai_smoke.ts (outil 
 - **H1.6 a étendu la mesure sans toucher au moteur** : corpus 200 cas (40 % FR, 20 catégories), précision 1,0 / rappel 0,9928 / F1 0,9964 globaux (EN 1,0 ; FR 0,9908 — 3 FN `tiny`), négation FP 0/149, formation 200/200, injection 32/32 Δ 0, non-régression 60 cas identique, golden inchangés hors manifest. Étude spaCy FR : non-adoption recommandée (décision réservée).
 - **H2.1a ajoute la couverture sans changer les scores** : `score_coverage` + statuts par composante (moyenne 0,9163 sur le corpus ; le plafond silencieux devient lisible), scores prouvés identiques (sondes verrouillées, sections corpus inchangées), golden re-gelés additifs. Décisions D1 (0/0), D3 (crédit partiel), D4 (bonus) toujours en attente.
 
-**État global : H2.1A TERMINÉE — H2.1B EN ATTENTE DE DÉCISION (D1/D2).** Aucune modification de formule/poids/seuil avant approbation explicite ; l'authentification déployée reste UNVERIFIED et aucun CV réel n'a été validé. **STOP — aucune implémentation H2.1b sans cette approbation.**
+**État global : H2.1B TERMINÉE — H2.2 EN ATTENTE DE DÉCISION (D3/D4).** D1/D2 appliquées (0/0 en `null` sans renormalisation) ; aucune autre modification de formule avant décision explicite sur le crédit partiel (D3) et le bonus préféré (D4) ; l'authentification déployée reste UNVERIFIED et aucun CV réel n'a été validé. **STOP — aucune implémentation H2.2 sans cette approbation.**

@@ -69,9 +69,9 @@ def test_no_applicable_components_coverage_is_none_score_unchanged():
         "experience": "unspecified",
         "education": "unspecified",
     }
-    # H2.1a does NOT change the 0/0 semantics (decision D1 pending): still 60.
-    assert result.match_score == 60
-    assert result.score_breakdown.required_skills == 100
+    # H2.1b decision D1: 0/0 component is null (not applicable), score 0.
+    assert result.match_score == 0
+    assert result.score_breakdown.required_skills is None
 
 
 def test_zero_match_is_measured_not_unverified():
@@ -100,12 +100,22 @@ def test_education_specified_but_unverified_reduces_coverage():
 
 
 def test_scores_locked_against_pre_h2_probes():
-    # Every score below was measured before H2.1a (H2 analysis probes).
+    # 0/0 cases updated by H2.1b decision D1 (null, no renormalisation);
+    # all other locked scores identical to the pre-H2 probes.
     cases = [
-        (JobInput(title=T, description="Build React apps", required_skills=[], experience_level="", education_requirement=""), 60),
-        (JobInput(title=T, description="Build React apps", required_skills=[], experience_level="", education_requirement="Bachelor degree"), 75),
+        (JobInput(title=T, description="Build React apps", required_skills=[], experience_level="", education_requirement=""), 0),
+        (JobInput(title=T, description="Build React apps", required_skills=[], experience_level="", education_requirement="Bachelor degree"), 15),
         (JobInput(title=T, description="Build React apps", required_skills=["kubernetes"], experience_level="", education_requirement=""), 0),
-        (JobInput(title=T, description="Build React apps", required_skills=[], preferred_skills=["react", "typescript", "python"], experience_level="", education_requirement=""), 62),
+        (JobInput(title=T, description="Build React apps", required_skills=[], preferred_skills=["react", "typescript", "python"], experience_level="", education_requirement=""), 2),
     ]
     for job, expected in cases:
         assert analyze_cv_text(CV, job).match_score == expected
+
+
+def test_0_0_component_null_but_preferred_bonus_still_applies():
+    job = JobInput(title=T, description="Build React apps", required_skills=[], preferred_skills=["react", "typescript", "python"], experience_level="", education_requirement="Bachelor degree")
+    result = analyze_cv_text(CV, job)
+    assert result.score_breakdown.required_skills is None
+    assert result.component_coverage["required_skills"] == "unspecified"
+    assert result.score_coverage == 1.0  # education is the only applicable component
+    assert result.match_score == 17  # 15 (education) + 2 preferred bonus, no renormalisation

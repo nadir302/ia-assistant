@@ -97,7 +97,9 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     if req_skills_norm:
         required_skills_score = round((matched_req / len(req_skills_norm)) * 100)
     else:
-        required_skills_score = 100  # no required skills specified
+        # H2.1b (decision D1): no required skills specified -> component is
+        # not applicable (null), never a gifted 100. No renormalisation (D2).
+        required_skills_score = None
 
     # --- Preferred skills (bonus) ---
     pref_skills = [normalize_skill_name(s) for s in (job.preferred_skills or []) if s and s.strip()]
