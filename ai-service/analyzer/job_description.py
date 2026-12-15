@@ -54,7 +54,10 @@ def _detect_title(text: str) -> str:
     ):
         m = re.search(pat, text, re.IGNORECASE)
         if m:
-            return " ".join(m.group(1).split()).strip(" -:")[:60]
+            title = " ".join(m.group(1).split()).strip(" -:")
+            # Cut trailing descriptive clauses ("... with strong X skills and at least...")
+            title = re.split(r"\s+(?:with|having|who)\s+", title, flags=re.IGNORECASE)[0].strip()
+            return title[:60]
     for line in text.splitlines():
         stripped = line.strip(" -*•\t")
         if stripped and len(stripped) <= 60 and not stripped.endswith(":"):
