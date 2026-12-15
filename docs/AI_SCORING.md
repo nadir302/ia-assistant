@@ -128,15 +128,20 @@ never create entries):
   question pairs backing `interview_questions` (H8 preparation).
 - Evidence items and requirement rows carry `page` (1-based document page
   when the extractor provides page offsets; `null` otherwise).
-- Personal non-professional fragments (age/birth-date/nationality/photo
-  labels) are **stripped from the text before analysis** (approved
+- Personal non-professional fragments (age/birth-date and birth statements,
+  nationality labels and known demonyms FR/EN/AR, marital-status and
+  sex/gender labels, photo labels, driving-licence fragments) are **stripped
+  from the text before analysis** (approved
   2026-12-15) and reported with one fixed neutral limitations message:
   "informations personnelles non professionnelles ignorées" — no attribute
   kind or value is ever deduced or exposed, and there is no
   `protected_attributes_detected` field anymore. Professional phrases are
   protected by narrow fragment patterns ("5 ans d'expérience",
   "10 years of experience", "photo editing", "Photoshop" are untouched;
-  false-positive tests in `test_protected_stripping.py`). **Honesty note:**
+  false-positive tests in `test_protected_stripping.py`). Dedicated recall
+  set (`test_protected_stripping_recall.py`, 36 FR/EN/AR formulations in
+  header/line/sentence/table/column positions): misses 29/36 → 0, false
+  positives 0/13, 200-case corpus metrics identical. **Honesty note:**
   recruiters still see the original PDF in the product — stripping protects
   only the computation, not the document display.
 

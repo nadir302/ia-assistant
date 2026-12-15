@@ -1138,26 +1138,69 @@ def detect_education_line_status(text: str, evidence: Optional[str]) -> str:
 # --- Structured candidate information (full-implementation pass) --------------
 
 
+_DEMONYMS_FR = (
+    "marocaine|marocain|française|français|algérienne|algérien|tunisienne|tunisien|"
+    "sénégalaise|sénégalais|ivoirienne|ivoirien|camerounaise|camerounais|congolaise|congolais|"
+    "malienne|malien|belge|suisse|canadienne|canadien"
+)
+_DEMONYMS_EN = (
+    "moroccan|french|algerian|tunisian|senegalese|ivorian|cameroonian|congolese|malian|"
+    "belgian|swiss|canadian"
+)
+_DEMONYMS_AR = (
+    "مغربية|مغربي|فرنسية|فرنسي|جزائرية|جزائري|تونسية|تونسي|سنغالية|سنغالي|"
+    "بلجيكية|بلجيكي|سويسرية|سويسري|كندية|كندي"
+)
+_MARITAL = (
+    "célibataire|marié|mariée|fiancé|fiancée|veuf|veuve|divorcé|divorcée|"
+    "single|married|engaged|widowed|divorced|"
+    "عازب|أعزب|متزوج|متزوجة|مطلق|مطلقة|أرمل|أرملة"
+)
+
 _PROTECTED_STRIP_PATTERNS = [
     # Age labels: "Age: 34", "Âge : 34 ans", "age 34 years old"
     r"\b(?:age|âge)\s*[:\-–—]?\s*\d{1,3}\s*(?:ans|years?\s+old)?\b",
     # Dates of birth (label required; bare dates are experience data)
     r"\b(?:date of birth|date de naissance)\b\s*[:\-–—]?\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4})",
+    r"تاريخ\s+(?:الازدياد|الميلاد)\s*[:\-–—]?\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4})",
+    # Birth statements: "Né le 12/03/1998", "Né(e) le …", "Born 12 March 1998", "née en 1990"
+    r"\bn[ée]e?(?:\s*\(e\))?\s*(?:le\s+)?\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}",
+    r"\bborn\s+(?:on\s+)?(?:\d{1,2}\s+[\wÀ-ÿ]+\s+(?:19|20)\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2})",
+    r"\b(?:born|né|née)\s+(?:in|en)\s+(?:19|20)\d{2}\b",
     # Explicit age statements: "34 years old" (never "10 years of experience/ago")
     r"\b\d{1,3}\s+years?\s+old\b",
-    # Birth year statements: "born in 1990", "née en 1990"
-    r"\b(?:born|né|née)\s+(?:in|en)\s+(?:19|20)\d{2}\b",
     # Nationality/age labels with a value only: "Nationality: French"
     # (a word inside a sentence, e.g. "nationality verification module", stays)
     r"\bnationalit(?:y|é)\s*[:\-–—]\s*[\wÀ-ÿ'-]+(?:\s+[\wÀ-ÿ'-]+){0,2}",
+    # Nationality + known demonym (no colon needed): "Nationalité marocaine"
+    rf"\bnationalit(?:y|é)\s+(?:{_DEMONYMS_FR}|{_DEMONYMS_EN})\b",
+    rf"\b(?:{_DEMONYMS_EN})\s+citizen\b",
+    rf"\bcitoyen(?:ne)?\s+(?:{_DEMONYMS_FR})\b",
+    rf"الجنسية\s*[:\-–—]?\s*(?:{_DEMONYMS_AR})",
+    r"الجنسية\s*[:：]\s*[\u0600-\u06FF]{2,20}",
+    # Sex/gender labels with restricted values ("genre de projet" stays)
+    r"\bsexe\s*[:\-–—]\s*(?:[mf]\b|masculin|féminin|male|female|homme|femme)\b",
+    r"\bgender\s*[:\-–—]\s*(?:[mf]\b|male|female|man|woman)\b",
+    r"الجنس\s*[:\-–—]\s*(?:ذكر|أنثى)",
+    # Marital status as a standalone/separated fragment only
+    # ("single-page application" and in-sentence uses stay untouched)
+    rf"(?:^|[|•·,:;])\s*(?:{_MARITAL})(?:\(e\))?(?:\s*[,،]\s*(?:\d+\s+)?(?:enfants|children|أطفال|طفلان))?\s*(?=$|[|•·,;:،])",
+    # Driving licence fragments
+    r"\bpermis\s*[a-c]\b",
+    r"\b(?:driving|driver'?s)\s+licen[cs]e(?:\s*[a-c]\b)?",
     # Photo labels/phrases only: "Photo: x.jpg", "Photo available on request"
     # ("photo editing", "Photoshop", "photo uploads" stay untouched)
     r"\bphoto\s*[:\-–—]\s*[^\n,;•·]{0,40}",
     r"\bphoto\s+(?:available on request|sur demande|on request)\b",
+    # Bare "Photo" fragment (own line or after a table separator)
+    r"(?:^|[|•·])\s*photo\s*(?=$|[|•·])",
 ]
 _PROTECTED_STRIP_RES = [re.compile(p, re.IGNORECASE) for p in _PROTECTED_STRIP_PATTERNS]
-_BARE_ANS_RE = re.compile(r"\b\d{1,3}\s+ans\b", re.IGNORECASE)
+_BARE_ANS_RE = re.compile(r"\b\d{1,3}\s+ans\b(?!\s*(?:d['’]|de\b|of\b))", re.IGNORECASE)
 _AGE_CONTEXT_RE = re.compile(r"\b(?:âge|age|né|née|born)\b", re.IGNORECASE)
+_PROFESSIONAL_ANS_GUARD_RE = re.compile(
+    r"(expérience|experience|fondée|founded|carrière|career|\bago\b|depuis|il y a)", re.IGNORECASE
+)
 
 
 def strip_protected_attribute_mentions(text: str) -> Tuple[str, bool]:
@@ -1181,8 +1224,12 @@ def strip_protected_attribute_mentions(text: str) -> Tuple[str, bool]:
             new_line, n = pat.subn("", new_line)
             if n:
                 stripped_any = True
-        # Bare "34 ans" counts as age only on a line with an explicit age word.
-        if _AGE_CONTEXT_RE.search(new_line):
+        # Bare "34 ans": strip only on age-context lines or short header-like
+        # lines, and never on professional lines (experience/founded/career
+        # guards + "ans d'expérience/de/of" lookahead in the pattern).
+        if not _PROFESSIONAL_ANS_GUARD_RE.search(new_line) and (
+            _AGE_CONTEXT_RE.search(new_line) or len(new_line.strip()) <= 60
+        ):
             new_line, n = _BARE_ANS_RE.subn("", new_line)
             if n:
                 stripped_any = True
