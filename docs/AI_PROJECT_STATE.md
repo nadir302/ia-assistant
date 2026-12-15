@@ -744,6 +744,16 @@ Mission d'exécution complète (sans approval routinière) livrant les 4 correct
 
 **STOP — correction committée localement ; aucun push/merge/déploiement/migration production.**
 
+---
+
+## 29. Post-déploiement — seconde analyse production (23/100, corrections présentes)
+
+Après push `main` (`6dc9cbd`, incluant la correction V2 `0b7913d` déployée via AutoDeploy — sondes 401 sur les nouveaux endpoints), l'opérateur a fourni le nouveau panneau pour le même candidat/poste (`docs/POST_DEPLOY_ANALYSIS_REPORT.md`) :
+
+- Score inchangé **23/100** (même arithmétique), mais éducation désormais prouvée par la ligne diplôme réelle en section éducation (plus le titre de poste), rôles séparés en **4 blocs** avec responsabilités/type `freelance`/management affichés, domaines reclassés (1 strong, Cybersecurity moderate), confiance **MEDIUM** plafonnée avec ligne « Not applicable: required skills » explicite.
+- Résidu honnête : les dates du rôle Alfa restent absentes du texte extrait de son bloc (`insufficient_info`) — si elles étaient extraites et pertinentes, l'expérience dépasserait le seuil Mid (scénario arithmétique ≈40, non mesuré).
+- Aucun commit de code dans cette passe ; rapport + §29 non poussés à ce stade (attente d'instruction). Le déploiement prod reste celui du push `6dc9cbd`.
+
 Précision d'audit de complétude (2026-12-15, `CV_AI_REAL_VALIDATION_REPORT.md` V4) : statut H2.4 **BLOCKED — INSUFFICIENT DATASET (n=0 valide, 1 déposé)**. Remédiation exacte requise : (1) extraits réels traçables ≤80 caractères à la place des placeholders ; (2) consentement documenté ; (3) `MANIFEST.md` ; (4) retrait des identifiants personnels du contenu PDF ; (5) retrait des métadonnées identifiantes, champ **Author** inclus ; (6) `relevant_years` réel ; (7) seuil ≥10 CV valides (≥5 FR + ≥5 EN) — si `cv_001` remédié et accepté : **9 supplémentaires (4 FR + 5 EN)**, sinon **10 (5 FR + 5 EN)**. Les CV déposés/exclus/malformés/incohérents/bloqués ne comptent jamais comme valides.
 
 ---
