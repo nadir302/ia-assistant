@@ -198,14 +198,18 @@ def test_structured_candidate_information_extraction():
     assert "NovaShop" in result.projects[0].name
 
 
-def test_protected_attributes_reported_but_never_scored():
+def test_protected_attributes_stripped_never_scored():
     cv = "Age: 34 years old\nNationality: French\nPhoto available on request\n" + CV_EN
     with_attrs = analyze_cv_text(cv, JOB)
     without_attrs = analyze_cv_text(CV_EN, JOB)
-    assert set(with_attrs.protected_attributes_detected) == {"age", "nationality", "photo"}
+    # Approved replacement (2026-12-15): fragments are stripped before
+    # analysis; exactly one fixed neutral message, no kinds, no field.
+    assert "protected_attributes_detected" not in with_attrs.model_dump()
+    hits = [lim for lim in with_attrs.limitations if lim == "informations personnelles non professionnelles ignorées"]
+    assert len(hits) == 1
+    assert not any("not used in scoring" in lim for lim in with_attrs.limitations)
     assert with_attrs.match_score == without_attrs.match_score
     assert with_attrs.score_breakdown == without_attrs.score_breakdown
-    assert any("not used in scoring" in lim for lim in with_attrs.limitations)
 
 
 def test_evidence_page_attribution():

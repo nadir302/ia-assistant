@@ -67,7 +67,6 @@ type Analysis = {
   certifications?: { name: string; evidence?: string }[]
   projects?: { name: string; skills_used: string[]; evidence?: string }[]
   interview_structure?: { requirement: string; category: string; status: string; question: string; mandatory?: boolean }[]
-  protected_attributes_detected?: string[]
   requirements_report?: { requirement: string; category: string; status: string; evidence?: string; confidence?: string | null; kind?: string | null; section?: string | null; found?: string | null; explanation?: string; unified_status?: string; mandatory?: boolean; page?: number | null }[]
   createdAt?: string
 }
@@ -675,9 +674,6 @@ function RecruiterView({ id }: { id: string }) {
                         {analysis.projects.map((p, i) => <li key={i}>{p.name}{p.skills_used?.length ? ` · ${p.skills_used.join(', ')}` : ''}</li>)}
                       </ul>
                     </div>
-                  )}
-                  {Array.isArray(analysis.protected_attributes_detected) && analysis.protected_attributes_detected.length > 0 && (
-                    <p className="text-xs text-slate-500">Protected-attribute mentions detected in the CV ({analysis.protected_attributes_detected.join(', ')}) — not used in scoring.</p>
                   )}
 
                   <div className="space-y-3 border-t border-slate-200 pt-4">

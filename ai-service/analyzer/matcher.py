@@ -1138,25 +1138,59 @@ def detect_education_line_status(text: str, evidence: Optional[str]) -> str:
 # --- Structured candidate information (full-implementation pass) --------------
 
 
-def detect_protected_attributes(text: str) -> List[str]:
-    """Detect explicit protected-attribute mentions (reporting only, never scored).
+_PROTECTED_STRIP_PATTERNS = [
+    # Age labels: "Age: 34", "Âge : 34 ans", "age 34 years old"
+    r"\b(?:age|âge)\s*[:\-–—]?\s*\d{1,3}\s*(?:ans|years?\s+old)?\b",
+    # Dates of birth (label required; bare dates are experience data)
+    r"\b(?:date of birth|date de naissance)\b\s*[:\-–—]?\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4})",
+    # Explicit age statements: "34 years old" (never "10 years of experience/ago")
+    r"\b\d{1,3}\s+years?\s+old\b",
+    # Birth year statements: "born in 1990", "née en 1990"
+    r"\b(?:born|né|née)\s+(?:in|en)\s+(?:19|20)\d{2}\b",
+    # Nationality/age labels with a value only: "Nationality: French"
+    # (a word inside a sentence, e.g. "nationality verification module", stays)
+    r"\bnationalit(?:y|é)\s*[:\-–—]\s*[\wÀ-ÿ'-]+(?:\s+[\wÀ-ÿ'-]+){0,2}",
+    # Photo labels/phrases only: "Photo: x.jpg", "Photo available on request"
+    # ("photo editing", "Photoshop", "photo uploads" stay untouched)
+    r"\bphoto\s*[:\-–—]\s*[^\n,;•·]{0,40}",
+    r"\bphoto\s+(?:available on request|sur demande|on request)\b",
+]
+_PROTECTED_STRIP_RES = [re.compile(p, re.IGNORECASE) for p in _PROTECTED_STRIP_PATTERNS]
+_BARE_ANS_RE = re.compile(r"\b\d{1,3}\s+ans\b", re.IGNORECASE)
+_AGE_CONTEXT_RE = re.compile(r"\b(?:âge|age|né|née|born)\b", re.IGNORECASE)
 
-    Deliberately narrow: age statements/dates of birth, nationality mentions,
-    and photo references. Gender is never inferred. The result only feeds a
-    recruiter-facing notice; it must not influence any score.
+
+def strip_protected_attribute_mentions(text: str) -> Tuple[str, bool]:
+    """Remove personal non-professional fragments BEFORE any analysis.
+
+    Fragment-scoped (never whole-line deletion of professional content) and
+    deliberately narrow to protect professional phrases: "5 ans d'expérience",
+    "10 years of experience", "company founded 20 years ago", "photo editing",
+    "Photoshop", "nationality verification" and bare experience dates are
+    never matched. Returns (stripped_text, stripped_anything). The caller
+    reports a single fixed neutral message when stripped_anything is True;
+    no attribute kind or value is ever exposed.
     """
     if not text:
-        return []
-    folded = _fold_for_detection(text, leet=False)
-    kinds: List[str] = []
-    if re.search(r"\b(age|date de naissance|date of birth)\b|\b\d{1,3}\s*(ans|years old)\b|\bne[e]?\s+en\s+(19|20)\d{2}\b|\bborn in\s+(19|20)\d{2}\b", folded):
-        kinds.append("age")
-    if re.search(r"\bnationalit", folded):
-        kinds.append("nationality")
-    head = "\n".join(text.splitlines()[:10]).lower()
-    if re.search(r"\bphoto\b", head):
-        kinds.append("photo")
-    return kinds
+        return text, False
+    stripped_any = False
+    out_lines: List[str] = []
+    for line in text.splitlines():
+        new_line = line
+        for pat in _PROTECTED_STRIP_RES:
+            new_line, n = pat.subn("", new_line)
+            if n:
+                stripped_any = True
+        # Bare "34 ans" counts as age only on a line with an explicit age word.
+        if _AGE_CONTEXT_RE.search(new_line):
+            new_line, n = _BARE_ANS_RE.subn("", new_line)
+            if n:
+                stripped_any = True
+        if new_line.strip():
+            out_lines.append(new_line.rstrip())
+        elif line.strip():
+            stripped_any = True
+    return "\n".join(out_lines), stripped_any
 
 
 def _skills_mentioned_in(block: str, canonicals) -> List[str]:

@@ -189,4 +189,3 @@ class AnalysisResult(BaseModel):
     certifications: List[CandidateInfoItem] = Field(default_factory=list)
     projects: List[ProjectItem] = Field(default_factory=list)
     interview_structure: List[InterviewFocus] = Field(default_factory=list)
-    protected_attributes_detected: List[str] = Field(default_factory=list)

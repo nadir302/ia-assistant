@@ -128,9 +128,17 @@ never create entries):
   question pairs backing `interview_questions` (H8 preparation).
 - Evidence items and requirement rows carry `page` (1-based document page
   when the extractor provides page offsets; `null` otherwise).
-- `protected_attributes_detected`: reporting-only kinds (`age`,
-  `nationality`, `photo`) with a limitations note. **Never scored**;
-  gender is never inferred.
+- Personal non-professional fragments (age/birth-date/nationality/photo
+  labels) are **stripped from the text before analysis** (approved
+  2026-12-15) and reported with one fixed neutral limitations message:
+  "informations personnelles non professionnelles ignorées" — no attribute
+  kind or value is ever deduced or exposed, and there is no
+  `protected_attributes_detected` field anymore. Professional phrases are
+  protected by narrow fragment patterns ("5 ans d'expérience",
+  "10 years of experience", "photo editing", "Photoshop" are untouched;
+  false-positive tests in `test_protected_stripping.py`). **Honesty note:**
+  recruiters still see the original PDF in the product — stripping protects
+  only the computation, not the document display.
 
 ## Final score
 ```

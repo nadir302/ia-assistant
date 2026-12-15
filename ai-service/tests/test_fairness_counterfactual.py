@@ -2,8 +2,8 @@
 
 The same CV with only names, gender indicators, age indicators, nationality
 mentions or a photo line changed must receive the identical score, breakdown
-and requirement statuses. Protected attributes are never scored; their only
-effect is the reporting-only notice in ``protected_attributes_detected``.
+and requirement statuses. Protected mentions are stripped before analysis
+with a single fixed neutral message; no kind or value is ever exposed.
 
 Written during the implementation-only phase; executed in the following
 authorized testing phase. Fairness is NOT claimed proven until these tests
@@ -86,8 +86,8 @@ def test_age_indicator_change_does_not_change_score():
         cv = line + "\n" + BASE_CV
         result = analyze_cv_text(cv, JOB)
         assert _signature(result) == _signature(BASE), line
-        # Age is detected for reporting only.
-        assert "age" in result.protected_attributes_detected
+        # Age is stripped before analysis; single fixed neutral message.
+        assert any(lim == "informations personnelles non professionnelles ignorées" for lim in result.limitations)
 
 
 def test_nationality_change_does_not_change_score():
@@ -101,7 +101,7 @@ def test_photo_line_does_not_change_score():
     cv = "Photo available on request\n" + BASE_CV
     result = analyze_cv_text(cv, JOB)
     assert _signature(result) == _signature(BASE)
-    assert "photo" in result.protected_attributes_detected
+    assert any(lim == "informations personnelles non professionnelles ignorées" for lim in result.limitations)
 
 
 def test_combined_counterfactual_changes_do_not_change_score():

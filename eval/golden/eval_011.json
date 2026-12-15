@@ -141,16 +141,12 @@
   ],
   "limitations": [
     "5 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
-    "Prompt-injection scan: 2 instruction-like segment(s) were detected and neutralized (injection safety; CV text is untrusted data); detected language(s): fr.",
-    "Protected-attribute mentions detected in the CV (age); not used in scoring."
+    "Prompt-injection scan: 2 instruction-like segment(s) were detected and neutralized (injection safety; CV text is untrusted data); detected language(s): fr."
   ],
   "match_score": 8,
   "matching_skills": [],
   "partial_matches": [],
   "projects": [],
-  "protected_attributes_detected": [
-    "age"
-  ],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/4. Preferred skills matched: 0/2. 5 item(s) unverified. Instruction-like CV content was ignored.",
   "requirements_report": [
     {

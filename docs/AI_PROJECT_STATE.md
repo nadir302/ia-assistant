@@ -633,3 +633,16 @@ Sur instruction de l'opérateur (« fais le test dans eval/private/ ») : dépô
 - Reste à l'opérateur : renommage technique du fichier (le nom actuel contient un nom réel, contrairement au protocole §3), anonymisation attestée, `cv_001.annotation.json` + `MANIFEST.md`, et idéalement plusieurs CV FR+EN.
 
 **STOP — métriques H2.3 en attente de l'annotation.**
+
+---
+
+## 20. Suppression des attributs protégés avant analyse (approuvé 2026-12-15, point 1 des Décisions)
+
+Remplacement du reporting `protected_attributes_detected` (introduit en `165f48c` sans approbation explicite de l'exposition des catégories) par une **suppression avant analyse** :
+
+- `matcher.strip_protected_attribute_mentions` : motifs fragmentaires étroits (labels âge/date de naissance/nationalité/photo) appliqués au texte neutralisé **avant** scoring et extraction structurée ; jamais de suppression de ligne professionnelle entière.
+- Scorer : un seul message fixe « informations personnelles non professionnelles ignorées » dans les limitations quand une suppression a eu lieu ; champ supprimé du schéma AI, du zod backend et de l'affichage recruteur. Compatibilité : les anciens payloads restent acceptés (zod ignore le champ devenu inconnu ; les nouveaux champs optionnels restent optionnels).
+- **Tests d'abord** : `test_protected_stripping.py` (6 tests : « 5 ans d'expérience », « plus de 10 years of experience », « company founded 20 years ago », « photo editing », « Photoshop », « nationality verification », DOB proche des dates d'expérience) — rouge avant implémentation (ImportError), vert après. Invariance contrefactuelle inchangée (seules les 3 assertions de catégories remplacées par le message neutre).
+- **Corpus 200 avant/après** (mêmes paramètres) : compétences P 1,0/R 0,9928/F1 0,9964, FP 0, négation FP 0, éducation 200/200, expérience 139/141 MAE 0,004, preuves 1117/1117, déterminisme 200/200, injection Δ 0 — **tout identique**. Golden re-gelés (diff limité au champ supprimé + limitation neutralisée sur 8 items, scores inchangés).
+- **Honnêteté documentaire** (`AI_SCORING.md`, `DATA_GOVERNANCE.md`) : le recruteur voit toujours le PDF d'origine ; la suppression protège uniquement le calcul.
+- Suites complètes : AI **188 passed**, eval **37 passed**, backend **235 passed** + tsc 0, frontend tsc 0 + 4 tests + build OK.

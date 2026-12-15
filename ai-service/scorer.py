@@ -11,7 +11,7 @@ from analyzer.normalizer import normalize_skill_name, find_related_same_group
 from analyzer.quality import assess_document_quality
 from analyzer.matcher import (
     scan_injection, find_skill_evidence, skill_is_explicitly_negated,
-    detect_years_of_experience, detect_language, detect_protected_attributes,
+    detect_years_of_experience, detect_language, strip_protected_attribute_mentions,
     extract_achievements, extract_certifications, extract_languages,
     extract_professional_roles, extract_projects,
     infer_required_years, extract_education_evidence, detect_education_line_status,
@@ -37,6 +37,12 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     document_quality = assess_document_quality(original_text, num_pages=num_pages)
     injection = scan_injection(cv_text)
     text = injection.sanitized_text
+    # Approved 2026-12-15: strip personal non-professional fragments BEFORE
+    # any analysis. Only a single fixed neutral message is reported (below);
+    # no attribute kind or value is ever exposed. Note: recruiters still see
+    # the original PDF in the product UI — stripping protects the computation
+    # only, not the document display.
+    text, _stripped_personal = strip_protected_attribute_mentions(text)
 
     evidence_items: List[EvidenceItem] = []
     matching_skills: List[SkillMatch] = []
@@ -629,22 +635,16 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         "source": _weights_source,
         "scoring_version": SCORING_VERSION,
     }
-    # Structured extraction runs on the neutralized text so injected
-    # instructions can never create roles/achievements; the protected-
-    # attribute notice is computed on the document as submitted (reporting
-    # only, never scored).
+    # Structured extraction runs on the neutralized, personal-information-
+    # stripped text so injected instructions (and stripped personal mentions)
+    # can never create roles/achievements.
     experience_roles = [RoleExperience(**r) for r in extract_professional_roles(text, job)]
     achievements = [AchievementItem(**a) for a in extract_achievements(text)]
     languages = [CandidateInfoItem(**x) for x in extract_languages(text)]
     certifications = [CandidateInfoItem(**x) for x in extract_certifications(text)]
     projects = [ProjectItem(**x) for x in extract_projects(text)]
-    protected_attributes_detected = detect_protected_attributes(original_text)
-    if protected_attributes_detected:
-        limitations.append(
-            "Protected-attribute mentions detected in the CV ("
-            + ", ".join(protected_attributes_detected)
-            + "); not used in scoring."
-        )
+    if _stripped_personal:
+        limitations.append("informations personnelles non professionnelles ignorées")
 
     return AnalysisResult(
         match_score=final_score,
@@ -677,5 +677,4 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         certifications=certifications,
         projects=projects,
         interview_structure=interview_structure,
-        protected_attributes_detected=protected_attributes_detected,
     )

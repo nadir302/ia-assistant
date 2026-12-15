@@ -105,9 +105,7 @@
       "section": "langues"
     }
   ],
-  "limitations": [
-    "Protected-attribute mentions detected in the CV (age); not used in scoring."
-  ],
+  "limitations": [],
   "match_score": 92,
   "matching_skills": [
     {
@@ -169,9 +167,6 @@
   ],
   "partial_matches": [],
   "projects": [],
-  "protected_attributes_detected": [
-    "age"
-  ],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 92/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 3/3.",
   "requirements_report": [
     {

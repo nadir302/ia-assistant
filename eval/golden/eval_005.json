@@ -106,8 +106,7 @@
     }
   ],
   "limitations": [
-    "1 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent.",
-    "Protected-attribute mentions detected in the CV (age); not used in scoring."
+    "1 requirement(s) could not be verified from the CV text; these are marked unverified, not confirmed absent."
   ],
   "match_score": 86,
   "matching_skills": [
@@ -142,9 +141,6 @@
   ],
   "partial_matches": [],
   "projects": [],
-  "protected_attributes_detected": [
-    "age"
-  ],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 86/100 (v1.0). Required skills matched: 3/4. Preferred skills matched: 1/2. 1 item(s) unverified.",
   "requirements_report": [
     {

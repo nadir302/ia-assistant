@@ -19,7 +19,7 @@
 | Interview feedback (rating, focus area, comment) | `InterviewFeedback` | Structured interview notes tied to requirements | Recruiter of the job's company |
 | Job criteria incl. calibration (`scoringWeights`, `mandatorySkills`, `calibrationTemplate`) | `Job` | Scoring configuration per job | Recruiter (own company); public job pages expose published job fields only |
 | Password-reset tokens | `PasswordResetToken` | Account recovery | Auth system |
-| AI-detected protected-attribute mentions (`age`/`nationality`/`photo`) | Inside `AIAnalysis.analysis.protected_attributes_detected` + a limitations note | Recruiter notice; **never scored** | Recruiter of the job's company |
+| Personal non-professional mentions in CVs (age/birth date/nationality/photo labels) | **Stripped from the extracted text before analysis** (approved 2026-12-15); only outcome is one fixed neutral limitations message | Computation protection only — the recruiter still sees the original PDF, where such mentions remain visible if the candidate wrote them | Recruiter of the job's company (via the PDF) |
 
 ## 2. Processing & minimization rules
 

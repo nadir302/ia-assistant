@@ -509,7 +509,6 @@ const aiAnalysisSchema = z.object({
   interview_structure: z.array(z.object({
     requirement: z.string(), category: z.string(), status: z.string(), question: z.string(), mandatory: z.boolean().optional(),
   })).optional(),
-  protected_attributes_detected: z.array(z.string()).optional(),
 })
 
 type AiAnalysis = z.infer<typeof aiAnalysisSchema>
