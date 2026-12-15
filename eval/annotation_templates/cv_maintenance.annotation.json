@@ -1,0 +1,26 @@
+{
+  "id": "eval_private_001",
+  "lang": "fr",
+  "document_type": "single_column",
+  "consent": true,
+  "_comment": "SQUELETTE Technicien de maintenance — pour chaque compétence : garder dans skills_present avec un extrait court (80 caractères max) si elle est démontrable dans le CV, sinon SUPPRIMER l'entrée d'ici et ajouter le nom dans skills_absent. Remplacer relevant_years et education_level par les valeurs du CV. Note: windows/hardware/réseaux ne sont pas dans la taxonomie du moteur (correspondance littérale), linux/git/communication y sont.",
+  "job": {
+    "title": "Technicien de maintenance",
+    "description": "",
+    "required_skills": ["linux", "windows", "hardware", "réseaux"],
+    "preferred_skills": ["git", "communication", "agile"],
+    "experience_level": "",
+    "education_requirement": "bac+2"
+  },
+  "skills_present": [
+    {"skill": "linux", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "windows", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "hardware", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "réseaux", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"}
+  ],
+  "skills_absent": [],
+  "skills_negated": [],
+  "relevant_years": 0,
+  "education_level": "bac+2",
+  "education_in_progress": false
+}

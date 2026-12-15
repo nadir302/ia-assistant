@@ -1,0 +1,28 @@
+{
+  "id": "eval_private_001",
+  "lang": "fr",
+  "document_type": "single_column",
+  "consent": true,
+  "_comment": "SQUELETTE Développeur Frontend — pour chaque compétence : garder dans skills_present avec un extrait court (80 caractères max) si elle est démontrable dans le CV, sinon SUPPRIMER l'entrée d'ici et ajouter le nom dans skills_absent. Remplacer relevant_years et education_level par les valeurs du CV.",
+  "job": {
+    "title": "Développeur Frontend",
+    "description": "",
+    "required_skills": ["javascript", "typescript", "react", "html", "css", "git"],
+    "preferred_skills": ["vue", "tailwind css", "figma", "jest"],
+    "experience_level": "",
+    "education_requirement": "Licence"
+  },
+  "skills_present": [
+    {"skill": "javascript", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "typescript", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "react", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "html", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "css", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "git", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"}
+  ],
+  "skills_absent": [],
+  "skills_negated": [],
+  "relevant_years": 0,
+  "education_level": "licence",
+  "education_in_progress": false
+}

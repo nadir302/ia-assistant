@@ -1,0 +1,27 @@
+{
+  "id": "eval_private_001",
+  "lang": "fr",
+  "document_type": "single_column",
+  "consent": true,
+  "_comment": "SQUELETTE Développeur Backend — pour chaque compétence : garder dans skills_present avec un extrait court (80 caractères max) si elle est démontrable dans le CV, sinon SUPPRIMER l'entrée d'ici et ajouter le nom dans skills_absent. Remplacer relevant_years et education_level par les valeurs du CV.",
+  "job": {
+    "title": "Développeur Backend",
+    "description": "",
+    "required_skills": ["python", "sql", "postgresql", "rest api", "git"],
+    "preferred_skills": ["flask", "docker", "redis", "linux"],
+    "experience_level": "",
+    "education_requirement": "Licence"
+  },
+  "skills_present": [
+    {"skill": "python", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "sql", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "postgresql", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "rest api", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"},
+    {"skill": "git", "excerpt": "À REMPLIR: extrait du CV, 80 caractères maximum"}
+  ],
+  "skills_absent": [],
+  "skills_negated": [],
+  "relevant_years": 0,
+  "education_level": "licence",
+  "education_in_progress": false
+}
