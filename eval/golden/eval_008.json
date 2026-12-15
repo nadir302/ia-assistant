@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Data Science",
@@ -22,7 +27,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Computer Science Education",
@@ -33,7 +38,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Cybersecurity",
@@ -44,29 +49,25 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
-      "domain": "Industrial Automation",
-      "domain_key": "industrial_automation",
-      "evidence": [
-        "Data Analyst - PixelWorks (2020 - Present)"
-      ],
+      "domain": "Database Administration",
+      "domain_key": "database_administration",
+      "evidence": [],
       "sources": [
-        "experience"
+        "declared"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
-      "domain": "Software Engineering",
-      "domain_key": "software_engineering",
-      "evidence": [
-        "Data Analyst - PixelWorks (2020 - Present)"
-      ],
+      "domain": "IT Support",
+      "domain_key": "it_support",
+      "evidence": [],
       "sources": [
-        "experience"
+        "declared"
       ],
-      "strength": "strong"
+      "strength": "weak"
     }
   ],
   "career_progression": [
@@ -255,6 +256,7 @@
       "skill": "nlp"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 100/100 (v1.0). Required skills matched: 4/4. Preferred skills matched: 2/2.",

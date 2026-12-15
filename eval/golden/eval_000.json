@@ -1,21 +1,15 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Web Development",
       "domain_key": "web_development",
-      "evidence": [
-        "Developpeur Frontend - NovaTech (2020 - Present)"
-      ],
-      "sources": [
-        "experience"
-      ],
-      "strength": "strong"
-    },
-    {
-      "domain": "Industrial Maintenance",
-      "domain_key": "industrial_maintenance",
       "evidence": [
         "Developpeur Frontend - NovaTech (2020 - Present)"
       ],
@@ -36,8 +30,28 @@
       "strength": "moderate"
     },
     {
+      "domain": "Industrial Maintenance",
+      "domain_key": "industrial_maintenance",
+      "evidence": [
+        "Developpeur Frontend - NovaTech (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "weak"
+    },
+    {
       "domain": "IT Support",
       "domain_key": "it_support",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    },
+    {
+      "domain": "Project Management",
+      "domain_key": "project_management",
       "evidence": [],
       "sources": [
         "declared"
@@ -257,6 +271,7 @@
       "skill": "rest api"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 92/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 3/3.",

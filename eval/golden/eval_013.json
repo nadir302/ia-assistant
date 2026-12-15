@@ -1,7 +1,25 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
+    {
+      "domain": "Software Engineering",
+      "domain_key": "software_engineering",
+      "evidence": [
+        "Backend Python Developer - Atlas Labs (2022 - Present)",
+        "master of science in software engineering"
+      ],
+      "sources": [
+        "experience",
+        "education"
+      ],
+      "strength": "moderate"
+    },
     {
       "domain": "Artificial Intelligence",
       "domain_key": "artificial_intelligence",
@@ -11,7 +29,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Computer Science Education",
@@ -22,7 +40,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Cybersecurity",
@@ -33,7 +51,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Data Science",
@@ -44,7 +62,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Database Administration",
@@ -55,18 +73,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
-    },
-    {
-      "domain": "Industrial Automation",
-      "domain_key": "industrial_automation",
-      "evidence": [
-        "Backend Python Developer - Atlas Labs (2022 - Present)"
-      ],
-      "sources": [
-        "experience"
-      ],
-      "strength": "strong"
+      "strength": "weak"
     }
   ],
   "career_progression": [
@@ -96,7 +103,7 @@
     "total_chars": 503,
     "word_count": 71
   },
-  "domain_alignment": "Target domain (Data Science) is present in the candidate background but the strongest evidence is Artificial Intelligence; the target domain is secondary.",
+  "domain_alignment": "Target domain (Data Science) is present in the candidate background but the strongest evidence is Software Engineering; the target domain is secondary.",
   "education_analysis": [
     {
       "evidence": "Master of Science in Software Engineering",
@@ -258,6 +265,7 @@
       "skill": "redis"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 77/100 (v1.0). Required skills matched: 3/5. Preferred skills matched: 1/3. 2 item(s) unverified.",

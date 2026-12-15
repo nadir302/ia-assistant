@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Networking",
@@ -11,7 +16,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Cybersecurity",
@@ -22,7 +27,16 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
+    },
+    {
+      "domain": "Project Management",
+      "domain_key": "project_management",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
     }
   ],
   "career_progression": [
@@ -226,6 +240,7 @@
       "skill": "terraform"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 61/100 (v1.0). Required skills matched: 3/5. Preferred skills matched: 1/2. 2 item(s) unverified.",

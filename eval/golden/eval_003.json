@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [],
   "career_progression": [
     {
@@ -172,6 +177,7 @@
   ],
   "match_score": 8,
   "matching_skills": [],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/5. Preferred skills matched: 0/2. 6 item(s) unverified. Instruction-like CV content was ignored.",

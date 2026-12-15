@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Data Science",
@@ -11,7 +16,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "moderate"
     },
     {
       "domain": "Artificial Intelligence",
@@ -22,7 +27,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Computer Science Education",
@@ -33,7 +38,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Cybersecurity",
@@ -44,7 +49,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "IT Support",
@@ -55,7 +60,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Industrial Automation",
@@ -66,7 +71,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     }
   ],
   "career_progression": [
@@ -227,6 +232,7 @@
       "skill": "python"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 55/100 (v1.0). Required skills matched: 1/4. Preferred skills matched: 0/2. 3 item(s) unverified.",

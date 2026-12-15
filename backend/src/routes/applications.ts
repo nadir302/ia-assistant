@@ -530,6 +530,8 @@ const aiAnalysisSchema = z.object({
   career_progression: z.array(z.object({
     title: z.string().optional(), start_year: z.number().int().nullable().optional(), seniority_hint: z.string().optional(),
   })).optional(),
+  applicable_components: z.array(z.string()).optional(),
+  not_applicable_components: z.array(z.string()).optional(),
 })
 
 type AiAnalysis = z.infer<typeof aiAnalysisSchema>

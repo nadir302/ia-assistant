@@ -714,6 +714,36 @@ Annotation complétée par l'opérateur et correctement appariée (`cv_001.pdf` 
 
 **STOP — en attente : valeur `relevant_years` réelle + faits de forme des compétences, puis diagnostic sur fixtures synthétiques équivalentes.**
 
+---
+
+## 27. Rapport sur la dernière analyse affichée dans l'application (2026-12-15)
+
+Analyse de la copie de panneau fournie par l'opérateur (score **23/100**, poste maintenance industrielle, CV FR) — `docs/LAST_ANALYSIS_REPORT.md` (non committé) :
+
+- **Arithmétique vérifiée** : 0 (compétences `null`, 0/0) + 33×0,25 + 100×0,15 = 23,25 → 23 ✓ ; statuts, preuves paginées et question d'entretien conformes.
+- **D1 (haute)** : la formation « MATCH 100 » repose sur un **titre de poste** cité comme preuve de diplôme (fallback de mots-clés génériques, `matcher.py:1457`) — impact estimé ≈8/100 si rejetée.
+- **D2 (moyenne)** : rôles fusionnés dans l'affichage structuré — cause code vérifiée : le découpage (`matcher.py:1428`) ne reconnaît que les plages d'années, pas les formats mois des en-têtes réels ; le scoring, lui, scinde correctement.
+- **D3 (moyenne)** : six domaines « strong » survendiqués (toute touche de rôle = strong, seuils absents).
+- **D4 (faible)** : « Confidence HIGH · Coverage 100 % » exact au sens des composantes applicables mais trompeur sans qualification « hors non-spécifiées ».
+- Correctifs recommandés (non appliqués) : provenance formation exigée, découpage aligné année+mois, seuils de force des domaines, qualification d'affichage — chacun avec fixture rouge→vert + corpus/golden.
+
+**STOP — rapport livré ; correctifs en attente d'accord explicite.**
+
+---
+
+## 28. Correction opérationnelle V2 des 4 défauts de la dernière analyse (2026-12-15)
+
+Mission d'exécution complète (sans approval routinière) livrant les 4 correctifs du §27, invariants de scoring intacts, **committée localement sur `feature/ai-quality` uniquement** (aucun push/merge/déploiement, Phase 8) :
+
+- **Baseline reproduite** : le CV déposé (`cv_001.pdf`, SHA-256 tronqué `812CF4B4…`) ré-analysé localement avec l'offre reconstituée du panneau reproduit **23/100**, éducation MATCH sur une ligne de titre, 1 rôle fusionné, 6 domaines strong, confiance HIGH — les 4 défauts à l'identique (mesures détaillées au rapport §Correction outcome).
+- **A. Éducation par provenance** : les preuves ne comptent que depuis les sections éducation/certification (ou, sans sections dans le document, par mots-clés diplôme explicites) ; un titre de poste ne produit plus jamais un MATCH éducation ; les certifications donnent au plus `partial` pour une exigence de diplôme. `matcher.py` (`_education_spans`, `extract_education_evidence` réécrit).
+- **B. Segmentation des rôles** : le découpage reconnaît les plages année **et mois** (FR/EN, « Jan 2026 – Avr 2026 », « Fév 2020 – Fév 2022 ») + en-têtes avec séparateur après puces ; sur le CV réel : 4 rôles séparés (Alfa en `insufficient_info`, dates absentes du bloc extrait — non inventées) ; les chevauchements restent fusionnés côté scoring (pas de double comptage).
+- **C. Seuils de domaines** : STRONG exige un score accumulé ≥5 en expérience (ou ≥6 multi-sources) ; un mot-context isolé (« sécurité ») ne produit plus que weak/moderate ; sur le CV réel : 1 seul strong (Industrial Maintenance), Cybersecurity weak.
+- **D. Confiance/couverture qualifiées** : nouveaux champs `applicable_components` / `not_applicable_components` ; HIGH plafonnée à MEDIUM dès qu'une composante est NOT_APPLICABLE ; sémantique de calcul sinon inchangée.
+- **Non-régression** : corpus 200 strictement identique avant/après (skills P 1,0/R 0,9831, éducation 200/200, expérience 139/141) ; golden premier-20 scores identiques, re-gel justifié au manifest ; suites : AI **236 passed** (+18 tests V2 rouge→vert), eval **38 passed**, backend **238 passed** + tsc 0, frontend tsc 0 + 4 tests + build OK.
+
+**STOP — correction committée localement ; aucun push/merge/déploiement/migration production.**
+
 Précision d'audit de complétude (2026-12-15, `CV_AI_REAL_VALIDATION_REPORT.md` V4) : statut H2.4 **BLOCKED — INSUFFICIENT DATASET (n=0 valide, 1 déposé)**. Remédiation exacte requise : (1) extraits réels traçables ≤80 caractères à la place des placeholders ; (2) consentement documenté ; (3) `MANIFEST.md` ; (4) retrait des identifiants personnels du contenu PDF ; (5) retrait des métadonnées identifiantes, champ **Author** inclus ; (6) `relevant_years` réel ; (7) seuil ≥10 CV valides (≥5 FR + ≥5 EN) — si `cv_001` remédié et accepté : **9 supplémentaires (4 FR + 5 EN)**, sinon **10 (5 FR + 5 EN)**. Les CV déposés/exclus/malformés/incohérents/bloqués ne comptent jamais comme valides.
 
 ---

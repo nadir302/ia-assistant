@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Quality Assurance",
@@ -11,7 +16,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "moderate"
     },
     {
       "domain": "Industrial Maintenance",
@@ -22,7 +27,43 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
+    },
+    {
+      "domain": "Cybersecurity",
+      "domain_key": "cybersecurity",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    },
+    {
+      "domain": "IT Support",
+      "domain_key": "it_support",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    },
+    {
+      "domain": "Industrial Automation",
+      "domain_key": "industrial_automation",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    },
+    {
+      "domain": "Networking",
+      "domain_key": "networking",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
     }
   ],
   "career_progression": [
@@ -199,6 +240,7 @@
       "skill": "ci/cd"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 86/100 (v1.0). Required skills matched: 3/4. Preferred skills matched: 1/2. 1 item(s) unverified.",

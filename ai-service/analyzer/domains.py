@@ -186,22 +186,42 @@ def candidate_domains(
             hits = sum(1 for s in spec["skills"] if s in pskills)
             title_hit = any(t in blob for t in spec["titles"])
             if hits or title_hit:
-                _add(key, "moderate", str(proj.get("evidence") or proj.get("name") or ""), "project")
+                _add(key, "moderate", str(proj.get("evidence") or proj.get("name") or ""), "project",
+                     2 * hits + (2 if title_hit else 0))
     edu_low = (education_text or "").lower()
     if edu_low:
         for key, spec in DOMAINS.items():
-            if any(c in edu_low for c in spec["contexts"] if len(c) > 4) or \
-               any(t in edu_low for t in spec["titles"]):
-                _add(key, "moderate", edu_low.strip().splitlines()[0][:160] if edu_low.strip() else "", "education")
+            title_hit = any(t in edu_low for t in spec["titles"])
+            ctx_hit = any(c in edu_low for c in spec["contexts"] if len(c) > 4)
+            if ctx_hit or title_hit:
+                _add(key, "moderate", edu_low.strip().splitlines()[0][:160] if edu_low.strip() else "", "education",
+                     3 if title_hit else 2)
     for cert in certifications or []:
         name = str(cert.get("name") or "").lower()
         for key, spec in DOMAINS.items():
-            if any(t in name for t in spec["titles"]) or any(s in name for s in spec["skills"] if len(s) > 4):
-                _add(key, "moderate", str(cert.get("evidence") or cert.get("name") or ""), "certification")
+            title_hit = any(t in name for t in spec["titles"])
+            skill_hit = any(s in name for s in spec["skills"] if len(s) > 4)
+            if title_hit or skill_hit:
+                _add(key, "moderate", str(cert.get("evidence") or cert.get("name") or ""), "certification",
+                     3 if title_hit else 2)
     declared = {s.lower() for s in (all_skills_declared or [])}
     for key, spec in DOMAINS.items():
         if key not in agg and any(s in declared for s in spec["skills"]):
-            _add(key, "weak", "", "declared")
+            _add(key, "weak", "", "declared", 1)
+
+    # Explicit strength thresholds (V2 correction): a single ambiguous
+    # keyword (score < 6, or a lone context hit) can never yield STRONG.
+    # STRONG requires corroborated accumulated evidence: score >= 5 from
+    # experience sources, or >= 6 across at least two independent sources.
+    for _e in agg.values():
+        _sc = _e.get("_score", 0)
+        _srcs = set(_e["sources"])
+        if ("experience" in _srcs and _sc >= 5) or (len(_srcs) >= 2 and _sc >= 6):
+            _e["strength"] = "strong"
+        elif _sc >= 3 or (_srcs & {"project", "education", "certification"} and _sc >= 2):
+            _e["strength"] = "moderate"
+        elif _srcs:
+            _e["strength"] = "weak"
 
     rank = {"strong": 0, "moderate": 1, "weak": 2, "insufficient": 3}
     out = [e for e in agg.values() if e["strength"] != "insufficient" or e["evidence"]]

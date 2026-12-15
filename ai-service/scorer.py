@@ -8,13 +8,14 @@ from analyzer.schemas import (
     InterviewFocus, JobInput, PartialMatch, ProjectItem, ProgressionItem, RequirementReport, ResponsibilityMatch, RoleExperience,
     ScoreBreakdown, SkillMatch, UnverifiedRequirement,
 )
-from analyzer.normalizer import normalize_skill_name, find_related_same_group
+from analyzer.normalizer import load_taxonomy, normalize_skill_name, find_related_same_group
 from analyzer.quality import assess_document_quality
 from analyzer.matcher import (
     scan_injection, find_skill_evidence, skill_is_explicitly_negated,
     detect_years_of_experience, detect_language, strip_protected_attribute_mentions,
     extract_achievements, extract_certifications, extract_languages,
     extract_professional_roles, extract_projects, find_skill_contradiction, skill_matching_method,
+    _skills_mentioned_in, _split_sections,
     infer_required_years, extract_education_evidence, detect_education_line_status,
 )
 from analyzer.domains import candidate_domains, classify_job_domain, domain_alignment_text, domain_label, skill_domain_contexts
@@ -124,7 +125,6 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             related_kind = "declared"
             related_section = "skills"
             if not explicitly_negated:
-                from analyzer.normalizer import load_taxonomy
                 tax = load_taxonomy()
                 group = tax.canonical_to_group.get(skill)
                 if group:
@@ -700,6 +700,14 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         confidence_level = "MEDIUM"
     else:
         confidence_level = "LOW"
+    # V2 correction: HIGH must never imply that unassessed criteria were
+    # verified. When any component is NOT_APPLICABLE (unspecified), cap
+    # confidence at MEDIUM. Coverage/confidence arithmetic is otherwise
+    # unchanged (applicable-component semantics preserved, now explicit).
+    _applicable_components = [k for k, v in component_coverage.items() if v != "unspecified"]
+    _not_applicable_components = [k for k, v in component_coverage.items() if v == "unspecified"]
+    if confidence_level == "HIGH" and _not_applicable_components:
+        confidence_level = "MEDIUM"
 
     scoring_config = {
         "weights": {k: round(float(v), 4) for k, v in _weights.items()},
@@ -727,7 +735,14 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     for _m in matching_skills:
         _m.contexts = skill_domain_contexts(_m.skill, _roles_raw, _projects_raw)
     _edu_text = (education_analysis[0].evidence if education_analysis else "") or ""
+    _skills_section_text = "\n".join(
+        sec["body"] for sec in _split_sections(text)
+        if (sec.get("heading") or "").strip().lower().startswith(("skill", "compétence", "competence", "stack", "outils", "technologies"))
+    )
     _declared_skills = [m.skill for m in matching_skills] + [p.found for p in partial_matches]
+    if _skills_section_text:
+        _declared_skills += _skills_mentioned_in(_skills_section_text, sorted(load_taxonomy().canonicals))
+    _declared_skills = list(dict.fromkeys(_declared_skills))
     _cand_domains = candidate_domains(
         _roles_raw, _projects_raw,
         [c.model_dump() for c in certifications], _edu_text, _declared_skills,
@@ -810,4 +825,6 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         contradictions=contradictions,
         responsibility_matches=[ResponsibilityMatch(**m) for m in responsibility_matches],
         career_progression=[ProgressionItem(**p) for p in career_progression],
+        applicable_components=_applicable_components,
+        not_applicable_components=_not_applicable_components,
     )

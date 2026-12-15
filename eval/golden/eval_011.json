@@ -1,19 +1,12 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
-  "candidate_domains": [
-    {
-      "domain": "Computer Science Education",
-      "domain_key": "computer_science_education",
-      "evidence": [
-        "formation"
-      ],
-      "sources": [
-        "education"
-      ],
-      "strength": "moderate"
-    }
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
   ],
+  "candidate_domains": [],
   "career_progression": [
     {
       "seniority_hint": "senior+",
@@ -41,10 +34,10 @@
     "total_chars": 643,
     "word_count": 96
   },
-  "domain_alignment": "Strongest candidate domain is Computer Science Education; no direct evidence of the target domain (Quality Assurance) was found in experience or projects.",
+  "domain_alignment": "No professional domain could be established from the CV evidence.",
   "education_analysis": [
     {
-      "evidence": "Formation",
+      "evidence": "Diplome des arts culinaires",
       "note": "Some education evidence was found, but it could not be fully verified against 'Licence'.",
       "requirement": "Licence",
       "status": "partial"
@@ -63,7 +56,7 @@
       "page": null,
       "section": "education",
       "skill": null,
-      "text": "Formation"
+      "text": "Diplome des arts culinaires"
     }
   ],
   "evidence_coverage": 0.15,
@@ -173,6 +166,7 @@
   ],
   "match_score": 8,
   "matching_skills": [],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 8/100 (v1.0). Required skills matched: 0/4. Preferred skills matched: 0/2. 5 item(s) unverified. Instruction-like CV content was ignored.",
@@ -260,7 +254,7 @@
     {
       "category": "education",
       "confidence": null,
-      "evidence": "Formation",
+      "evidence": "Diplome des arts culinaires",
       "evidence_category": null,
       "explanation": "Some education evidence was found, but it could not be fully verified against 'Licence'.",
       "found": null,

@@ -74,6 +74,8 @@ type Analysis = {
   contradictions?: string[]
   responsibility_matches?: { requirement: string; evidence?: string; match_type?: string }[]
   career_progression?: { title: string; start_year?: number | null; seniority_hint?: string }[]
+  applicable_components?: string[]
+  not_applicable_components?: string[]
   createdAt?: string
 }
 
@@ -648,6 +650,11 @@ function RecruiterView({ id }: { id: string }) {
                       {typeof analysis.evidence_coverage === 'number' ? ` · Evidence coverage: ${Math.round(analysis.evidence_coverage * 100)}%` : ''}
                       {typeof analysis.verification_coverage === 'number' ? ` · Verification coverage: ${Math.round(analysis.verification_coverage * 100)}%` : ''}
                       {analysis.scoring_version ? ` · Scoring v${analysis.scoring_version}` : ''}
+                    </p>
+                  )}
+                  {Array.isArray(analysis.not_applicable_components) && analysis.not_applicable_components.length > 0 && (
+                    <p className="text-sm text-slate-500">
+                      Not applicable (not specified in this job, excluded from coverage): {analysis.not_applicable_components.map((c) => c.replace(/_/g, ' ')).join(', ')}
                     </p>
                   )}
                   {Array.isArray(analysis.candidate_domains) && analysis.candidate_domains.length > 0 && (

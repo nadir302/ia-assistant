@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Web Development",
@@ -16,6 +21,24 @@
     {
       "domain": "Database Administration",
       "domain_key": "database_administration",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    },
+    {
+      "domain": "IT Support",
+      "domain_key": "it_support",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    },
+    {
+      "domain": "Project Management",
+      "domain_key": "project_management",
       "evidence": [],
       "sources": [
         "declared"
@@ -222,6 +245,7 @@
       "skill": "graphql"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 98/100 (v1.0). Required skills matched: 5/5. Preferred skills matched: 2/2.",

@@ -1425,10 +1425,20 @@ def extract_professional_roles(text: str, job=None) -> List[Dict[str, object]]:
                 stripped = line.strip()
                 if not stripped:
                     continue
+                _header_like = (
+                    not stripped.startswith(("-", "\u2022", "*"))
+                    and len(stripped) <= 90
+                    and not stripped.endswith((".", ";"))
+                    and (" - " in stripped or " \u2014 " in stripped or " \u2013 " in stripped)
+                    and sum(1 for x in current if x.strip().startswith(("-", "\u2022", "*"))) >= 1
+                )
                 starts_new = (
                     current
-                    and _DATE_RANGE_RE.search(stripped)
-                    and any(_DATE_RANGE_RE.search(x) for x in current)
+                    and (bool(_extract_date_ranges(stripped)) or _header_like)
+                    and (
+                        any(_extract_date_ranges(x) for x in current)
+                        or sum(1 for x in current if x.strip().startswith(("-", "\u2022", "*"))) >= 1
+                    )
                     and not stripped.startswith(("-", "\u2022"))
                 )
                 if starts_new:
@@ -1597,13 +1607,71 @@ def extract_projects(text: str) -> List[Dict[str, object]]:
     return out
 
 
+def _education_spans(text: str) -> List[Tuple[int, int, str]]:
+    """Char spans of education/certification sections with kind labels.
+
+    Mirrors `_split_sections` heading detection while tracking offsets in
+    the original text, so evidence provenance can be enforced by section.
+    """
+    all_headings = list(dict.fromkeys(
+        EXPERIENCE_HEADINGS + EDUCATION_HEADINGS +
+        ["skills", "compétences", "competences", "languages", "langues",
+         "summary", "profil", "profile", "projects", "projets",
+         "certifications", "certificats"]
+    ))
+    spans: List[Tuple[int, int, str]] = []
+    current_kind: Optional[str] = None
+    cur_start = 0
+    offset = 0
+    for raw in text.splitlines(True):
+        line = raw.rstrip("\r\n")
+        norm = _normalize_heading(line)
+        matched = None
+        for h in all_headings:
+            if norm == h or norm == h + ":":
+                matched = h
+                break
+        if matched is not None:
+            if current_kind:
+                spans.append((cur_start, offset, current_kind))
+            nh = _normalize_heading(matched)
+            if nh.startswith("certification") or nh.startswith("certificat"):
+                current_kind = "certification"
+            elif _section_is_education(matched):
+                current_kind = "education"
+            else:
+                current_kind = None
+            cur_start = offset + len(raw)
+        offset += len(raw)
+    if current_kind:
+        spans.append((cur_start, len(text), current_kind))
+    return spans
+
+
 def extract_education_evidence(text: str, requirement: str) -> Tuple[str, Optional[str]]:
     """
     Returns (status, evidence_snippet) where status in matched/partial/unverified.
+
+    Provenance rule (V2 correction): a diploma can only be *matched* by
+    evidence located in an education section (or, when the document has no
+    education/certification headings at all, by an explicit degree keyword
+    anywhere). Certification-section evidence yields `partial` for an
+    academic-diploma requirement — certificates are not diplomas. Generic
+    requirement words (e.g. "industrial", "maintenance") found in job
+    titles or responsibilities never count as education evidence.
     """
     req = (requirement or "").strip().lower()
     if not req:
         return "unverified", None
+
+    spans = _education_spans(text)
+    has_edu_sections = bool(spans)
+
+    def _kind_at(pos: int) -> Optional[str]:
+        for s, e, k in spans:
+            if s <= pos < e:
+                return k
+        return None
 
     # map common degree keywords (EN + FR)
     keywords = []
@@ -1621,22 +1689,47 @@ def extract_education_evidence(text: str, requirement: str) -> Tuple[str, Option
         ]
     elif any(k in req for k in ["bac+2", "bac +2", "dut", "bts", "associate"]):
         keywords = ["bac+2", "bac +2", "dut", "bts", "associate", "deug", "licence", "bachelor", "master"]
-    else:
-        # generic: look for words from requirement
-        keywords = [w for w in re.split(r"[^a-zA-ZÀ-ÿ0-9+]+", req) if len(w) > 2]
 
+    def _snippet_at(m) -> str:
+        snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
+        return snippet if snippet in text else m.group(0)
+
+    cert_hit = None
     for kw in keywords:
         pat = re.compile(rf"(?<![A-Za-zÀ-ÿ0-9]){re.escape(kw)}(?![A-Za-zÀ-ÿ0-9])", re.IGNORECASE)
-        m = pat.search(text)
-        if m:
-            snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
-            return "matched", (snippet if snippet in text else m.group(0))
+        for m in pat.finditer(text):
+            kind = _kind_at(m.start())
+            if not has_edu_sections:
+                return "matched", _snippet_at(m)
+            if kind == "education":
+                return "matched", _snippet_at(m)
+            if kind == "certification" and cert_hit is None:
+                cert_hit = m
+            # hits in other sections (titles, responsibilities, skills
+            # lists) are not diploma evidence: keep searching.
+    if cert_hit is not None:
+        return "partial", _snippet_at(cert_hit)
 
-    # partial: mentions education but not the specific level
+    if not keywords:
+        # Generic requirement words: only inside education/certification spans.
+        generic = [w for w in re.split(r"[^a-zA-ZÀ-ÿ0-9+]+", req) if len(w) > 2]
+        cert_generic = None
+        for kw in generic:
+            pat = re.compile(rf"(?<![A-Za-zÀ-ÿ0-9]){re.escape(kw)}(?![A-Za-zÀ-ÿ0-9])", re.IGNORECASE)
+            for m in pat.finditer(text):
+                kind = _kind_at(m.start())
+                if kind == "education":
+                    return "matched", _snippet_at(m)
+                if kind == "certification" and cert_generic is None:
+                    cert_generic = m
+        if cert_generic is not None:
+            return "partial", _snippet_at(cert_generic)
+
+    # partial: mentions education but not the specific level (same provenance rule)
     edu_pat = re.compile(r"(?<![A-Za-zÀ-ÿ])(university|université|universite|college|institute|institut|école|ecole|degree|diploma|diplôme|diplome|bachelor|licence|master|phd|doctorat|formation|dut|bts|bac)(?![A-Za-zÀ-ÿ])", re.IGNORECASE)
-    m = edu_pat.search(text)
-    if m:
-        snippet = _short_evidence_window(text, m.start(), m.end(), max_len=160)
-        return "partial", (snippet if snippet in text else m.group(0))
+    for m in edu_pat.finditer(text):
+        kind = _kind_at(m.start())
+        if not has_edu_sections or kind in ("education", "certification"):
+            return "partial", _snippet_at(m)
 
     return "unverified", None

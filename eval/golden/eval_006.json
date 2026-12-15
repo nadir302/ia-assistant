@@ -1,6 +1,11 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "applicable_components": [
+    "required_skills",
+    "experience",
+    "education"
+  ],
   "candidate_domains": [
     {
       "domain": "Web Development",
@@ -11,7 +16,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "moderate"
     },
     {
       "domain": "Industrial Maintenance",
@@ -22,7 +27,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     },
     {
       "domain": "Project Management",
@@ -33,7 +38,7 @@
       "sources": [
         "experience"
       ],
-      "strength": "strong"
+      "strength": "weak"
     }
   ],
   "career_progression": [
@@ -210,6 +215,7 @@
       "skill": "react"
     }
   ],
+  "not_applicable_components": [],
   "partial_matches": [],
   "projects": [],
   "qualification_summary": "Decision support (not a hiring decision): based on extracted CV evidence, the match score is 32/100 (v1.0). Required skills matched: 1/5. Preferred skills matched: 0/3. 4 item(s) unverified.",

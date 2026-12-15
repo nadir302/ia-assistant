@@ -253,3 +253,5 @@ class AnalysisResult(BaseModel):
     contradictions: List[str] = Field(default_factory=list)
     responsibility_matches: List[ResponsibilityMatch] = Field(default_factory=list)
     career_progression: List[ProgressionItem] = Field(default_factory=list)
+    applicable_components: List[str] = Field(default_factory=list)
+    not_applicable_components: List[str] = Field(default_factory=list)
