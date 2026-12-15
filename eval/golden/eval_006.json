@@ -1,6 +1,48 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Web Development",
+      "domain_key": "web_development",
+      "evidence": [
+        "Developpeur Frontend - NovaTech (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Industrial Maintenance",
+      "domain_key": "industrial_maintenance",
+      "evidence": [
+        "Developpeur Frontend - NovaTech (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Project Management",
+      "domain_key": "project_management",
+      "evidence": [
+        "Developpeur Frontend - NovaTech (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2025,
+      "title": "Developpeur Frontend"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +50,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "MEDIUM",
+  "contradictions": [],
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 30.4,
@@ -20,6 +63,7 @@
     "total_chars": 486,
     "word_count": 62
   },
+  "domain_alignment": "Primary domain (Web Development) aligns with the target domain (Web Development).",
   "education_analysis": [
     {
       "evidence": "Licence en informatique",
@@ -66,9 +110,15 @@
       "company": "NovaTech",
       "currently_employed": true,
       "duration_years": 1.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Developpeur Frontend - NovaTech (2025 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Developpement et maintenance de fonctionnalites avec React et Communication.",
+        "Collaboration avec les equipes produit et design."
+      ],
       "skills_used": [
         "communication",
         "react"
@@ -147,8 +197,15 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance",
+        "Project Management"
+      ],
       "evidence": "React et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "react"
     }
@@ -161,10 +218,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "React et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'react'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "react",
       "section": "competences",
@@ -175,10 +234,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'typescript'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "typescript",
       "section": null,
@@ -189,10 +250,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'javascript' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "javascript",
       "section": null,
@@ -203,10 +266,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'css' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "css",
       "section": null,
@@ -217,10 +282,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'html' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "html",
       "section": null,
@@ -231,10 +298,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Developpeur Frontend - NovaTech (2025 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 1 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is limited relative to the stated level.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (senior)",
       "section": null,
@@ -245,10 +314,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Licence en informatique",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Licence'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Licence)",
       "section": null,
@@ -256,6 +327,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 20,
@@ -279,6 +351,7 @@
     "Evidence found for: react.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Web Development",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'typescript'; treated as unverified, not confirmed absent.",

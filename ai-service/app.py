@@ -14,7 +14,8 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from config import INTERNAL_API_KEY as CONFIG_KEY, MAX_PDF_BYTES, PORT  # noqa: E402
 from analyzer.extractor import extract_text_from_pdf_bytes, ExtractionError  # noqa: E402
-from analyzer.schemas import JobInput  # noqa: E402
+from analyzer.job_description import analyze_job_description  # noqa: E402
+from analyzer.schemas import JobDescriptionAnalysis, JobInput  # noqa: E402
 from scorer import analyze_cv_text  # noqa: E402
 
 app = Flask(__name__)
@@ -109,6 +110,26 @@ def analyze():
 
     payload = result.model_dump()
     return jsonify(payload), 200
+
+
+@app.post("/analyze-job-description")
+def analyze_job_description_endpoint():
+    """Deterministic draft extraction from a free-text job description.
+
+    Recruiter reviews the draft before anything becomes authoritative;
+    inferred items are never mandatory automatically.
+    """
+    auth_err = _require_internal_key()
+    if auth_err:
+        return auth_err
+    body = request.get_json(silent=True) or {}
+    description = str(body.get("description") or "").strip()
+    if not description:
+        return jsonify({"error": {"code": "INVALID_INPUT", "message": "Missing required field 'description'."}}), 400
+    if len(description) > 20_000:
+        return jsonify({"error": {"code": "INVALID_INPUT", "message": "Description is too long."}}), 400
+    draft = JobDescriptionAnalysis.model_validate(analyze_job_description(description))
+    return jsonify(draft.model_dump()), 200
 
 
 def _validate_startup_config():

@@ -43,7 +43,7 @@ type RecruiterApp = AppBase & { hasAnalysis: boolean; candidate: CandidateProfil
 type Analysis = {
   match_score: number
   qualification_summary: string
-  matching_skills: { skill: string; evidence: string; confidence: string }[]
+  matching_skills: { skill: string; evidence: string; confidence: string; evidence_category?: string | null; contexts?: string[] }[]
   partial_matches: { requirement: string; found: string; explanation: string }[]
   unverified_requirements: { requirement: string; reason: string }[]
   education_analysis: { requirement: string; status: string; evidence: string; note: string }[]
@@ -61,13 +61,19 @@ type Analysis = {
   evidence_coverage?: number | null
   verification_coverage?: number | null
   scoring_version?: string
-  experience_roles?: { title: string; company: string; start_year: number | null; end_year: number | null; currently_employed: boolean; duration_years: number | null; relevance: string; skills_used: string[]; evidence: string }[]
+  experience_roles?: { title: string; company: string; start_year: number | null; end_year: number | null; currently_employed: boolean; duration_years: number | null; relevance: string; skills_used: string[]; evidence: string; responsibilities?: string[]; employment_type?: string; management_evidence?: string[] }[]
   achievements?: { text: string; section?: string }[]
   languages?: { name: string; evidence?: string }[]
   certifications?: { name: string; evidence?: string }[]
   projects?: { name: string; skills_used: string[]; evidence?: string }[]
   interview_structure?: { requirement: string; category: string; status: string; question: string; mandatory?: boolean }[]
-  requirements_report?: { requirement: string; category: string; status: string; evidence?: string; confidence?: string | null; kind?: string | null; section?: string | null; found?: string | null; explanation?: string; unified_status?: string; mandatory?: boolean; page?: number | null }[]
+  requirements_report?: { requirement: string; category: string; status: string; evidence?: string; confidence?: string | null; kind?: string | null; section?: string | null; found?: string | null; explanation?: string; unified_status?: string; mandatory?: boolean; page?: number | null; evidence_category?: string | null }[]
+  candidate_domains?: { domain: string; domain_key?: string; strength?: string; evidence?: string[]; sources?: string[] }[]
+  target_domain?: string | null
+  domain_alignment?: string
+  contradictions?: string[]
+  responsibility_matches?: { requirement: string; evidence?: string; match_type?: string }[]
+  career_progression?: { title: string; start_year?: number | null; seniority_hint?: string }[]
   createdAt?: string
 }
 
@@ -609,6 +615,7 @@ function RecruiterView({ id }: { id: string }) {
                               <p className="font-medium text-slate-900">{r.requirement}</p>
                               {r.mandatory && <Badge variant="warning">Mandatory</Badge>}
                               {r.unified_status && <span className="text-xs rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{r.unified_status}</span>}
+                              {r.evidence_category && <span className="text-xs rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">{r.evidence_category}</span>}
                               {typeof r.page === 'number' && <span className="text-xs text-slate-500">CV page {r.page}</span>}
                             </div>
                             {r.evidence ? <p className="mt-1 text-slate-600">Evidence: <span className="font-mono text-xs">{r.evidence}</span>{r.section ? <span className="text-xs text-slate-500"> ({r.section})</span> : null}</p> : null}
@@ -643,12 +650,46 @@ function RecruiterView({ id }: { id: string }) {
                       {analysis.scoring_version ? ` · Scoring v${analysis.scoring_version}` : ''}
                     </p>
                   )}
+                  {Array.isArray(analysis.candidate_domains) && analysis.candidate_domains.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Professional domains (evidence-based, not scored)</p>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        {analysis.candidate_domains.map((d, i) => (
+                          <span key={i} className="text-xs rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">{d.domain}{d.strength ? ` · ${d.strength}` : ''}</span>
+                        ))}
+                      </div>
+                      {analysis.domain_alignment && <p className="mt-1 text-sm text-slate-600">{analysis.domain_alignment}{analysis.target_domain ? ` Target domain: ${analysis.target_domain}.` : ''}</p>}
+                    </div>
+                  )}
+                  {Array.isArray(analysis.contradictions) && analysis.contradictions.length > 0 && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                      <p className="text-sm font-medium text-amber-900">Contradictions to verify</p>
+                      <ul className="mt-1 space-y-1 text-sm text-amber-800 list-disc pl-5">
+                        {analysis.contradictions.map((c, i) => <li key={i}>{c}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {Array.isArray(analysis.responsibility_matches) && analysis.responsibility_matches.length > 0 && (
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">Related responsibility evidence</p>
+                      <ul className="mt-1 space-y-1 text-sm text-slate-700 list-disc pl-5">
+                        {analysis.responsibility_matches.map((m, i) => <li key={i}><span className="font-medium">{m.requirement}</span> — related evidence: <span className="font-mono text-xs">{m.evidence}</span></li>)}
+                      </ul>
+                    </div>
+                  )}
                   {Array.isArray(analysis.experience_roles) && analysis.experience_roles.length > 0 && (
                     <div>
                       <p className="text-sm font-medium text-slate-900">Professional experience by role</p>
                       <ul className="mt-2 space-y-1 text-sm text-slate-700 list-disc pl-5">
                         {analysis.experience_roles.map((r, i) => (
-                          <li key={i}>{r.title}{r.company ? ` — ${r.company}` : ''}{r.start_year ? ` (${r.start_year}–${r.end_year ?? 'present'})` : ''} · {r.relevance}{typeof r.duration_years === 'number' ? ` · ${r.duration_years} yrs` : ''}{r.skills_used?.length ? ` · Skills: ${r.skills_used.join(', ')}` : ''}</li>
+                          <li key={i}>{r.title}{r.company ? ` — ${r.company}` : ''}{r.start_year ? ` (${r.start_year}–${r.end_year ?? 'present'})` : ''} · {r.relevance}{typeof r.duration_years === 'number' ? ` · ${r.duration_years} yrs` : ''}{r.employment_type && r.employment_type !== 'unknown' ? ` · ${r.employment_type}` : ''}{r.skills_used?.length ? ` · Skills: ${r.skills_used.join(', ')}` : ''}
+                            {Array.isArray(r.responsibilities) && r.responsibilities.length > 0 && (
+                              <span className="block text-xs text-slate-500">Responsibilities: {r.responsibilities.join('; ')}</span>
+                            )}
+                            {Array.isArray(r.management_evidence) && r.management_evidence.length > 0 && (
+                              <span className="block text-xs text-slate-500">Management: {r.management_evidence.join('; ')}</span>
+                            )}
+                          </li>
                         ))}
                       </ul>
                     </div>

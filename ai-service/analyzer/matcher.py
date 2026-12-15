@@ -340,12 +340,16 @@ def _compile_skill_pattern(skill: str) -> re.Pattern:
     if s == "ci/cd":
         return re.compile(r"(?<!\w)(ci\s*/\s*cd|ci\s+cd|continuous\s+integration|continuous\s+deployment)(?!\w)", re.IGNORECASE)
     # default: word boundary match on escaped skill, allowing spaces/hyphens variance
+    # Trailing '+'/'#' are blocked unless the skill itself ends with them,
+    # so bare "C" never matches "C++" or "C#" (ambiguity protection).
     parts = re.split(r"[\s\-/]+", s)
     if len(parts) == 1:
         p = re.escape(parts[0])
-        return re.compile(rf"(?<![A-Za-z0-9_]){p}(?![A-Za-z0-9_])", re.IGNORECASE)
+        tail = "" if parts[0].endswith(("+", "#")) else "+#"
+        return re.compile(rf"(?<![A-Za-z0-9_]){p}(?![A-Za-z0-9_{tail}])", re.IGNORECASE)
     inner = r"[\s\-/]+".join(re.escape(p) for p in parts)
-    return re.compile(rf"(?<![A-Za-z0-9_]){inner}(?![A-Za-z0-9_])", re.IGNORECASE)
+    tail = "" if parts[-1].endswith(("+", "#")) else "+#"
+    return re.compile(rf"(?<![A-Za-z0-9_]){inner}(?![A-Za-z0-9_{tail}])", re.IGNORECASE)
 
 
 def _isolate_segment(line: str, local_start: int, local_end: int) -> str:
@@ -514,9 +518,19 @@ def _skill_context_score(text: str, start: int, end: int, skill: str) -> int:
         "develop","developed","built","build","implemented","designed","created","using","used","use",
         "worked","working","experience","proficient","maitrise","maîtrise","utilise","utilisé","utilisation",
         "développ","developp","conçu","concu","créé","cree","mis en place","réalis","realis",
+        "diagnostiqu","répar","repar","entreten","dépann","depann","interven","install",
+        "configur","paramétr","parametr","mise en service","correctif","préventif","preventif",
         "automatis","script","api","application","project","projet","stack","framework","database"
     ]
     has_usage = any(v in line_low for v in usage_verbs)
+    if not has_usage:
+        # Accent-folded retry: FR lines ("Expérience", "maîtrise") must not
+        # miss usage verbs written without accents in the list above.
+        _folded_line = unicodedata.normalize("NFKD", line_low).encode("ascii", "ignore").decode()
+        has_usage = any(
+            unicodedata.normalize("NFKD", v).encode("ascii", "ignore").decode() in _folded_line
+            for v in usage_verbs
+        )
     if has_usage:
         score += 1
 
@@ -540,7 +554,7 @@ def _skill_context_score(text: str, start: int, end: int, skill: str) -> int:
     if not in_skills_section and not has_usage and not has_other_tech and not short_list_line:
         score -= 3
 
-    if sec_norm in weak_sections and not any(v in line_low for v in usage_verbs):
+    if sec_norm in weak_sections and not has_usage:
         score -= 1
     if len(line) > 180:
         score -= 1
@@ -623,6 +637,95 @@ def _evidence_kind(section: str) -> str:
     return "declared"
 
 
+def _stem_token(tok: str) -> str:
+    """Light FR/EN token stem for window matching: accent-fold, lowercase,
+    strip plural (s/x) then feminine (e) endings. Deterministic, no ML."""
+    folded = unicodedata.normalize("NFKD", tok).encode("ascii", "ignore").decode()
+    folded = folded.lower().strip(".,;:()[]{}<>\"'«»")
+    folded = folded.rstrip("sx")
+    if folded.endswith("e"):
+        folded = folded[:-1]
+    return folded
+
+
+def _stems_match(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    # Shared-prefix match for grammatical variants (électricité/électrique,
+    # automatisme/automatisé): require long tokens and >=6 common prefix.
+    if len(a) >= 7 and len(b) >= 7:
+        n = 0
+        for x, y in zip(a, b):
+            if x == y:
+                n += 1
+            else:
+                break
+        return n >= 6
+    return False
+
+
+def _find_window_occurrences(text: str, skill: str) -> List[Tuple[int, int]]:
+    """Ordered token-window occurrences of a multi-word skill.
+
+    Fallback only (exact/alias patterns failed): all content tokens of the
+    skill must appear in order in the flattened token stream with at most
+    4 intervening tokens between consecutive skill tokens, without crossing
+    a blank-line (paragraph/column-segment) boundary. Line-break splitting
+    of a phrase by PDF layout therefore still matches, while unrelated
+    far-apart mentions do not. Single-token skills never window-match,
+    which preserves the Java/JavaScript, SQL/PostgreSQL style boundaries.
+    """
+    skill_tokens = [_stem_token(t) for t in re.findall(r"[A-Za-zÀ-ÿ0-9+#.]+", skill)]
+    skill_tokens = [t for t in skill_tokens if len(t) >= 3]
+    if len(skill_tokens) < 2:
+        return []
+    toks = [(m.group(0), m.start(), m.end())
+            for m in re.finditer(r"[A-Za-zÀ-ÿ0-9+#.]+", text)]
+    stems = [_stem_token(t[0]) for t in toks]
+    out: List[Tuple[int, int]] = []
+    for i in range(len(stems)):
+        if not _stems_match(stems[i], skill_tokens[0]):
+            continue
+        j = i
+        ok = True
+        for want in skill_tokens[1:]:
+            found = None
+            for k in range(j + 1, min(j + 6, len(stems))):
+                if _stems_match(stems[k], want):
+                    found = k
+                    break
+            if found is None:
+                ok = False
+                break
+            j = found
+        if not ok:
+            continue
+        start, end = toks[i][1], toks[j][2]
+        if re.search(r"\n\s*\n", text[start:end]):
+            continue  # do not cross paragraph/column-segment boundaries
+        out.append((start, end))
+    return out
+
+
+def skill_matching_method(text: str, skill: str) -> Optional[str]:
+    """Explainable match provenance: 'exact' | 'alias' | 'window' | None."""
+    tax = load_taxonomy()
+    canonical = normalize_skill_name(skill)
+
+    def _has_positive(term: str) -> bool:
+        return any(not _occurrence_is_negated(text, m.start(), m.end())
+                   for m in _compile_skill_pattern(term).finditer(text))
+
+    if _has_positive(canonical):
+        return "exact"
+    for alias, canon in tax.alias_to_canonical.items():
+        if canon == canonical and alias != canonical and _has_positive(alias):
+            return "alias"
+    if any(not _occurrence_is_negated(text, s, e) for s, e in _find_window_occurrences(text, canonical)):
+        return "window"
+    return None
+
+
 def find_skill_evidence(text: str, skill: str) -> Optional[Tuple[str, str, str, str]]:
     """
     Return (evidence_snippet, confidence, kind, section) or None.
@@ -655,6 +758,13 @@ def find_skill_evidence(text: str, skill: str) -> Optional[Tuple[str, str, str, 
             candidates.extend(_positive_occurrences(alias))
 
     if not candidates:
+        # Deterministic window fallback (multi-word skills only): ordered
+        # content tokens within a small same-line span (e.g. "maintenance
+        # préventive et corrective" for "maintenance corrective").
+        candidates = [(s, e) for s, e in _find_window_occurrences(text, canonical)
+                      if not _occurrence_is_negated(text, s, e)]
+
+    if not candidates:
         return None
 
     scored = [
@@ -665,7 +775,14 @@ def find_skill_evidence(text: str, skill: str) -> Optional[Tuple[str, str, str, 
     best_score, start, end = scored[0]
 
     if best_score < 1:
-        return None
+        # Exact multi-word phrases in experience/project sections are not
+        # vetoed by the context heuristic alone (e.g. "diagnostic des
+        # pannes" lines with no listed usage verb). Single-token skills
+        # keep the strict threshold unchanged.
+        _content_tokens = [t for t in re.findall(r"[A-Za-zÀ-ÿ0-9+#.]+", canonical) if len(t) >= 3]
+        _kind_here = _evidence_kind(_find_section_for_pos(text, start))
+        if not (len(_content_tokens) >= 2 and _kind_here in ("experience", "project")):
+            return None
 
     evidence = _short_evidence_window(text, start, end, max_len=80)
     if not evidence:
@@ -700,6 +817,30 @@ def skill_is_explicitly_negated(text: str, skill: str) -> bool:
             if not _occurrence_is_negated(text, m.start(), m.end()):
                 return False
     return seen_any
+
+
+def find_skill_contradiction(text: str, skill: str) -> Optional[str]:
+    """Return a negated-evidence snippet when the skill is BOTH positively
+    evidenced and explicitly negated somewhere in the CV (contradiction).
+
+    Pure negation (no positive occurrence) is NOT a contradiction — that
+    remains the unverified path. Missing evidence is never a contradiction.
+    """
+    tax = load_taxonomy()
+    canonical = normalize_skill_name(skill)
+    terms = [canonical] + [a for a, c in tax.alias_to_canonical.items() if c == canonical and a != canonical]
+    has_positive = False
+    negated_snippet: Optional[str] = None
+    for term in terms:
+        for m in _compile_skill_pattern(term).finditer(text):
+            if _occurrence_is_negated(text, m.start(), m.end()):
+                if negated_snippet is None:
+                    negated_snippet = _short_evidence_window(text, m.start(), m.end(), max_len=80)
+            else:
+                has_positive = True
+    if has_positive and negated_snippet:
+        return negated_snippet
+    return None
 
 
 EXPERIENCE_HEADINGS = [
@@ -1333,6 +1474,30 @@ def extract_professional_roles(text: str, job=None) -> List[Dict[str, object]]:
                     relevance = "partially_relevant"
                 else:
                     relevance = "not_related"
+            # Responsibilities: bullet/short lines after the header line.
+            resp_lines: List[str] = []
+            for _raw in block.splitlines()[1:]:
+                _s = _raw.strip().lstrip("-•*·").strip()
+                if _s and len(resp_lines) < 8:
+                    resp_lines.append(_s[:160])
+            # Employment type from explicit title/header markers only.
+            _head_low = (title + " " + first_line).lower()
+            if re.search(r"\b(intern|stagiaire|working student|werkstudent)\b", _head_low):
+                employment_type = "internship"
+            elif re.search(r"\b(freelance|indépendant|independant|self-employed|auto-entrepreneur)\b", _head_low):
+                employment_type = "freelance"
+            elif re.search(r"\b(volunteer|bénévole|benevole)\b", _head_low):
+                employment_type = "volunteering"
+            else:
+                employment_type = "unknown"
+            # Explicit management evidence phrases (verbatim lines).
+            _mgmt_re = re.compile(
+                r"\b(manag\w*|led|leading|encadr\w*|supervis\w*|team of \d+|équipe de \d+|"
+                r"hired|recrut\w*|reported to|reporting to|reporte à|responsable d'une équipe)\b",
+                re.IGNORECASE,
+            )
+            mgmt_lines = [ln.strip()[:160] for ln in block.splitlines()
+                          if ln.strip() and _mgmt_re.search(ln)][:3]
             roles.append({
                 "title": title[:80],
                 "company": company[:80],
@@ -1343,6 +1508,9 @@ def extract_professional_roles(text: str, job=None) -> List[Dict[str, object]]:
                 "relevance": relevance,
                 "skills_used": _skills_mentioned_in(block, sorted(tax.canonicals)),
                 "evidence": block.splitlines()[0].strip()[:200] if block.splitlines() else "",
+                "responsibilities": resp_lines,
+                "employment_type": employment_type,
+                "management_evidence": mgmt_lines,
             })
     return roles
 

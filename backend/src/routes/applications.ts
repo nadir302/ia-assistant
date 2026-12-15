@@ -417,6 +417,9 @@ const aiAnalysisSchema = z.object({
     // H1.4 additive traceability (optional: older AI deployments omit them)
     kind: z.enum(['declared','project','experience']).nullable().optional(),
     section: z.string().nullable().optional(),
+    evidence_category: z.string().nullable().optional(),
+    contexts: z.array(z.string()).optional(),
+    matching_method: z.string().nullable().optional(),
   })),
   partial_matches: z.array(z.object({
     requirement: z.string(),
@@ -485,6 +488,8 @@ const aiAnalysisSchema = z.object({
     unified_status: z.string().optional(),
     mandatory: z.boolean().optional(),
     page: z.number().int().positive().nullable().optional(),
+    evidence_category: z.string().nullable().optional(),
+    matching_method: z.string().nullable().optional(),
   })).optional(),
   gaps: z.array(z.string()).optional(),
   interview_questions: z.array(z.string()).optional(),
@@ -499,6 +504,8 @@ const aiAnalysisSchema = z.object({
     start_year: z.number().int().nullable().optional(), end_year: z.number().int().nullable().optional(),
     currently_employed: z.boolean().optional(), duration_years: z.number().nullable().optional(),
     relevance: z.string().optional(), skills_used: z.array(z.string()).optional(), evidence: z.string().optional(),
+    responsibilities: z.array(z.string()).optional(), employment_type: z.string().optional(),
+    management_evidence: z.array(z.string()).optional(),
   })).optional(),
   achievements: z.array(z.object({ text: z.string(), section: z.string().optional() })).optional(),
   languages: z.array(z.object({ name: z.string(), evidence: z.string().optional(), section: z.string().optional() })).optional(),
@@ -508,6 +515,20 @@ const aiAnalysisSchema = z.object({
   })).optional(),
   interview_structure: z.array(z.object({
     requirement: z.string(), category: z.string(), status: z.string(), question: z.string(), mandatory: z.boolean().optional(),
+  })).optional(),
+  // Implementation pass (additive, optional)
+  candidate_domains: z.array(z.object({
+    domain: z.string(), domain_key: z.string().optional(), strength: z.string().optional(),
+    evidence: z.array(z.string()).optional(), sources: z.array(z.string()).optional(),
+  })).optional(),
+  target_domain: z.string().nullable().optional(),
+  domain_alignment: z.string().optional(),
+  contradictions: z.array(z.string()).optional(),
+  responsibility_matches: z.array(z.object({
+    requirement: z.string(), evidence: z.string().optional(), match_type: z.string().optional(),
+  })).optional(),
+  career_progression: z.array(z.object({
+    title: z.string().optional(), start_year: z.number().int().nullable().optional(), seniority_hint: z.string().optional(),
   })).optional(),
 })
 
@@ -530,6 +551,9 @@ async function callAiService(pdfBuffer: Buffer, fileName: string, job: any): Pro
     scoring_weights: calibration.scoringWeights,
     mandatory_skills: calibration.mandatorySkills,
     calibration_template: calibration.template,
+    responsibilities: Array.isArray(job.responsibilities) ? job.responsibilities : [],
+    certifications: Array.isArray((job as any).certifications) ? (job as any).certifications : [],
+    languages: Array.isArray((job as any).languages) ? (job as any).languages : [],
   }
 
   const makeRequest = async () => {

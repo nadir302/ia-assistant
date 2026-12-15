@@ -1,6 +1,57 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Web Development",
+      "domain_key": "web_development",
+      "evidence": [
+        "Developpeur Frontend - NovaTech (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Industrial Maintenance",
+      "domain_key": "industrial_maintenance",
+      "evidence": [
+        "Developpeur Frontend - NovaTech (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Computer Science Education",
+      "domain_key": "computer_science_education",
+      "evidence": [
+        "master en informatique (en cours)"
+      ],
+      "sources": [
+        "education"
+      ],
+      "strength": "moderate"
+    },
+    {
+      "domain": "IT Support",
+      "domain_key": "it_support",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2020,
+      "title": "Developpeur Frontend"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +59,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "HIGH",
+  "contradictions": [],
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 34.0,
@@ -20,6 +72,7 @@
     "total_chars": 510,
     "word_count": 69
   },
+  "domain_alignment": "Primary domain (Web Development) aligns with the target domain (Web Development).",
   "education_analysis": [
     {
       "evidence": "Master en informatique (en cours)",
@@ -66,9 +119,15 @@
       "company": "NovaTech",
       "currently_employed": true,
       "duration_years": 6.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Developpeur Frontend - NovaTech (2020 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Developpement et maintenance de fonctionnalites avec React, TS et JavaScript.",
+        "Collaboration avec les equipes produit et design."
+      ],
       "skills_used": [
         "javascript",
         "react",
@@ -110,57 +169,90 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance"
+      ],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "react"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance"
+      ],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "competences",
       "skill": "typescript"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance"
+      ],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "javascript"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "css"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "html"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "next.js"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "git"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "rest api"
     }
@@ -173,10 +265,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'react'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "react",
       "section": "competences",
@@ -187,10 +281,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'typescript'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "alias",
       "page": null,
       "requirement": "typescript",
       "section": "competences",
@@ -201,10 +297,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'javascript'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "javascript",
       "section": "competences",
@@ -215,10 +313,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'css'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "css",
       "section": "competences",
@@ -229,10 +329,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "React, TS, JavaScript, CSS, HTML, NextJS, Git, REST API et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'html'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "html",
       "section": "competences",
@@ -243,10 +345,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Developpeur Frontend - NovaTech (2020 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 6 years of relevant experience, which meets the 'senior' expectation (~5+ years).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (senior)",
       "section": null,
@@ -257,10 +361,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Master en informatique (en cours)",
+      "evidence_category": null,
       "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Master)",
       "section": null,
@@ -268,6 +374,7 @@
       "unified_status": "PARTIAL_MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 25,
     "experience": 100,
@@ -292,6 +399,7 @@
     "3 preferred skill(s) also evidenced.",
     "Experience evidence aligns with the stated level."
   ],
+  "target_domain": "Web Development",
   "unverified_requirements": [],
   "verification_coverage": 1.0
 }

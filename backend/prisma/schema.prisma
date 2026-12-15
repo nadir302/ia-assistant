@@ -143,6 +143,9 @@ model Job {
   scoringWeights     Json?
   mandatorySkills    String[]
   calibrationTemplate String @default("default")
+  // Structured criteria (additive, display/matching rows only — zero score points)
+  certifications     String[]
+  languages          String[]
   applicationDeadline DateTime?
   status             JobStatus   @default(DRAFT)
   createdAt          DateTime @default(now())

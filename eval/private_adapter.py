@@ -143,20 +143,44 @@ def _fit_from_counts(n_present: int, n_required: int) -> str:
     return "partial"
 
 
+def _doc_base_stem(path: Path) -> str:
+    """Filename stem with repeated trailing .pdf/.docx suffixes collapsed.
+
+    Tolerates manual renames that produced double extensions (e.g.
+    ``cv_001.pdf.pdf`` when extensions were hidden in the OS file manager):
+    the evaluation pairing must not silently lose the annotation.
+    """
+    stem = path.name
+    changed = True
+    while changed:
+        changed = False
+        low = stem.lower()
+        for suf in (".pdf", ".docx"):
+            if low.endswith(suf):
+                stem = stem[: -len(suf)]
+                changed = True
+                break
+    return stem
+
+
 def build_private_corpus(private_dir: Path) -> Dict:
     """Build a harness corpus dict from anonymized PDFs + annotation JSONs.
 
     Prints nothing. Raises ValueError on structural problems (counts mismatch
     is reported by the CLI layer, not here).
     """
-    pdfs = sorted(private_dir.glob("*.pdf"))
-    docxs = sorted(private_dir.glob("*.docx"))
+    pdfs = sorted({*private_dir.glob("*.pdf"), *private_dir.glob("*.PDF")})
+    docxs = sorted({*private_dir.glob("*.docx"), *private_dir.glob("*.DOCX")})
     docs = sorted(pdfs + docxs, key=lambda p: p.name)
     items: List[Dict] = []
     stats = {"pdfs": len(pdfs), "docx": len(docxs), "documents": len(docs),
              "annotations": 0, "extraction_ok": 0, "extraction_failed": 0}
     for idx, pdf_path in enumerate(docs, start=1):
-        ann_path = pdf_path.with_name(pdf_path.stem + ".annotation.json")
+        ann_candidates = [
+            pdf_path.with_name(_doc_base_stem(pdf_path) + ".annotation.json"),
+            pdf_path.with_name(pdf_path.stem + ".annotation.json"),
+        ]
+        ann_path = next((c for c in ann_candidates if c.exists()), ann_candidates[0])
         annotation: Dict = {}
         if ann_path.exists():
             stats["annotations"] += 1

@@ -1,6 +1,37 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Networking",
+      "domain_key": "networking",
+      "evidence": [
+        "DevOps Engineer - DataForge (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Cybersecurity",
+      "domain_key": "cybersecurity",
+      "evidence": [
+        "DevOps Engineer - DataForge (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2022,
+      "title": "DevOps Engineer"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +39,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "MEDIUM",
+  "contradictions": [],
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 31.6,
@@ -20,6 +52,7 @@
     "total_chars": 505,
     "word_count": 71
   },
+  "domain_alignment": "Primary domain (Networking) aligns with the target domain (Networking).",
   "education_analysis": [
     {
       "evidence": "Master of Science in Computer Science (in progress)",
@@ -66,9 +99,15 @@
       "company": "DataForge",
       "currently_employed": true,
       "duration_years": 4.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "DevOps Engineer - DataForge (2022 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Built and maintained features with Docker, Kubernetes and Amazon Web Services.",
+        "Collaborated with product and design teams."
+      ],
       "skills_used": [
         "aws",
         "docker",
@@ -139,29 +178,50 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Networking",
+        "Cybersecurity"
+      ],
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "docker"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Networking",
+        "Cybersecurity"
+      ],
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "kubernetes"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Networking",
+        "Cybersecurity"
+      ],
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "skills",
       "skill": "aws"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "terraform"
     }
@@ -174,10 +234,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'docker'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "docker",
       "section": "skills",
@@ -188,10 +250,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'kubernetes'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "kubernetes",
       "section": "skills",
@@ -202,10 +266,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Docker, Kubernetes, Amazon Web Services, Terraform and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'aws'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "alias",
       "page": null,
       "requirement": "aws",
       "section": "skills",
@@ -216,10 +282,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'linux'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "linux",
       "section": null,
@@ -230,10 +298,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'ci/cd' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "ci/cd",
       "section": null,
@@ -244,10 +314,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "DevOps Engineer - DataForge (2022 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 4 years of relevant experience; the 'senior' expectation is ~5+ years. Evidence is partially aligned.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (senior)",
       "section": null,
@@ -258,10 +330,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Master of Science in Computer Science (in progress)",
+      "evidence_category": null,
       "explanation": "Education evidence aligns with 'Master', but appears to be in progress (partial credit).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Master)",
       "section": null,
@@ -269,6 +343,7 @@
       "unified_status": "PARTIAL_MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 25,
     "experience": 80,
@@ -292,6 +367,7 @@
     "Evidence found for: docker, kubernetes, aws, terraform.",
     "1 preferred skill(s) also evidenced."
   ],
+  "target_domain": "Networking",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'linux'; treated as unverified, not confirmed absent.",

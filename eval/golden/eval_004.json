@@ -1,6 +1,35 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Web Development",
+      "domain_key": "web_development",
+      "evidence": [
+        "Fullstack JavaScript Developer - CloudNine (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Database Administration",
+      "domain_key": "database_administration",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2020,
+      "title": "Fullstack JavaScript Developer"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +37,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "HIGH",
+  "contradictions": [],
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 34.6,
@@ -20,6 +50,7 @@
     "total_chars": 519,
     "word_count": 69
   },
+  "domain_alignment": "Primary domain (Web Development) aligns with the target domain (Web Development).",
   "education_analysis": [
     {
       "evidence": "Bachelor of Science in Computer Science",
@@ -66,9 +97,15 @@
       "company": "CloudNine",
       "currently_employed": true,
       "duration_years": 6.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Fullstack JavaScript Developer - CloudNine (2020 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Built and maintained features with JavaScript, NodeJS and React.",
+        "Collaborated with product and design teams."
+      ],
       "skills_used": [
         "javascript",
         "node.js",
@@ -110,50 +147,77 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development"
+      ],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "javascript"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development"
+      ],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "node.js"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development"
+      ],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "react"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "skills",
       "skill": "mongodb"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "express"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "skills",
       "skill": "typescript"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "graphql"
     }
@@ -166,10 +230,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'javascript'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "javascript",
       "section": "skills",
@@ -180,10 +246,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'node.js'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "node.js",
       "section": "skills",
@@ -194,10 +262,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'react'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "react",
       "section": "skills",
@@ -208,10 +278,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'mongodb'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "alias",
       "page": null,
       "requirement": "mongodb",
       "section": "skills",
@@ -222,10 +294,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git and Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'express'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "express",
       "section": "skills",
@@ -236,10 +310,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Fullstack JavaScript Developer - CloudNine (2020 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 6 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is partially aligned.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (lead)",
       "section": null,
@@ -250,10 +326,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Bachelor of Science in Computer Science",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Bachelor's degree'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Bachelor's degree)",
       "section": null,
@@ -261,6 +339,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 86,
@@ -285,6 +364,7 @@
     "2 preferred skill(s) also evidenced.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Web Development",
   "unverified_requirements": [],
   "verification_coverage": 1.0
 }

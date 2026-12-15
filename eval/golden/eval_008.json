@@ -1,6 +1,81 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Data Science",
+      "domain_key": "data_science",
+      "evidence": [
+        "Data Analyst - PixelWorks (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Artificial Intelligence",
+      "domain_key": "artificial_intelligence",
+      "evidence": [
+        "Data Analyst - PixelWorks (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Computer Science Education",
+      "domain_key": "computer_science_education",
+      "evidence": [
+        "Data Analyst - PixelWorks (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Cybersecurity",
+      "domain_key": "cybersecurity",
+      "evidence": [
+        "Data Analyst - PixelWorks (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Industrial Automation",
+      "domain_key": "industrial_automation",
+      "evidence": [
+        "Data Analyst - PixelWorks (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Software Engineering",
+      "domain_key": "software_engineering",
+      "evidence": [
+        "Data Analyst - PixelWorks (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2020,
+      "title": "Data Analyst"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +83,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "HIGH",
+  "contradictions": [],
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 29.9,
@@ -20,6 +96,7 @@
     "total_chars": 449,
     "word_count": 66
   },
+  "domain_alignment": "Primary domain (Data Science) aligns with the target domain (Data Science).",
   "education_analysis": [
     {
       "evidence": "Master of Science in Data Science",
@@ -66,9 +143,15 @@
       "company": "PixelWorks",
       "currently_employed": true,
       "duration_years": 6.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Data Analyst - PixelWorks (2020 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Built and maintained features with Python, pandas and numpy.",
+        "Collaborated with product and design teams."
+      ],
       "skills_used": [
         "numpy",
         "pandas",
@@ -98,43 +181,76 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "Cybersecurity"
+      ],
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "python"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "Cybersecurity"
+      ],
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "pandas"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "Cybersecurity"
+      ],
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "numpy"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "sql"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "machine learning"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "nlp"
     }
@@ -147,10 +263,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'python'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "python",
       "section": "skills",
@@ -161,10 +279,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'pandas'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "pandas",
       "section": "skills",
@@ -175,10 +295,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'numpy'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "numpy",
       "section": "skills",
@@ -189,10 +311,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, pandas, numpy, SQL, Machine Learning, NLP, Git, Communication and Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'sql'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "sql",
       "section": "skills",
@@ -203,10 +327,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Data Analyst - PixelWorks (2020 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 6 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (junior)",
       "section": null,
@@ -217,10 +343,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Master of Science in Data Science",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Master's degree'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Master's degree)",
       "section": null,
@@ -228,6 +356,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 100,
@@ -253,6 +382,7 @@
     "Experience evidence aligns with the stated level.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Data Science",
   "unverified_requirements": [],
   "verification_coverage": 1.0
 }

@@ -1,6 +1,26 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Computer Science Education",
+      "domain_key": "computer_science_education",
+      "evidence": [
+        "formation"
+      ],
+      "sources": [
+        "education"
+      ],
+      "strength": "moderate"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "senior+",
+      "start_year": 2018,
+      "title": "Chef de cuisine"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +28,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "MEDIUM",
+  "contradictions": [],
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 35.7,
@@ -20,6 +41,7 @@
     "total_chars": 643,
     "word_count": 96
   },
+  "domain_alignment": "Strongest candidate domain is Computer Science Education; no direct evidence of the target domain (Quality Assurance) was found in experience or projects.",
   "education_analysis": [
     {
       "evidence": "Formation",
@@ -59,9 +81,15 @@
       "company": "Le Bistro",
       "currently_employed": true,
       "duration_years": 8.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Chef de cuisine - Le Bistro (2018 - Present)",
+      "management_evidence": [],
       "relevance": "not_related",
+      "responsibilities": [
+        "Gestion d'une equipe de huit cuisiniers et creation des menus de saison.",
+        "Controle des stocks et du cout matiere."
+      ],
       "skills_used": [],
       "start_year": 2018,
       "title": "Chef de cuisine"
@@ -153,10 +181,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'cypress'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "cypress",
       "section": null,
@@ -167,10 +197,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'playwright' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "playwright",
       "section": null,
@@ -181,10 +213,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'jest' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "jest",
       "section": null,
@@ -195,10 +229,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'javascript' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "javascript",
       "section": null,
@@ -209,10 +245,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Chef de cuisine - Le Bistro (2018 - Present)",
+      "evidence_category": null,
       "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Chef de cuisine - Le Bistro ( (2018-2026); 2018-2026.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (mid)",
       "section": null,
@@ -223,10 +261,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Formation",
+      "evidence_category": null,
       "explanation": "Some education evidence was found, but it could not be fully verified against 'Licence'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Licence)",
       "section": null,
@@ -234,6 +274,7 @@
       "unified_status": "PARTIAL_MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 50,
     "experience": null,
@@ -256,6 +297,7 @@
   "strengths": [
     "Limited matching evidence was found in the extracted CV text."
   ],
+  "target_domain": "Quality Assurance",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'cypress'; treated as unverified, not confirmed absent.",

@@ -1,10 +1,11 @@
 import bisect
+import re
 from typing import Dict, List, Optional
 
 from config import WEIGHTS, PREFERRED_BONUS_MAX, PREFERRED_BONUS_PER_MATCH, ANALYSIS_VERSION, SCORING_VERSION
 from analyzer.schemas import (
-    AnalysisResult, AchievementItem, CandidateInfoItem, EducationAnalysis, EvidenceItem, ExperienceAnalysis,
-    InterviewFocus, JobInput, PartialMatch, ProjectItem, RequirementReport, RoleExperience,
+    AnalysisResult, AchievementItem, CandidateInfoItem, DomainProfile, EducationAnalysis, EvidenceItem, ExperienceAnalysis,
+    InterviewFocus, JobInput, PartialMatch, ProjectItem, ProgressionItem, RequirementReport, ResponsibilityMatch, RoleExperience,
     ScoreBreakdown, SkillMatch, UnverifiedRequirement,
 )
 from analyzer.normalizer import normalize_skill_name, find_related_same_group
@@ -13,13 +14,26 @@ from analyzer.matcher import (
     scan_injection, find_skill_evidence, skill_is_explicitly_negated,
     detect_years_of_experience, detect_language, strip_protected_attribute_mentions,
     extract_achievements, extract_certifications, extract_languages,
-    extract_professional_roles, extract_projects,
+    extract_professional_roles, extract_projects, find_skill_contradiction, skill_matching_method,
     infer_required_years, extract_education_evidence, detect_education_line_status,
 )
+from analyzer.domains import candidate_domains, classify_job_domain, domain_alignment_text, domain_label, skill_domain_contexts
 
 
 def _clamp(n: int, lo: int = 0, hi: int = 100) -> int:
     return max(lo, min(hi, n))
+
+
+def _evidence_category(kind) -> str:
+    """Display-only evidence category derived from the evidence kind.
+
+    Never feeds the score: declared/project/experience occurrences count
+    exactly as before (formula unchanged)."""
+    return {
+        "declared": "DECLARED",
+        "project": "PROJECT_DEMONSTRATED",
+        "experience": "EXPERIENCE_DEMONSTRATED",
+    }.get(kind or "", "NOT_VERIFIABLE")
 
 
 def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None, page_starts: Optional[List[int]] = None) -> AnalysisResult:
@@ -61,20 +75,43 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             seen.add(s); req_skills_norm.append(s)
 
     matched_req = 0
+    contradictions: List[str] = []
     requirements_report: List[RequirementReport] = []
     _mandatory = {normalize_skill_name(s) for s in (job.mandatory_skills or [])} & set(req_skills_norm) if req_skills_norm else set()
     for skill in req_skills_norm:
         ev_result = find_skill_evidence(text, skill)
         if ev_result:
             ev, confidence, kind, section = ev_result
+            _neg_snippet = find_skill_contradiction(text, skill)
+            if _neg_snippet:
+                # Positive claim AND explicit denial both present: conflict,
+                # not a silent match. Zero points (partial), both snippets shown.
+                partial_matches.append(PartialMatch(
+                    requirement=skill, found=skill,
+                    explanation=(
+                        f"Contradictory evidence for '{skill}': positive mention («{ev}») "
+                        f"also appears explicitly negated («{_neg_snippet}»). Treated as conflicting, not matched."
+                    ),
+                ))
+                evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind, page=_page_of(ev)))
+                requirements_report.append(RequirementReport(
+                    requirement=skill, category="skill", status="partial", evidence=ev,
+                    confidence=confidence, kind=kind, section=section,
+                    explanation=f"Contradictory evidence: positively mentioned («{ev}») but also explicitly negated («{_neg_snippet}»). Verify with the candidate.",
+                    unified_status="CONFLICTING_EVIDENCE", mandatory=skill in _mandatory, page=_page_of(ev),
+                    evidence_category="CONFLICTING", matching_method=skill_matching_method(text, skill),  # type: ignore[arg-type]
+                ))
+                contradictions.append(f"Contradictory evidence for required skill '{skill}': claimed and explicitly negated in the CV.")
+                continue
             matched_req += 1
-            matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
+            matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section, evidence_category=_evidence_category(kind), matching_method=skill_matching_method(text, skill)))
             evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind, page=_page_of(ev)))
             requirements_report.append(RequirementReport(
                 requirement=skill, category="skill", status="matched", evidence=ev,
                 confidence=confidence, kind=kind, section=section,
                 explanation=f"Evidence found for '{skill}'.",
                 unified_status="MATCH", mandatory=skill in _mandatory, page=_page_of(ev),
+                evidence_category=_evidence_category(kind), matching_method=skill_matching_method(text, skill),  # type: ignore[arg-type]
             ))
         else:
             # Explicitly negated everywhere (H1.4): unverified, and the
@@ -114,6 +151,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                     kind=related_kind, section=related_section, found=related_found,
                     explanation=f"Related evidence '{related_found}' found, but it is not equivalent to '{skill}'.",
                     unified_status="PARTIAL_MATCH", mandatory=skill in _mandatory, page=_page_of(related_ev),
+                    evidence_category=_evidence_category(related_kind), matching_method=skill_matching_method(text, related_found),  # type: ignore[arg-type]
                 ))
             elif explicitly_negated:
                 unverified_requirements.append(UnverifiedRequirement(
@@ -123,7 +161,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                 requirements_report.append(RequirementReport(
                     requirement=skill, category="skill", status="unverified",
                     explanation=f"The CV explicitly states no experience with '{skill}'.",
-                    unified_status="NO_EVIDENCE", mandatory=skill in _mandatory,
+                    unified_status="NO_EVIDENCE", mandatory=skill in _mandatory, evidence_category="NEGATED",
                 ))
             else:
                 unverified_requirements.append(UnverifiedRequirement(
@@ -133,7 +171,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
                 requirements_report.append(RequirementReport(
                     requirement=skill, category="skill", status="unverified",
                     explanation=f"No clear evidence of '{skill}' was found in the CV text.",
-                    unified_status="NO_EVIDENCE", mandatory=skill in _mandatory,
+                    unified_status="NO_EVIDENCE", mandatory=skill in _mandatory, evidence_category="NOT_VERIFIABLE",
                 ))
 
     if req_skills_norm:
@@ -157,7 +195,7 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             pref_matched += 1
             # add as matching skill if not already present
             if not any(m.skill == skill for m in matching_skills):
-                matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section))
+                matching_skills.append(SkillMatch(skill=skill, evidence=ev, confidence=confidence, kind=kind, section=section, evidence_category=_evidence_category(kind), matching_method=skill_matching_method(text, skill)))
                 evidence_items.append(EvidenceItem(text=ev, section=section, skill=skill, kind=kind, page=_page_of(ev)))
     preferred_bonus = min(PREFERRED_BONUS_MAX, pref_matched * PREFERRED_BONUS_PER_MATCH)
 
@@ -556,6 +594,41 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
             unified_status=edu_unified, page=_page_of(edu_entry.evidence if edu_entry else ""),
         ))
 
+    # --- Certification & language requirements (display rows, zero points) ---
+    def _norm_name(s) -> str:
+        return " ".join(str(s).lower().split())
+
+    _cert_raw = extract_certifications(text)
+    for _cert_req in (job.certifications or [])[:10]:
+        _hit = next((c for c in _cert_raw
+                     if _norm_name(_cert_req) and (_norm_name(_cert_req) in _norm_name(c.get("name", ""))
+                                                   or _norm_name(c.get("name", "")) in _norm_name(_cert_req))), None)
+        requirements_report.append(RequirementReport(
+            requirement=f"Certification: {_cert_req}", category="certification",
+            status="matched" if _hit else "unverified",
+            evidence=(_hit or {}).get("evidence", ""),
+            explanation=(f"Certification evidenced in the CV («{(_hit or {}).get('evidence', '')}»)."
+                         if _hit else "No matching certification found in the CV text (unverified, not confirmed absent)."),
+            unified_status="MATCH" if _hit else "NO_EVIDENCE",
+            evidence_category="EXPERIENCE_DEMONSTRATED" if _hit else "NOT_VERIFIABLE",  # type: ignore[arg-type]
+            page=_page_of((_hit or {}).get("evidence", "")),
+        ))
+    _lang_raw = extract_languages(text)
+    for _lang_req in (job.languages or [])[:10]:
+        _want = _norm_name(_lang_req).split()[0] if _norm_name(_lang_req) else ""
+        _hit = next((c for c in _lang_raw
+                     if _want and _want in _norm_name(c.get("name", ""))), None)
+        requirements_report.append(RequirementReport(
+            requirement=f"Language: {_lang_req}", category="language",
+            status="matched" if _hit else "unverified",
+            evidence=(_hit or {}).get("evidence", ""),
+            explanation=(f"Language evidenced in the CV («{(_hit or {}).get('evidence', '')}»)."
+                         if _hit else "No matching language found in the CV text (unverified, not confirmed absent)."),
+            unified_status="MATCH" if _hit else "NO_EVIDENCE",
+            evidence_category="EXPERIENCE_DEMONSTRATED" if _hit else "NOT_VERIFIABLE",  # type: ignore[arg-type]
+            page=_page_of((_hit or {}).get("evidence", "")),
+        ))
+
     gaps: List[str] = []
     interview_questions: List[str] = []
     interview_structure: List[InterviewFocus] = []
@@ -639,12 +712,66 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
     # stripped text so injected instructions (and stripped personal mentions)
     # can never create roles/achievements.
     experience_roles = [RoleExperience(**r) for r in extract_professional_roles(text, job)]
+    _roles_raw = [r.model_dump() for r in experience_roles]
     achievements = [AchievementItem(**a) for a in extract_achievements(text)]
     languages = [CandidateInfoItem(**x) for x in extract_languages(text)]
     certifications = [CandidateInfoItem(**x) for x in extract_certifications(text)]
     projects = [ProjectItem(**x) for x in extract_projects(text)]
     if _stripped_personal:
         limitations.append("informations personnelles non professionnelles ignorées")
+
+    # Full pass 2 (display only — never scored): skill-use domain contexts,
+    # candidate domains, target alignment, date-overlap notes, progression,
+    # and deterministic responsibility relations.
+    _projects_raw = [p.model_dump() for p in projects]
+    for _m in matching_skills:
+        _m.contexts = skill_domain_contexts(_m.skill, _roles_raw, _projects_raw)
+    _edu_text = (education_analysis[0].evidence if education_analysis else "") or ""
+    _declared_skills = [m.skill for m in matching_skills] + [p.found for p in partial_matches]
+    _cand_domains = candidate_domains(
+        _roles_raw, _projects_raw,
+        [c.model_dump() for c in certifications], _edu_text, _declared_skills,
+    )
+    _target_key = classify_job_domain(job.title, job.description, req_skills_norm + pref_norm)
+    _dated_roles = [r for r in _roles_raw if r.get("start_year") is not None and r.get("end_year") is not None]
+    for _i in range(len(_dated_roles)):
+        for _j in range(_i + 1, len(_dated_roles)):
+            _ov = min(_dated_roles[_i]["end_year"], _dated_roles[_j]["end_year"]) - \
+                  max(_dated_roles[_i]["start_year"], _dated_roles[_j]["start_year"])
+            if _ov >= 1:
+                contradictions.append(
+                    f"Overlapping employments: '{_dated_roles[_i].get('title', '')}' and "
+                    f"'{_dated_roles[_j].get('title', '')}' overlap by about {_ov} year(s); "
+                    f"verify the dates with the candidate."
+                )
+    career_progression: List[Dict] = []
+    for _r in _roles_raw:
+        _t = str(_r.get("title") or "")
+        if re.search(r"\b(junior|stagiaire|intern|entry)\b", _t, re.IGNORECASE):
+            _hint = "junior"
+        elif re.search(r"\b(senior|confirmé|lead|principal|staff|manager|head|chef|directeur)\b", _t, re.IGNORECASE):
+            _hint = "senior+"
+        else:
+            _hint = ""
+        career_progression.append({"title": _t, "start_year": _r.get("start_year"), "seniority_hint": _hint})
+    _STOPWORDS = {"with", "using", "and", "the", "for", "des", "les", "une", "avec", "dans", "pour", "sur", "est", "are"}
+    def _content_tokens(s: str):
+        return {t for t in re.findall(r"[a-zà-ÿ]{4,}", (s or "").lower()) if t not in _STOPWORDS}
+
+    _bullets = [b for r in _roles_raw for b in (r.get("responsibilities") or [])] + [a.text for a in achievements]
+    responsibility_matches: List[Dict] = []
+    for _req_resp in (job.responsibilities or [])[:8]:
+        _rt = _content_tokens(str(_req_resp))
+        if len(_rt) < 2:
+            continue
+        for _b in _bullets:
+            if len(_rt & _content_tokens(_b)) >= 2:
+                responsibility_matches.append({
+                    "requirement": str(_req_resp)[:200],
+                    "evidence": _b[:160],
+                    "match_type": "related",
+                })
+                break
 
     return AnalysisResult(
         match_score=final_score,
@@ -677,4 +804,10 @@ def analyze_cv_text(cv_text: str, job: JobInput, num_pages: Optional[int] = None
         certifications=certifications,
         projects=projects,
         interview_structure=interview_structure,
+        candidate_domains=[DomainProfile(**d) for d in _cand_domains],
+        target_domain=domain_label(_target_key) if _target_key else None,
+        domain_alignment=domain_alignment_text(_cand_domains, _target_key),
+        contradictions=contradictions,
+        responsibility_matches=[ResponsibilityMatch(**m) for m in responsibility_matches],
+        career_progression=[ProgressionItem(**p) for p in career_progression],
     )

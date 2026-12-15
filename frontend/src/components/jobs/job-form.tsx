@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { apiFetch } from '@/lib/utils'
 import { X } from 'lucide-react'
 
 const schema = z.object({
@@ -63,7 +64,7 @@ export function JobForm({
   onSubmit,
   isSubmitting,
 }: {
-  defaultValues?: Partial<JobFormValues> & { requiredSkills?: string[]; preferredSkills?: string[]; mandatorySkills?: string[]; calibrationTemplate?: string; scoringWeights?: { required_skills: number; experience: number; education: number } | null }
+  defaultValues?: Partial<JobFormValues> & { requiredSkills?: string[]; preferredSkills?: string[]; mandatorySkills?: string[]; calibrationTemplate?: string; certifications?: string[]; languages?: string[]; scoringWeights?: { required_skills: number; experience: number; education: number } | null }
   submitLabel: string
   onSubmit: (payload: any) => Promise<void>
   isSubmitting?: boolean
@@ -75,7 +76,13 @@ export function JobForm({
   const [weightSkills, setWeightSkills] = useState(String(Math.round((defaultValues?.scoringWeights?.required_skills ?? 0.6) * 100)))
   const [weightExperience, setWeightExperience] = useState(String(Math.round((defaultValues?.scoringWeights?.experience ?? 0.25) * 100)))
   const [weightEducation, setWeightEducation] = useState(String(Math.round((defaultValues?.scoringWeights?.education ?? 0.15) * 100)))
-  const { register, handleSubmit, formState: { errors } } = useForm<JobFormValues>({
+  const [certifications, setCertifications] = useState<string[]>(defaultValues?.certifications || [])
+  const [languages, setLanguages] = useState<string[]>(defaultValues?.languages || [])
+  const [jdText, setJdText] = useState('')
+  const [jdAnalyzing, setJdAnalyzing] = useState(false)
+  const [jdError, setJdError] = useState<string | null>(null)
+  const [jdNote, setJdNote] = useState<string | null>(null)
+  const { register, handleSubmit, setValue, getValues, formState: { errors } } = useForm<JobFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       title: '', description: '', responsibilitiesText: '', requirementsText: '', location: '', employmentType: 'Full-time',
@@ -83,6 +90,51 @@ export function JobForm({
       ...defaultValues,
     },
   })
+
+  const analyzeDescription = async () => {
+    setJdError(null); setJdNote(null)
+    if (!jdText.trim()) { setJdError('Paste a job description first.'); return }
+    setJdAnalyzing(true)
+    try {
+      const data = await apiFetch<{ draft: any }>('/api/jobs/parse-description', {
+        method: 'POST',
+        body: JSON.stringify({ description: jdText }),
+      })
+      const draft = data.draft || {}
+      const union = (current: string[], incoming: string[]) => {
+        const seen = new Set(current.map((s) => s.toLowerCase()))
+        const out = [...current]
+        for (const item of incoming) {
+          if (item && !seen.has(item.toLowerCase())) { out.push(item); seen.add(item.toLowerCase()) }
+        }
+        return out
+      }
+      if (draft.detected_title && !getValues('title')) setValue('title', draft.detected_title)
+      if (Array.isArray(draft.required_skills)) {
+        setRequiredSkills((cur) => union(cur, draft.required_skills.map((s: any) => s.skill).filter(Boolean)))
+      }
+      if (Array.isArray(draft.preferred_skills)) {
+        setPreferredSkills((cur) => union(cur, draft.preferred_skills.map((s: any) => s.skill).filter(Boolean)))
+      }
+      if (Array.isArray(draft.certifications)) {
+        setCertifications((cur) => union(cur, draft.certifications.map((c: any) => c.name).filter(Boolean)))
+      }
+      if (Array.isArray(draft.languages)) {
+        setLanguages((cur) => union(cur, draft.languages.map((l: any) => l.name).filter(Boolean)))
+      }
+      if (draft.min_experience_years != null) setValue('experienceLevel', `${draft.min_experience_years} years`)
+      else if (draft.seniority) setValue('experienceLevel', draft.seniority)
+      if (draft.education_requirement && !getValues('educationRequirement')) {
+        setValue('educationRequirement', draft.education_requirement)
+      }
+      if (Array.isArray(draft.responsibilities) && draft.responsibilities.length && !getValues('responsibilitiesText')) {
+        setValue('responsibilitiesText', draft.responsibilities.join('\n'))
+      }
+      setJdNote('Draft extracted below — review and edit everything before saving. Nothing was made mandatory automatically.')
+    } catch (e: any) {
+      setJdError(e.message || 'Could not analyze the description.')
+    } finally { setJdAnalyzing(false) }
+  }
 
   const submit = async (values: JobFormValues) => {
     const toList = (t?: string) => (t || '').split('\n').map(s => s.trim()).filter(Boolean)
@@ -101,6 +153,8 @@ export function JobForm({
       scoringWeights,
       mandatorySkills: mandatorySkills.filter(s => reqSet.has(s.toLowerCase())),
       calibrationTemplate,
+      certifications,
+      languages,
       location: values.location,
       employmentType: values.employmentType,
       experienceLevel: values.experienceLevel,
@@ -114,6 +168,18 @@ export function JobForm({
 
   return (
     <form onSubmit={handleSubmit(submit)} className="space-y-6">
+      <Card>
+        <CardHeader><CardTitle className="text-base">Describe the role</CardTitle><CardDescription>Paste a natural-language description and extract a draft of the structured requirements below. Review and edit everything before saving — nothing becomes mandatory automatically.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          <Textarea value={jdText} onChange={(e) => setJdText(e.target.value)} rows={5} placeholder="We are looking for a Web Developer with strong JavaScript and React skills, experience developing REST APIs, knowledge of databases, and at least two years of relevant professional experience." />
+          <div className="flex items-center gap-3">
+            <Button type="button" size="sm" onClick={analyzeDescription} loading={jdAnalyzing}>Analyze description</Button>
+            {jdNote && <p className="text-xs text-slate-600">{jdNote}</p>}
+          </div>
+          {jdError && <p className="text-sm text-red-600">{jdError}</p>}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader><CardTitle className="text-base">Basics</CardTitle><CardDescription>Core information about the role.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
@@ -177,6 +243,8 @@ export function JobForm({
           <ChipsInput label="Required skills" value={requiredSkills} onChange={setRequiredSkills} placeholder="e.g. React" />
           <ChipsInput label="Preferred skills" value={preferredSkills} onChange={setPreferredSkills} placeholder="e.g. GraphQL" />
           <ChipsInput label="Mandatory skills (subset of required)" value={mandatorySkills} onChange={setMandatorySkills} placeholder="e.g. React" />
+          <ChipsInput label="Certifications (displayed, not scored)" value={certifications} onChange={setCertifications} placeholder="e.g. AWS Certified" />
+          <ChipsInput label="Languages (displayed, not scored)" value={languages} onChange={setLanguages} placeholder="e.g. French" />
         </CardContent>
       </Card>
 

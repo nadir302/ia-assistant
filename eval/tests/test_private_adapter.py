@@ -171,3 +171,26 @@ def test_adapter_handles_broken_docx_without_crashing(tmp_path):
     assert item["cv_text"] == ""
     assert "extraction_failed" in item["tags"]
     assert corpus["stats"]["extraction_failed"] == 1
+
+
+def test_adapter_pairs_double_extension_and_uppercase_pdf(tmp_path):
+    # Manual renames with hidden extensions produced cv_001.pdf.pdf in
+    # practice; pairing must tolerate repeated suffixes and .PDF case.
+    (tmp_path / "cv_001.pdf.pdf").write_bytes(_pdf_bytes(["Jane Doe", "Skills", "Python, SQL, Docker", "Experience", "Developer - X (2020 - Present)", "- Built Python APIs for clients."]))
+    (tmp_path / "cv_001.annotation.json").write_text(
+        json.dumps({"id": "eval_private_001", "lang": "en",
+                    "skills_present": [{"skill": "python", "excerpt": SECRET_EXCERPT}],
+                    "relevant_years": 2, "education_level": "licence"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    (tmp_path / "cv_002.PDF").write_bytes(_pdf_bytes(["Jean Dupont", "Competences", "Java, SQL", "Experience", "Developpeur - Y (2019 - Present)", "- Developpement Java pour clients."]))
+    (tmp_path / "cv_002.annotation.json").write_text(
+        json.dumps({"id": "eval_private_002", "lang": "fr",
+                    "skills_present": [{"skill": "java", "excerpt": SECRET_EXCERPT}],
+                    "relevant_years": 3, "education_level": "master"}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    corpus = private_adapter.build_private_corpus(tmp_path)
+    assert corpus["stats"]["annotations"] == 2
+    assert corpus["stats"]["extraction_ok"] == 2
+    assert SECRET_EXCERPT not in json.dumps(corpus, ensure_ascii=False)

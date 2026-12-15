@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { JobStatus, Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 import { authenticate, requireRole, optionalAuthenticate, AuthRequest } from '../middleware/auth'
+import { getAiServiceUrl, getInternalApiKey, getAiTimeoutMs } from '../lib/aiConfig'
 
 const router = Router()
 
@@ -24,6 +25,8 @@ const jobSchema = z.object({
   }).optional().nullable(),
   mandatorySkills: z.array(skillSchema).default([]),
   calibrationTemplate: z.enum(['default', 'junior', 'senior', 'technical']).default('default'),
+  certifications: z.array(z.string().trim().min(1).max(120)).default([]),
+  languages: z.array(z.string().trim().min(1).max(80)).default([]),
   location: z.string().min(1, 'Location is required.').max(200),
   employmentType: z.string().min(1, 'Employment type is required.').max(100),
   experienceLevel: z.string().min(1, 'Experience level is required.').max(100),
@@ -182,6 +185,44 @@ router.get('/mine', authenticate, requireRole('RECRUITER'), async (req: AuthRequ
 })
 
 // Public get by id (only published) - but also allow owner recruiter to view their own
+// POST /api/jobs/parse-description — deterministic JD draft extraction (AI service proxy).
+// The draft is returned for recruiter review only; nothing is saved or made mandatory here.
+const parseDescriptionSchema = z.object({
+  description: z.string().trim().min(1, 'Description is required.').max(20000),
+})
+
+router.post('/parse-description', authenticate, requireRole('RECRUITER'), async (req: AuthRequest, res) => {
+  const parse = parseDescriptionSchema.safeParse(req.body)
+  if (!parse.success) return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Invalid input', fields: formatZod(parse.error) } })
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), getAiTimeoutMs())
+  try {
+    const upstream = await fetch(`${getAiServiceUrl()}/analyze-job-description`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Api-Key': getInternalApiKey() },
+      body: JSON.stringify({ description: parse.data.description }),
+      signal: controller.signal,
+    })
+    const text = await upstream.text()
+    let json: any = null
+    try { json = text ? JSON.parse(text) : null } catch { json = null }
+    if (upstream.status === 401) {
+      return res.status(500).json({ error: { code: 'AI_SERVICE_ERROR', message: 'AI analysis is temporarily unavailable.' } })
+    }
+    if (!upstream.ok || !json || typeof json !== 'object') {
+      return res.status(502).json({ error: { code: 'AI_INVALID_RESPONSE', message: 'AI service returned an invalid response.' } })
+    }
+    return res.status(200).json({ draft: json })
+  } catch (e: any) {
+    if (e?.name === 'AbortError') {
+      return res.status(504).json({ error: { code: 'AI_TIMEOUT', message: 'AI analysis timed out. Please try again.' } })
+    }
+    return res.status(503).json({ error: { code: 'AI_UNAVAILABLE', message: 'AI analysis service is unavailable. Please try again later.' } })
+  } finally {
+    clearTimeout(timer)
+  }
+})
+
 router.get('/:id', optionalAuthenticate, async (req: AuthRequest, res) => {
   const job = await prisma.job.findUnique({ where: { id: req.params.id }, include: { ...jobInclude, company: true } })
   if (!job) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Job not found.' } })
@@ -247,6 +288,8 @@ router.post('/', authenticate, requireRole('RECRUITER'), async (req: AuthRequest
       scoringWeights: (d.scoringWeights ?? null) as any,
       mandatorySkills,
       calibrationTemplate: d.calibrationTemplate || 'default',
+      certifications: normalizeSkills(d.certifications || []),
+      languages: normalizeSkills(d.languages || []),
       location: d.location,
       employmentType: d.employmentType,
       experienceLevel: d.experienceLevel,
@@ -293,6 +336,8 @@ router.patch('/:id', authenticate, requireRole('RECRUITER'), async (req: AuthReq
   if (d.preferredSkills !== undefined) { preferredSkills = normalizeSkills(d.preferredSkills); data.preferredSkills = preferredSkills }
   if (d.scoringWeights !== undefined) data.scoringWeights = d.scoringWeights ?? null
   if (d.calibrationTemplate !== undefined) data.calibrationTemplate = d.calibrationTemplate
+  if (d.certifications !== undefined) data.certifications = normalizeSkills(d.certifications)
+  if (d.languages !== undefined) data.languages = normalizeSkills(d.languages)
   if (d.mandatorySkills !== undefined || d.requiredSkills !== undefined) {
     const mandatorySkills = normalizeSkills(d.mandatorySkills ?? job.mandatorySkills ?? [])
     const reqSet = new Set(requiredSkills.map((s: string) => s.toLowerCase()))

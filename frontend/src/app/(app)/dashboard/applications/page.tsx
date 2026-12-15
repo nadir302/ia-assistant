@@ -136,8 +136,9 @@ function RecruiterApplications() {
 
   useEffect(() => { load() }, [status, page, jobId]) // eslint-disable-line
 
-  // Candidate comparison (Master Prompt V3 §4): same job, same scoring
-  // configuration, informational only — never an automatic ranking.
+  // Candidate comparison: same job enforced; ranking is an explicit
+  // recruiter-triggered sort by the existing validated score only.
+  const [ranked, setRanked] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState<string | null>(null)
@@ -167,6 +168,11 @@ function RecruiterApplications() {
   }
   const fmtMetric = (v: any) => (v === null || v === undefined ? 'Not applicable / unverified' : String(v))
   const fmtPct = (v: any) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : 'Not applicable / unverified')
+  const displayRows = ranked
+    ? [...compareRows].sort((a, b) => (b.analysis?.match_score ?? 0) - (a.analysis?.match_score ?? 0))
+    : compareRows
+  const configSignatures = new Set(compareRows.map((r) => `${r.analysis?.scoring_version || ''}|${JSON.stringify(r.analysis?.scoring_config?.weights || {})}`))
+  const notComparable = compareRows.length > 1 && configSignatures.size > 1
 
   return (
     <div className="space-y-6">
@@ -289,14 +295,22 @@ function RecruiterApplications() {
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-base">Candidate comparison</CardTitle>
-            <p className="mt-1 text-xs text-slate-500">Select up to 3 analyzed applications for the same job. Each analysis carries its own recorded scoring configuration; this view is informational, not a ranking.</p>
+            <p className="mt-1 text-xs text-slate-500">Select up to 3 analyzed applications for the same job. Ranking (when enabled) sorts by the existing validated score only; the recruiter always decides.</p>
           </div>
-          <Button size="sm" disabled={selectedIds.length < 2 || comparing} onClick={loadCompare} loading={comparing}>Compare selected ({selectedIds.length}/3)</Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={compareRows.length < 2} onClick={() => setRanked((v) => !v)}>{ranked ? 'Ranking on — clear' : 'Rank by score'}</Button>
+            <Button size="sm" disabled={selectedIds.length < 2 || comparing} onClick={loadCompare} loading={comparing}>Compare selected ({selectedIds.length}/3)</Button>
+          </div>
         </CardHeader>
         <CardContent>
           {compareError && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{compareError}</div>}
           {!compareError && compareRows.length === 0 && (
             <p className="text-sm text-slate-500">No comparison loaded yet. Tick “Compare” on analyzed rows above, then compare.</p>
+          )}
+          {!compareError && compareRows.length > 0 && notComparable && (
+            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              These analyses were produced under different scoring configurations (version or weights differ) — their scores are not directly comparable.
+            </div>
           )}
           {!compareError && compareRows.length > 0 && (
             <div className="overflow-x-auto">
@@ -304,7 +318,7 @@ function RecruiterApplications() {
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-slate-500">
                     <th className="py-3 pr-4 font-medium">Metric</th>
-                    {compareRows.map((r) => <th key={r.app.id} className="py-3 pr-4 font-medium">{r.app.candidate?.name || 'Candidate'}</th>)}
+                    {displayRows.map((r, idx) => <th key={r.app.id} className="py-3 pr-4 font-medium">{ranked ? `#${idx + 1} ` : ''}{r.app.candidate?.name || 'Candidate'}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -321,12 +335,19 @@ function RecruiterApplications() {
                   ].map(([label, fn]: any) => (
                     <tr key={label} className="border-b border-slate-100 last:border-0">
                       <td className="py-3 pr-4 font-medium text-slate-900">{label}</td>
-                      {compareRows.map((r) => <td key={r.app.id} className="py-3 pr-4 text-slate-700">{fn(r.analysis)}</td>)}
+                      {displayRows.map((r) => <td key={r.app.id} className="py-3 pr-4 text-slate-700">{fn(r.analysis)}</td>)}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          )}
+          {!compareError && ranked && displayRows.length > 1 && (
+            <p className="mt-3 text-sm text-slate-600">
+              Ranked by existing match score: <span className="font-medium">{displayRows[0].app.candidate?.name || 'Candidate'} ({displayRows[0].analysis?.match_score ?? '—'})</span>
+              {displayRows[1] ? <> ahead of {displayRows[1].app.candidate?.name || 'Candidate'} ({displayRows[1].analysis?.match_score ?? '—'})</> : null}.
+              Review the evidence and gaps above before deciding — ranking never accepts or rejects a candidate.
+            </p>
           )}
         </CardContent>
       </Card>

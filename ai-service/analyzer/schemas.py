@@ -15,6 +15,11 @@ class JobInput(BaseModel):
     scoring_weights: Optional[Dict[str, float]] = None
     mandatory_skills: List[str] = Field(default_factory=list)
     calibration_template: Optional[str] = None
+    # Full pass 2 (additive): structured recruiter criteria beyond skills.
+    # Display/matching rows only — they never enter the scoring formula.
+    certifications: List[str] = Field(default_factory=list)
+    languages: List[str] = Field(default_factory=list)
+    responsibilities: List[str] = Field(default_factory=list)
 
 
 class EvidenceItem(BaseModel):
@@ -34,6 +39,10 @@ class SkillMatch(BaseModel):
     # H1.4 additive: nature of the evidence and CV section it was found in.
     kind: Optional[Literal["declared", "project", "experience"]] = None
     section: Optional[str] = None
+    # Full pass 2: display category + domains backed by actual use.
+    evidence_category: Optional[Literal["DECLARED", "PROJECT_DEMONSTRATED", "EXPERIENCE_DEMONSTRATED", "NOT_VERIFIABLE"]] = None
+    contexts: List[str] = Field(default_factory=list)
+    matching_method: Optional[Literal["exact", "alias", "window"]] = None
 
 
 class PartialMatch(BaseModel):
@@ -89,7 +98,7 @@ class RequirementReport(BaseModel):
     """Per-requirement verdict (full-implementation pass, additive)."""
 
     requirement: str
-    category: Literal["skill", "experience", "education"]
+    category: Literal["skill", "experience", "education", "certification", "language"]
     status: Literal["matched", "partial", "unverified"]
     evidence: str = ""
     confidence: Optional[Literal["high", "medium", "low"]] = None
@@ -98,9 +107,11 @@ class RequirementReport(BaseModel):
     found: Optional[str] = None
     explanation: str = ""
     # Unified status model (single vocabulary, see docs/HIREFLOW_BASELINE.md)
-    unified_status: Literal["MATCH", "PARTIAL_MATCH", "NO_EVIDENCE", "NOT_VERIFIABLE", "NOT_APPLICABLE"] = "NOT_VERIFIABLE"
+    unified_status: Literal["MATCH", "PARTIAL_MATCH", "NO_EVIDENCE", "NOT_VERIFIABLE", "NOT_APPLICABLE", "CONFLICTING_EVIDENCE"] = "NOT_VERIFIABLE"
     mandatory: bool = False
     page: Optional[int] = None
+    evidence_category: Optional[Literal["DECLARED", "PROJECT_DEMONSTRATED", "EXPERIENCE_DEMONSTRATED", "NOT_VERIFIABLE", "NEGATED", "CONFLICTING"]] = None
+    matching_method: Optional[Literal["exact", "alias", "window"]] = None
 
 
 class RoleExperience(BaseModel):
@@ -113,6 +124,52 @@ class RoleExperience(BaseModel):
     relevance: Literal["relevant", "partially_relevant", "not_related", "insufficient_info"] = "insufficient_info"
     skills_used: List[str] = Field(default_factory=list)
     evidence: str = ""
+    responsibilities: List[str] = Field(default_factory=list)
+    employment_type: Literal["employment", "internship", "freelance", "volunteering", "unknown"] = "unknown"
+    management_evidence: List[str] = Field(default_factory=list)
+
+
+class DomainProfile(BaseModel):
+    domain: str
+    domain_key: str = ""
+    strength: Literal["strong", "moderate", "weak", "insufficient"] = "insufficient"
+    evidence: List[str] = Field(default_factory=list)
+    sources: List[str] = Field(default_factory=list)
+
+
+class ProgressionItem(BaseModel):
+    title: str = ""
+    start_year: Optional[int] = None
+    seniority_hint: str = ""
+
+
+class ResponsibilityMatch(BaseModel):
+    requirement: str
+    evidence: str = ""
+    match_type: Literal["related"] = "related"
+
+
+class DraftSkill(BaseModel):
+    skill: str
+    evidence: str = ""
+
+
+class NamedEvidence(BaseModel):
+    name: str
+    evidence: str = ""
+
+
+class JobDescriptionAnalysis(BaseModel):
+    detected_title: str = ""
+    seniority: str = ""
+    domain: str = ""
+    required_skills: List[DraftSkill] = Field(default_factory=list)
+    preferred_skills: List[DraftSkill] = Field(default_factory=list)
+    certifications: List[NamedEvidence] = Field(default_factory=list)
+    languages: List[NamedEvidence] = Field(default_factory=list)
+    min_experience_years: Optional[int] = None
+    education_requirement: str = ""
+    responsibilities: List[str] = Field(default_factory=list)
 
 
 class AchievementItem(BaseModel):
@@ -189,3 +246,10 @@ class AnalysisResult(BaseModel):
     certifications: List[CandidateInfoItem] = Field(default_factory=list)
     projects: List[ProjectItem] = Field(default_factory=list)
     interview_structure: List[InterviewFocus] = Field(default_factory=list)
+    # Full pass 2: domains, contradictions, responsibility relations (display only)
+    candidate_domains: List[DomainProfile] = Field(default_factory=list)
+    target_domain: Optional[str] = None
+    domain_alignment: str = ""
+    contradictions: List[str] = Field(default_factory=list)
+    responsibility_matches: List[ResponsibilityMatch] = Field(default_factory=list)
+    career_progression: List[ProgressionItem] = Field(default_factory=list)

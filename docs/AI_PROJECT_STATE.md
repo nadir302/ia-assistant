@@ -665,3 +665,82 @@ Remplacement du reporting `protected_attributes_detected` (introduit en `165f48c
 5. **Accords explicites séparés** : fusion/push, fenêtre de déploiement, migration production. Aucun n'est donné à ce jour.
 
 **STOP — aucun déploiement, aucune migration, aucun push.**
+
+---
+
+## 22. Implémentation pointe IA (2026-12-15, mission complète autorisée, NON committée)
+
+Mission d'implémentation complète exécutée sans checkpoint d'approbation routinière, dans les bornes (aucun commit/push/merge/déploiement/migration prod). Détail : `docs/CV_AI_IMPLEMENTATION_FINAL_REPORT.md`.
+
+- **Baseline avant modification** : AI 192 passed, eval 37 passed, golden OK ; backend/frontend verts les 2026-12-14/15 sur le même code.
+- **Analyse de description d'offre** : nouvel extracteur déterministe FR/EN (`analyzer/job_description.py` : titre, séniorité, domaine, compétences requises/préférées par zones de préférence, certifications, langues, années min. chiffrées+lettres, éducation, responsabilités — chaque item avec extrait-preuve) + endpoint `POST /analyze-job-description` (clé interne) + proxy recruteur `POST /api/jobs/parse-description` ; brouillon relu en UI, jamais obligatoire automatiquement.
+- **Domaines professionnels** : nouveau `analyzer/domains.py` (16 domaines) ; profils candidats multi-domaines par preuves sectionnées (rôles>projets>éducation/certs>déclaré), domaine cible de l'offre, phrase d'alignement, contextes d'usage par compétence. Affichage uniquement — **zéro impact score**.
+- **Expérience approfondie** : responsabilités par rôle (puces), `employment_type` (marqueurs explicites, défaut `unknown`), `management_evidence`, `career_progression` (indices de séniorité depuis les titres uniquement).
+- **Contradictions** : compétence à la fois affirmée et niée → `CONFLICTING_EVIDENCE` (0 point, les deux extraits affichés) ; chevauchements d'emploi ≥ ~1 an signalés sans pénalité ; preuves négatives seules restent NO_EVIDENCE (jamais contradiction). Conflits éducation : non implémentés.
+- **Catégories de preuve** : DECLARED/PROJECT_DEMONSTRATED/EXPERIENCE_DEMONSTRATED/NOT_VERIFIABLE dérivées du `kind` existant (affichage seul).
+- **Certifications/langues de l'offre** : champs Job additifs + migration `20261215120000_job_criteria` (appliquée uniquement à la base de test locale via les suites) ; lignes de rapport zéro point (scores prouvés identiques par test).
+- **Relations de responsabilités** : chevauchement de mots-clés déterministe offre↔puces du CV, étiqueté `related` — **pas** de matching sémantique.
+- **Comparaison classée** : bouton « Rank by score » explicite (tri par score existant uniquement), avertissement si versions/poids de scoring diffèrent, jamais d'acceptation/rejet automatique.
+- **Corpus 200** : précision 1,0 inchangée ; rappel 0,9928→0,9831 limité à 4 items synthétiques (`eval_180/185/190/195`) où le générateur affirme **et** nie la même compétence — sémantique de contradiction volontaire, documentée ; éducation 200/200, expérience 139/141, preuves 1117/1117, déterminisme 200/200 inchangés. Golden re-gelés justifiés (20 premiers scores identiques).
+- **Suites après** : AI **205 passed**, eval **37 passed** + golden OK, backend **238 passed** (run complet propre après un flake transitoire de hook isolé puis vert), frontend tsc 0 + 4 tests + build OK ; Prisma validate OK.
+- **Non implémenté** : matching sémantique/embeddings/LLM (porte Phase 9), support analytique arabe (détection FR/EN uniquement ; étiquettes de suppression AR seulement), DOCX produit (adaptateur éval seulement), OCR, statut asynchrone, niveaux de proficience (rejetés par conception), validation sur CV réels (annotation opérateur en cours, fichier non lu).
+
+**STOP — implémentation livrée dans l'arbre de travail local, rien committé/poussé/déployé.**
+
+---
+
+## 23. H2.3 annoté — premier run réel complet (2026-12-15)
+
+Après correction des noms de fichiers (`cv_001.pdf` + `cv_001.annotation.json`, doubles extensions corrigées par renommage mécanique) : adaptateur `items=1 fr=1 annotations=1/1`, harnais complet (`docs/H2_3_RUN_2.md`, métriques agrégées uniquement, aucun contenu lu).
+
+- Compétences FR : précision/rappel/F1 **1,0** (TP 2, TN 2, FP/FN 0) — échantillon minuscule (n=1).
+- Éducation : **0/1** conforme (attendu `matched`, obtenu `partial`).
+- Expérience : **0 détectée** malgré des années pertinentes annotées (>0) — l'extraction des dates/pertinence échoue sur ce document réel ; cause non diagnostiquable sans lire le CV (protocole) : formats de dates ou job dérivé sans titre sont les hypothèses génériques.
+- Qualité documentaire OK (1,0), preuves 5/5 sous-chaînes exactes, déterminisme 1/1, score 38 (couverture partielle 0,75 — expérience non vérifiée), latence 245 ms sur ce seul échantillon.
+- Lecture honnête : la chaîne annotée fonctionne de bout en bout ; deux défauts réels émergent (sous-confirmation éducation, non-détection expérience) invisibles sur le corpus synthétique. Aucun seuil H2.3 ne peut être validé à n=1.
+
+**STOP — diagnostic des deux manques via faits de format fournis par l'opérateur (ou extrait diagnostique consenti), puis correctifs ciblés avec tests.**
+
+---
+
+## 24. H2.3 run 3 — annotation complétée (2026-12-15)
+
+Annotation complétée par l'opérateur et correctement appariée (`cv_001.pdf` ↔ `cv_001.annotation.json`, `annotations=1/1`, FR) — `docs/H2_3_RUN_3.md`, agrégats uniquement :
+
+- Compétences : précision **1,0** (FP 0) mais rappel **0,333** (2 TP / 4 FN sur 6 présentes annotées, 0 absente annotée) — le moteur ne retrouve que 2 des 6 compétences déclarées présentes sur ce document réel.
+- Expérience : **détectée cette fois** (années pertinentes trouvées dès que le job dérivé porte les 6 compétences comme mots-clés de pertinence), mais `relevant_years` annoté = 0 → taux/MAE non calculables.
+- Éducation : toujours `partial` vs attendu `matched` (0/1). Qualité OK, preuves 6/6, score 27, couverture complète 1,0, latence 287 ms (n=1).
+- Lecture : l'annotation complète révèle un vrai manque de rappel du matching sur texte réel (invisible sur corpus synthétique) ; faits de forme demandés à l'opérateur (où/comment les compétences sont écrites, sans contenu) pour diagnostic ciblé.
+
+**STOP — en attente : valeur `relevant_years` réelle + faits de forme des compétences, puis diagnostic sur fixtures synthétiques équivalentes.**
+
+Précision d'audit de complétude (2026-12-15, `CV_AI_REAL_VALIDATION_REPORT.md` V4) : statut H2.4 **BLOCKED — INSUFFICIENT DATASET (n=0 valide, 1 déposé)**. Remédiation exacte requise : (1) extraits réels traçables ≤80 caractères à la place des placeholders ; (2) consentement documenté ; (3) `MANIFEST.md` ; (4) retrait des identifiants personnels du contenu PDF ; (5) retrait des métadonnées identifiantes, champ **Author** inclus ; (6) `relevant_years` réel ; (7) seuil ≥10 CV valides (≥5 FR + ≥5 EN) — si `cv_001` remédié et accepté : **9 supplémentaires (4 FR + 5 EN)**, sinon **10 (5 FR + 5 EN)**. Les CV déposés/exclus/malformés/incohérents/bloqués ne comptent jamais comme valides.
+
+---
+
+## 26. H2.4 validation réelle — dataset insuffisant, CV bloqué (2026-12-15)
+
+Exécution du protocole H2.4 strict (`docs/CV_AI_REAL_VALIDATION_REPORT.md`, métriques agrégées uniquement, aucun contenu lu/affiché) :
+
+- **Inventaire** : 1 PDF + 1 annotation (`cv_001`), FR=1, EN=0. Aucun doublon.
+- **Validation d'annotation** : **0 MALFORMED** (JSON/types/énums valides, `relevant_years=0` valide) ; **INCONSISTENT** : les 6 extraits sont encore les placeholders du squelette (0/6 traçables dans le PDF) ; chevauchements d'étiquettes : aucun ; langue annotée/détectée : `fr`/`fr` concordantes.
+- **Consentement/anonymisation : BLOCKED — NOT VERIFIED** : champ `consent` absent, pas de `MANIFEST.md`, métadonnée PDF `/Author` présente, détection automatisée : 1 motif email + 1 motif téléphone dans le texte (comptages seuls). CV exclu de l'évaluation officielle.
+- **Gate** : `INSUFFICIENT DATASET — n=0 valid (1 deposited), FR=0, EN=0` ; requis ≥10 valides (5 FR + 5 EN) → manque 9 (avec remédiation de cv_001) ou 10. Aucun doublon ni synthétique substitué.
+- **Métriques officielles** : P/R/F1 **NOT MEASURABLE** (0 valide) ; cibles P≥0,90/R≥0,85 **NOT REACHED (non mesuré)**. Diagnostic antérieur sur le CV bloqué (non-validation) : P 1,0 / R 0,833 / F1 0,909, éducation partielle, expérience détectée avec gold=0.
+- **Dimensions non mesurables** : catégories de preuve (aucune étiquette annotée), contradictions (aucun cas annoté positif+négatif), MAE expérience (gold=0).
+
+**STOP — remédiation opérateur requise (extraits réels, consent+MANIFEST, retrait identifiants/métadonnées, `relevant_years` réel, ≥9 CV valides supplémentaires) avant toute mesure H2.4 officielle.**
+
+---
+
+## 25. Correction déterministe du matching — rappel réel 0,333 → 0,833 (2026-12-15)
+
+Mission « deterministic matching correction » exécutée sans LLM/embeddings, formule et poids inchangés (détail : `docs/CV_AI_DETERMINISTIC_MATCHING_CORRECTION_REPORT.md`, non committé).
+
+- **4 manquées identifiées par noms** (annotation lue sur instruction, aucun extrait recopié) : `maintenance corrective` (phrase non adjacente), `diagnostic des pannes` (phrase présente rejetée par le score de contexte), `électricité industrielle` (variante grammaticale + coupure de ligne), `automatisme industriel` (jetons jamais co-occurrents à portée sûre — reste manquée, honnêtement).
+- **Correctifs** : fenêtre de jetons ordonnés (flux aplati, écart ≤4, jamais à travers une frontière de paragraphe) pour les compétences multi-mots uniquement ; plancher multi-mots pour phrases exactes en section expérience/projet ; verbes d'usage comparés en texte sans accents (les lignes FR n'échouent plus) ; frontière finale excluant `+`/`#` (le « C » nu ne matche plus « C++ »/« C# ») ; `matching_method` exact/alias/window + catégories `NEGATED`/`CONFLICTING` tracées. Aucun fuzzy matching (choix documenté).
+- **Double extension** : aucun code n'ajoute `.pdf` (vérifié par recherche) — cause = renommage manuel avec extensions masquées ; l'adaptateur tolère désormais les suffixes répétés et `.PDF`, appariement testé.
+- **Résultats** : CV réel annoté — précision 1,0 inchangée, rappel 0,333→**0,833** (TP 2→5), F1 0,909, preuves 11/11, score 27→57 ; corpus synthétique 200 **strictement identique** avant/après (P 1,0/R 0,9831, éducation 200/200, expérience 139/141) ; golden premier-20 scores identiques, diff vide. Rappel réel encore sous le seuil 0,85 à n=1 — non claimé comme atteint.
+- **Suites rejouées** : AI **218 passed** (+13 correction), eval **38 passed** + golden OK, backend **238 passed** (rerun propre après un flake transitoire), frontend tsc/tests/build verts (inchangé dans cette mission).
+
+**STOP — correction livrée dans l'arbre de travail, rien committé/poussé/déployé ; validation générale toujours bloquée par la taille d'échantillon.**

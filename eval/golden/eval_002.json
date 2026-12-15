@@ -1,6 +1,81 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Data Science",
+      "domain_key": "data_science",
+      "evidence": [
+        "Data Analyst - PixelWorks (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Artificial Intelligence",
+      "domain_key": "artificial_intelligence",
+      "evidence": [
+        "Data Analyst - PixelWorks (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Computer Science Education",
+      "domain_key": "computer_science_education",
+      "evidence": [
+        "Data Analyst - PixelWorks (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Cybersecurity",
+      "domain_key": "cybersecurity",
+      "evidence": [
+        "Data Analyst - PixelWorks (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "IT Support",
+      "domain_key": "it_support",
+      "evidence": [
+        "Data Analyst - PixelWorks (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Industrial Automation",
+      "domain_key": "industrial_automation",
+      "evidence": [
+        "Data Analyst - PixelWorks (2025 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2025,
+      "title": "Data Analyst"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +83,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "MEDIUM",
+  "contradictions": [],
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 27.4,
@@ -20,6 +96,7 @@
     "total_chars": 438,
     "word_count": 64
   },
+  "domain_alignment": "Primary domain (Data Science) aligns with the target domain (Data Science).",
   "education_analysis": [
     {
       "evidence": "Master of Science in Data Science",
@@ -66,9 +143,15 @@
       "company": "PixelWorks",
       "currently_employed": true,
       "duration_years": 1.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Data Analyst - PixelWorks (2025 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Built and maintained features with Python, Git and Communication.",
+        "Collaborated with product and design teams."
+      ],
       "skills_used": [
         "communication",
         "git",
@@ -130,8 +213,16 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "IT Support"
+      ],
       "evidence": "Python, Git, Communication and Scrum",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "skills",
       "skill": "python"
     }
@@ -144,10 +235,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, Git, Communication and Scrum",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'python'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "python",
       "section": "skills",
@@ -158,10 +251,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'pandas'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "pandas",
       "section": null,
@@ -172,10 +267,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'numpy' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "numpy",
       "section": null,
@@ -186,10 +283,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'sql' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "sql",
       "section": null,
@@ -200,10 +299,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Data Analyst - PixelWorks (2025 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 1 years of relevant experience, which meets the 'junior' expectation (~1+ years).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (junior)",
       "section": null,
@@ -214,10 +315,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Master of Science in Data Science",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Master's degree'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Master's degree)",
       "section": null,
@@ -225,6 +328,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 100,
@@ -249,6 +353,7 @@
     "Experience evidence aligns with the stated level.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Data Science",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'pandas'; treated as unverified, not confirmed absent.",

@@ -1,6 +1,37 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Quality Assurance",
+      "domain_key": "quality_assurance",
+      "evidence": [
+        "Ingenieur QA - BetaStudio (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Industrial Maintenance",
+      "domain_key": "industrial_maintenance",
+      "evidence": [
+        "Ingenieur QA - BetaStudio (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2022,
+      "title": "Ingenieur QA"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +39,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "HIGH",
+  "contradictions": [],
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 31.2,
@@ -20,6 +52,7 @@
     "total_chars": 499,
     "word_count": 67
   },
+  "domain_alignment": "Primary domain (Quality Assurance) aligns with the target domain (Quality Assurance).",
   "education_analysis": [
     {
       "evidence": "Licence en informatique",
@@ -66,9 +99,15 @@
       "company": "BetaStudio",
       "currently_employed": true,
       "duration_years": 4.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Ingenieur QA - BetaStudio (2022 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Developpement et maintenance de fonctionnalites avec Cypress, Playwright et Jest.",
+        "Collaboration avec les equipes produit et design."
+      ],
       "skills_used": [
         "cypress",
         "jest",
@@ -112,29 +151,50 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Industrial Maintenance",
+        "Quality Assurance"
+      ],
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "cypress"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Industrial Maintenance",
+        "Quality Assurance"
+      ],
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "playwright"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Industrial Maintenance",
+        "Quality Assurance"
+      ],
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "jest"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "ci/cd"
     }
@@ -147,10 +207,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'cypress'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "cypress",
       "section": "competences",
@@ -161,10 +223,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'playwright'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "playwright",
       "section": "competences",
@@ -175,10 +239,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Cypress, Playwright, Jest, CI/CD, Git, Communication et Linux",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'jest'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "jest",
       "section": "competences",
@@ -189,10 +255,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'javascript'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "javascript",
       "section": null,
@@ -203,10 +271,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Ingenieur QA - BetaStudio (2022 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 4 years of relevant experience, which meets the 'mid' expectation (~3+ years).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (mid)",
       "section": null,
@@ -217,10 +287,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Licence en informatique",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Licence'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Licence)",
       "section": null,
@@ -228,6 +300,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 100,
@@ -253,6 +326,7 @@
     "Experience evidence aligns with the stated level.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Quality Assurance",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'javascript'; treated as unverified, not confirmed absent.",

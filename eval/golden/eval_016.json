@@ -1,6 +1,46 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Web Development",
+      "domain_key": "web_development",
+      "evidence": [
+        "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Industrial Maintenance",
+      "domain_key": "industrial_maintenance",
+      "evidence": [
+        "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Database Administration",
+      "domain_key": "database_administration",
+      "evidence": [],
+      "sources": [
+        "declared"
+      ],
+      "strength": "weak"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2020,
+      "title": "Developpeur Fullstack JavaScript"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +48,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "HIGH",
+  "contradictions": [],
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 36.4,
@@ -20,6 +61,7 @@
     "total_chars": 546,
     "word_count": 69
   },
+  "domain_alignment": "Primary domain (Web Development) aligns with the target domain (Web Development).",
   "education_analysis": [
     {
       "evidence": "Licence en informatique",
@@ -66,9 +108,15 @@
       "company": "CloudNine",
       "currently_employed": true,
       "duration_years": 6.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Developpement et maintenance de fonctionnalites avec JavaScript, NodeJS et React.",
+        "Collaboration avec les equipes produit et design."
+      ],
       "skills_used": [
         "javascript",
         "node.js",
@@ -110,50 +158,80 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance"
+      ],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "javascript"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance"
+      ],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "node.js"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Web Development",
+        "Industrial Maintenance"
+      ],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "react"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "competences",
       "skill": "mongodb"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "express"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "competences",
       "skill": "typescript"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "graphql"
     }
@@ -166,10 +244,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'javascript'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "javascript",
       "section": "competences",
@@ -180,10 +260,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'node.js'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "node.js",
       "section": "competences",
@@ -194,10 +276,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'react'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "react",
       "section": "competences",
@@ -208,10 +292,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'mongodb'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "alias",
       "page": null,
       "requirement": "mongodb",
       "section": "competences",
@@ -222,10 +308,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "JavaScript, NodeJS, React, Mongo, Express, TS, GraphQL, Git et Communication",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'express'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "express",
       "section": "competences",
@@ -236,10 +324,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Developpeur Fullstack JavaScript - CloudNine (2020 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 6 years of relevant experience; the 'lead' expectation is ~7+ years. Evidence is partially aligned.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (lead)",
       "section": null,
@@ -250,10 +340,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Licence en informatique",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Licence'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Licence)",
       "section": null,
@@ -261,6 +353,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 86,
@@ -285,6 +378,7 @@
     "2 preferred skill(s) also evidenced.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Web Development",
   "unverified_requirements": [],
   "verification_coverage": 1.0
 }

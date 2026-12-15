@@ -1,6 +1,81 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [
+    {
+      "domain": "Industrial Maintenance",
+      "domain_key": "industrial_maintenance",
+      "evidence": [
+        "Developpeur Backend Python - Atlas Labs (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Artificial Intelligence",
+      "domain_key": "artificial_intelligence",
+      "evidence": [
+        "Developpeur Backend Python - Atlas Labs (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Computer Science Education",
+      "domain_key": "computer_science_education",
+      "evidence": [
+        "Developpeur Backend Python - Atlas Labs (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Cybersecurity",
+      "domain_key": "cybersecurity",
+      "evidence": [
+        "Developpeur Backend Python - Atlas Labs (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Data Science",
+      "domain_key": "data_science",
+      "evidence": [
+        "Developpeur Backend Python - Atlas Labs (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    },
+    {
+      "domain": "Database Administration",
+      "domain_key": "database_administration",
+      "evidence": [
+        "Developpeur Backend Python - Atlas Labs (2022 - Present)"
+      ],
+      "sources": [
+        "experience"
+      ],
+      "strength": "strong"
+    }
+  ],
+  "career_progression": [
+    {
+      "seniority_hint": "",
+      "start_year": 2022,
+      "title": "Developpeur Backend Python"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +83,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "MEDIUM",
+  "contradictions": [],
   "detected_language": "fr",
   "document_quality": {
     "avg_line_chars": 33.2,
@@ -20,6 +96,7 @@
     "total_chars": 532,
     "word_count": 72
   },
+  "domain_alignment": "Strongest candidate domain is Industrial Maintenance; no direct evidence of the target domain (Software Engineering) was found in experience or projects.",
   "education_analysis": [
     {
       "evidence": "Master en genie logiciel",
@@ -66,9 +143,15 @@
       "company": "Atlas Labs",
       "currently_employed": true,
       "duration_years": 4.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Developpeur Backend Python - Atlas Labs (2022 - Present)",
+      "management_evidence": [],
       "relevance": "relevant",
+      "responsibilities": [
+        "Developpement et maintenance de fonctionnalites avec Python, Flask et Postgres.",
+        "Collaboration avec les equipes produit et design."
+      ],
       "skills_used": [
         "flask",
         "postgresql",
@@ -121,29 +204,56 @@
   "matching_skills": [
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "Database Administration"
+      ],
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "python"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "Database Administration"
+      ],
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "flask"
     },
     {
       "confidence": "medium",
+      "contexts": [
+        "Software Engineering",
+        "Data Science",
+        "Artificial Intelligence",
+        "Database Administration"
+      ],
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "alias",
       "section": "competences",
       "skill": "postgresql"
     },
     {
       "confidence": "medium",
+      "contexts": [],
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "kind": "declared",
+      "matching_method": "exact",
       "section": "competences",
       "skill": "redis"
     }
@@ -156,10 +266,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'python'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "python",
       "section": "competences",
@@ -170,10 +282,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'flask'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "exact",
       "page": null,
       "requirement": "flask",
       "section": "competences",
@@ -184,10 +298,12 @@
       "category": "skill",
       "confidence": "medium",
       "evidence": "Python, Flask, Postgres, Redis, Communication et Agile",
+      "evidence_category": "DECLARED",
       "explanation": "Evidence found for 'postgresql'.",
       "found": null,
       "kind": "declared",
       "mandatory": false,
+      "matching_method": "alias",
       "page": null,
       "requirement": "postgresql",
       "section": "competences",
@@ -198,10 +314,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'sql'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "sql",
       "section": null,
@@ -212,10 +330,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'docker' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "docker",
       "section": null,
@@ -226,10 +346,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Developpeur Backend Python - Atlas Labs (2022 - Present)",
+      "evidence_category": null,
       "explanation": "Detected approximately 4 years of relevant experience, which meets the 'mid' expectation (~3+ years).",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (mid)",
       "section": null,
@@ -240,10 +362,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Master en genie logiciel",
+      "evidence_category": null,
       "explanation": "Education evidence found that aligns with 'Master'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Master)",
       "section": null,
@@ -251,6 +375,7 @@
       "unified_status": "MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 100,
     "experience": 100,
@@ -276,6 +401,7 @@
     "Experience evidence aligns with the stated level.",
     "Education evidence aligns with the stated requirement."
   ],
+  "target_domain": "Software Engineering",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'sql'; treated as unverified, not confirmed absent.",

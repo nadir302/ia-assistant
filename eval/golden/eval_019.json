@@ -1,6 +1,14 @@
 {
   "achievements": [],
   "analysis_version": "1.0",
+  "candidate_domains": [],
+  "career_progression": [
+    {
+      "seniority_hint": "senior+",
+      "start_year": 2018,
+      "title": "Head Chef"
+    }
+  ],
   "certifications": [],
   "component_coverage": {
     "education": "measured",
@@ -8,6 +16,7 @@
     "required_skills": "measured"
   },
   "confidence_level": "MEDIUM",
+  "contradictions": [],
   "detected_language": "en",
   "document_quality": {
     "avg_line_chars": 28.7,
@@ -20,6 +29,7 @@
     "total_chars": 516,
     "word_count": 77
   },
+  "domain_alignment": "No professional domain could be established from the CV evidence.",
   "education_analysis": [
     {
       "evidence": "Culinary Arts Diploma",
@@ -59,9 +69,17 @@
       "company": "Le Bistro",
       "currently_employed": true,
       "duration_years": 8.0,
+      "employment_type": "unknown",
       "end_year": 2026,
       "evidence": "Head Chef - Le Bistro (2018 - Present)",
+      "management_evidence": [
+        "- Managed a team of eight cooks and designed seasonal menus."
+      ],
       "relevance": "not_related",
+      "responsibilities": [
+        "Managed a team of eight cooks and designed seasonal menus.",
+        "Controlled inventory and food cost."
+      ],
       "skills_used": [],
       "start_year": 2018,
       "title": "Head Chef"
@@ -162,10 +180,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NEGATED",
       "explanation": "The CV explicitly states no experience with 'python'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "python",
       "section": null,
@@ -176,10 +196,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'flask' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "flask",
       "section": null,
@@ -190,10 +212,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'postgresql' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "postgresql",
       "section": null,
@@ -204,10 +228,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'sql' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "sql",
       "section": null,
@@ -218,10 +244,12 @@
       "category": "skill",
       "confidence": null,
       "evidence": "",
+      "evidence_category": "NOT_VERIFIABLE",
       "explanation": "No clear evidence of 'docker' was found in the CV text.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "docker",
       "section": null,
@@ -232,10 +260,12 @@
       "category": "experience",
       "confidence": null,
       "evidence": "Head Chef - Le Bistro (2018 - Present)",
+      "evidence_category": null,
       "explanation": "Experience date ranges were found, but the roles appear not related to this job. No relevant experience was evidenced; marked as unverified (no points). Not related to this role: Head Chef - Le Bistro ( (2018-2026); 2018-2026.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Experience (mid)",
       "section": null,
@@ -246,10 +276,12 @@
       "category": "education",
       "confidence": null,
       "evidence": "Culinary Arts Diploma",
+      "evidence_category": null,
       "explanation": "Some education evidence was found, but it could not be fully verified against 'Master's degree'.",
       "found": null,
       "kind": null,
       "mandatory": false,
+      "matching_method": null,
       "page": null,
       "requirement": "Education (Master's degree)",
       "section": null,
@@ -257,6 +289,7 @@
       "unified_status": "PARTIAL_MATCH"
     }
   ],
+  "responsibility_matches": [],
   "score_breakdown": {
     "education": 50,
     "experience": null,
@@ -279,6 +312,7 @@
   "strengths": [
     "Limited matching evidence was found in the extracted CV text."
   ],
+  "target_domain": "Data Science",
   "unverified_requirements": [
     {
       "reason": "The CV explicitly states no experience with 'python'; treated as unverified, not confirmed absent.",
