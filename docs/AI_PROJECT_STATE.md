@@ -620,3 +620,16 @@ Sur instruction « fais tous les tests » puis dépôt opérateur dans `eval/pri
 - **Manquant pour H2.3** : renommage technique + anonymisation vérifiée, `cv_001.annotation.json` (langue, compétences présentes/absentes/niées, années pertinentes, niveau d'éducation), `MANIFEST.md` (consentement), et idéalement plusieurs CV FR+EN (1 CV = test de fumée, pas de métriques par langue significatives).
 
 **STOP — en attente de l'annotation et de l'anonymisation du fichier déposé.**
+
+---
+
+## 19. Premier run H2.3 sur CV déposé (2026-12-15, métriques agrégées uniquement)
+
+Sur instruction de l'opérateur (« fais le test dans eval/private/ ») : dépôt actuel = **1 PDF FR, 2 pages** (le DOCX précédent a été remplacé), toujours **sans annotation** ni manifeste. Run complet adaptateur + harnais (`docs/H2_3_FIRST_RUN.md`, aucun contenu lu/affiché) :
+
+- Extraction réelle OK (3 790 caractères / 514 mots), langue détectée `fr`, qualité documentaire `OK`, déterminisme 1/1, analyse 79 ms, mémoire pic 89,3 Ko ; rôles structurés détectés : 1 ; attributs protégés : aucun.
+- Précision/rappel/éducation/expérience H2.3 : **non calculables** (job dérivé vide sans annotation : précision/rappel `null`) — ce run prouve la chaîne extraction→analyse sur document réel, pas la validation H2.3.
+- Tous les artefacts (`eval/private/`, `eval/results/`) confirmés git-ignorés ; arbre propre hors script de smoke exclu.
+- Reste à l'opérateur : renommage technique du fichier (le nom actuel contient un nom réel, contrairement au protocole §3), anonymisation attestée, `cv_001.annotation.json` + `MANIFEST.md`, et idéalement plusieurs CV FR+EN.
+
+**STOP — métriques H2.3 en attente de l'annotation.**
